@@ -204,6 +204,21 @@ function resolveSession(token) {
   `).get(session.user_id);
   if (!user || !user.active) return null;
 
+  // Enforce active company status on every request (Requirement 5 & 7):
+  // if the session's company was deactivated, archived, or deleted, revoke the
+  // session immediately so old client / LAN sessions cannot keep operating on it.
+  if (session.company_id) {
+    const compCols = db.prepare('PRAGMA table_info(companies)').all().map((c) => c.name);
+    const hasStatus = compCols.includes('status');
+    const comp = hasStatus
+      ? db.prepare('SELECT id, status FROM companies WHERE id = ?').get(session.company_id)
+      : db.prepare('SELECT id FROM companies WHERE id = ?').get(session.company_id);
+    if (!comp || (hasStatus && comp.status && comp.status !== 'ACTIVE')) {
+      db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?').run(now.toISOString(), session.id);
+      return { inactiveCompany: true };
+    }
+  }
+
   // Sliding idle timeout, refreshed at most once a minute to limit writes.
   if (now - new Date(session.last_seen_at) > 60000) {
     db.prepare('UPDATE sessions SET last_seen_at = ?, idle_expires_at = ? WHERE id = ?')
@@ -219,7 +234,7 @@ function resolveSession(token) {
  * Attempts a login. Returns { ok:true, user, token, mustChangePassword }
  * or { ok:false, code, error, status }.
  */
-function login({ username, password, ip, userAgent }) {
+function login({ username, password, companyId: requestedCompanyId = null, ip, userAgent }) {
   const db = getDb();
   const name = typeof username === 'string' ? username.trim() : '';
   if (!name || typeof password !== 'string' || !password) {
@@ -256,12 +271,73 @@ function login({ username, password, ip, userAgent }) {
       .run(hashPassword(password), user.id);
   }
 
+  // Resolve target company while enforcing company status & isolation:
+  //  - Deactivated or archived companies can never be opened.
+  //  - Non-admin users can only open their assigned company.
+  //  - Admins may open a requested ACTIVE company or fall back to an ACTIVE
+  //    company if their original company was deactivated/archived.
+  const compCols = db.prepare('PRAGMA table_info(companies)').all().map((c) => c.name);
+  const hasStatus = compCols.includes('status');
+  const getComp = (cid) => (hasStatus
+    ? db.prepare('SELECT id, status FROM companies WHERE id = ?').get(cid)
+    : db.prepare('SELECT id FROM companies WHERE id = ?').get(cid));
+  const isActiveComp = (c) => Boolean(c && (!hasStatus || !c.status || c.status === 'ACTIVE'));
+
+  let chosenCompany = null;
+  if (requestedCompanyId) {
+    const target = getComp(requestedCompanyId);
+    if (!target || !isActiveComp(target)) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'COMPANY_INACTIVE',
+        error: 'The selected company is deactivated or archived and cannot be opened.'
+      };
+    }
+    if (user.role !== 'admin' && target.id !== user.company_id) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'COMPANY_FORBIDDEN',
+        error: 'You do not have access to the selected company.'
+      };
+    }
+    chosenCompany = target;
+  } else {
+    const assigned = user.company_id ? getComp(user.company_id) : null;
+    if (assigned && isActiveComp(assigned)) {
+      chosenCompany = assigned;
+    } else if (user.role === 'admin') {
+      chosenCompany = hasStatus
+        ? db.prepare("SELECT id, status FROM companies WHERE COALESCE(status, 'ACTIVE') = 'ACTIVE' ORDER BY created_at ASC LIMIT 1").get()
+        : db.prepare('SELECT id FROM companies ORDER BY created_at ASC LIMIT 1').get();
+    } else if (assigned && !isActiveComp(assigned)) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'COMPANY_INACTIVE',
+        error: 'Your company is currently deactivated or archived. Contact an administrator.'
+      };
+    } else {
+      chosenCompany = hasStatus
+        ? db.prepare("SELECT id, status FROM companies WHERE COALESCE(status, 'ACTIVE') = 'ACTIVE' ORDER BY created_at ASC LIMIT 1").get()
+        : db.prepare('SELECT id FROM companies ORDER BY created_at ASC LIMIT 1').get();
+    }
+  }
+
+  if (!chosenCompany) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'COMPANY_INACTIVE',
+      error: 'No active company is available to sign in.'
+    };
+  }
+
   db.prepare('UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = ? WHERE id = ?')
     .run(nowIso(), user.id);
 
-  const company = db.prepare('SELECT id FROM companies WHERE id = ?').get(user.company_id)
-    || db.prepare('SELECT id FROM companies ORDER BY created_at ASC LIMIT 1').get();
-  const companyId = company ? company.id : null;
+  const companyId = chosenCompany.id;
   const token = createSession({ userId: user.id, companyId, ip, userAgent });
   const fresh = db.prepare('SELECT must_change_password FROM users WHERE id = ?').get(user.id);
   return { ok: true, user, token, companyId, mustChangePassword: !!fresh.must_change_password };
@@ -280,11 +356,22 @@ function bearerToken(req) {
 function authenticate(req, res, next) {
   const token = bearerToken(req);
   const resolved = resolveSession(token);
-  if (!resolved) {
+  if (!resolved || resolved.inactiveCompany) {
     // Only recorded when credentials were actually presented: a health probe
     // with no token is not an attempt to get in.
     if (token) {
-      recordRefusal({ req, code: 'AUTH_REQUIRED', userId: null, userName: 'unauthenticated' });
+      recordRefusal({
+        req,
+        code: resolved && resolved.inactiveCompany ? 'COMPANY_INACTIVE' : 'AUTH_REQUIRED',
+        userId: null,
+        userName: 'unauthenticated'
+      });
+    }
+    if (resolved && resolved.inactiveCompany) {
+      return res.status(401).json({
+        error: 'The active company has been deactivated or archived. Please sign in again.',
+        code: 'COMPANY_INACTIVE'
+      });
     }
     return res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
   }

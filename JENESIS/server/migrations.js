@@ -506,6 +506,26 @@ const MIGRATIONS = [
           ON document_templates(company_id, profile_id, document_type);
       `);
     }
+  },
+  {
+    version: 9,
+    name: 'company management: lifecycle status, registration metadata, archiving and deactivation audit columns',
+    up(db) {
+      // Purely additive columns on companies so existing company records and
+      // historical accounting data remain untouched. Every pre-existing
+      // company defaults to status = 'ACTIVE'.
+      addColumn(db, 'companies', 'registration_number', 'TEXT');
+      addColumn(db, 'companies', 'country', 'TEXT');
+      addColumn(db, 'companies', 'status', "TEXT NOT NULL DEFAULT 'ACTIVE'");
+      addColumn(db, 'companies', 'deactivated_at', 'TEXT');
+      addColumn(db, 'companies', 'deactivated_by', 'TEXT');
+      addColumn(db, 'companies', 'archived_at', 'TEXT');
+      addColumn(db, 'companies', 'archived_by', 'TEXT');
+      db.exec(`
+        UPDATE companies SET status = 'ACTIVE' WHERE status IS NULL OR TRIM(status) = '';
+        CREATE INDEX IF NOT EXISTS idx_companies_status ON companies(status);
+      `);
+    }
   }
 ];
 

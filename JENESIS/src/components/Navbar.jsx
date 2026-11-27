@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export default function Navbar() {
-  const { currentCompany, companies, switchCompany, currentUser, logout, setActiveView } = useApp();
+  const { currentCompany, companies, switchCompany, currentUser, logout, setActiveView, hasPermission, showToast } = useApp();
   const { lang, setLang, t } = useI18n();
 
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
@@ -101,6 +101,7 @@ export default function Navbar() {
         {/* Company Dropdown */}
         <div className="relative">
           <button
+            data-testid="navbar-company-switcher"
             onClick={() => {
               setCompanyMenuOpen(!companyMenuOpen);
               setLangMenuOpen(false);
@@ -109,42 +110,55 @@ export default function Navbar() {
             className="flex items-center space-x-2 text-xs font-medium text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700 transition"
           >
             <Building2 className="w-3.5 h-3.5 text-blue-400" />
-            <span className="max-w-[180px] truncate">{currentCompany?.name || 'JENESIS'}</span>
+            <span className="max-w-[180px] truncate" data-testid="navbar-active-company-name">{currentCompany?.name || 'JENESIS'}</span>
             <ChevronDown className="w-3 h-3 text-slate-400" />
           </button>
 
           {companyMenuOpen && (
-            <div className="absolute left-0 mt-1 w-64 bg-slate-800 border border-slate-700 rounded-lg shadow-xl py-1 z-50 text-xs">
+            <div className="absolute left-0 mt-1 w-64 bg-slate-800 border border-slate-700 rounded-lg shadow-xl py-1 z-50 text-xs" data-testid="navbar-company-menu">
               <div className="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-700/60">
                 {t('common.select_company')}
               </div>
               {companies.map((c) => (
                 <button
                   key={c.id}
-                  onClick={() => {
-                    switchCompany(c);
+                  data-testid={`navbar-company-option-${c.code || c.id}`}
+                  onClick={async () => {
                     setCompanyMenuOpen(false);
+                    if (c.id === currentCompany?.id) return;
+                    try {
+                      await switchCompany(c);
+                      showToast(t('companies.switched_toast', { name: c.name }), 'success');
+                    } catch (err) {
+                      showToast(err?.message || t('common.error'), 'error');
+                    }
                   }}
                   className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-700 transition ${
                     c.id === currentCompany?.id ? 'text-blue-400 font-semibold bg-slate-750' : 'text-slate-200'
                   }`}
                 >
-                  <span className="truncate">{c.name}</span>
-                  {c.id === currentCompany?.id && <Check className="w-3.5 h-3.5 text-blue-400" />}
+                  <div className="min-w-0 pr-2">
+                    <div className="truncate">{c.name}</div>
+                    {c.code && <div className="text-[10px] font-mono text-slate-400">{c.code} · {c.currency_code || 'USD'}</div>}
+                  </div>
+                  {c.id === currentCompany?.id && <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
                 </button>
               ))}
-              <div className="border-t border-slate-700/60 pt-1 mt-1">
-                <button
-                  onClick={() => {
-                    setActiveView('settings');
-                    setCompanyMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-1.5 text-blue-400 hover:text-blue-300 hover:bg-slate-700 flex items-center space-x-1.5"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  <span>{t('settings.tab_company')}</span>
-                </button>
-              </div>
+              {hasPermission('company:manage') && (!app || (Array.isArray(app.views) && app.views.includes('settings'))) && (
+                <div className="border-t border-slate-700/60 pt-1 mt-1">
+                  <button
+                    data-testid="navbar-manage-companies-btn"
+                    onClick={() => {
+                      setActiveView('settings');
+                      setCompanyMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-blue-400 hover:text-blue-300 hover:bg-slate-700 flex items-center space-x-1.5"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>{t('companies.manage_companies_btn')}</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -323,8 +323,11 @@ function inspectDatabase(filePath) {
     const appliedSet = new Set(appliedVersions);
     const pendingMigrations = MIGRATIONS.filter((m) => !appliedSet.has(m.version)).map((m) => m.version);
 
+    const companyCols = new Set(db.prepare('PRAGMA table_info(companies)').all().map((c) => c.name));
+    const hasStatusCol = companyCols.has('status');
+    const hasCountryCol = companyCols.has('country');
     const companies = db.prepare(`
-      SELECT id, code, name, legal_name, currency_code, currency_symbol
+      SELECT id, code, name, legal_name, currency_code, currency_symbol${hasStatusCol ? ', status' : ''}${hasCountryCol ? ', country' : ''}
       FROM companies
       ORDER BY created_at ASC, name ASC
     `).all().map((c) => ({
@@ -333,8 +336,12 @@ function inspectDatabase(filePath) {
       name: c.name,
       legalName: c.legal_name || c.name,
       currencyCode: c.currency_code || 'USD',
-      currencySymbol: c.currency_symbol || '$'
+      currencySymbol: c.currency_symbol || '$',
+      country: hasCountryCol ? (c.country || null) : null,
+      status: hasStatusCol && c.status ? String(c.status).toUpperCase() : 'ACTIVE'
     }));
+    const activeCompanies = companies.filter((c) => c.status === 'ACTIVE');
+    const primaryCompany = activeCompanies[0] || companies[0] || null;
 
     const activeUsersRow = db.prepare('SELECT COUNT(*) AS n FROM users WHERE active = 1').get();
     const activeUsers = Number(activeUsersRow && activeUsersRow.n) || 0;
@@ -351,7 +358,8 @@ function inspectDatabase(filePath) {
         schemaVersion,
         supportedVersion: MAX_SUPPORTED_SCHEMA_VERSION,
         companies,
-        primaryCompany: companies[0] || null,
+        activeCompanies,
+        primaryCompany,
         writable: false
       };
     }
@@ -369,7 +377,8 @@ function inspectDatabase(filePath) {
       needsMigration: pendingMigrations.length > 0,
       pendingMigrations,
       companies,
-      primaryCompany: companies[0] || null,
+      activeCompanies,
+      primaryCompany,
       needsSetup: activeUsers === 0,
       writable: true
     };

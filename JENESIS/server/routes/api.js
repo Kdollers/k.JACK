@@ -5,6 +5,7 @@ const { getDb, getActiveDbPath, getBackupDir, onDatabaseSwitch, DB_PATH } = requ
 const { buildBackup, validateBackup, restoreBackup, verifiedCopy } = require('../backup');
 const { createIdempotencyStore } = require('../idempotency');
 const startupConfig = require('../startupConfig');
+const companyManager = require('../companyManager');
 const { createLimiter, clientIp, MINUTE } = require('../rateLimit');
 const { hashPassword, verifyPassword } = require('../passwords');
 const {
@@ -171,26 +172,36 @@ function publicUser(u) {
 }
 
 router.post('/auth/login', loginIpLimiter.middleware, loginLimiter.middleware, (req, res) => {
-  const { username, password } = req.body || {};
-  const result = login({ username, password, ...clientInfo(req) });
+  const { username, password, company_id } = req.body || {};
+  const result = login({
+    username,
+    password,
+    companyId: typeof company_id === 'string' && company_id.trim() ? company_id.trim() : null,
+    ...clientInfo(req)
+  });
   if (!result.ok) {
     return res.status(result.status).json({ error: result.error, code: result.code });
   }
-  const company = getDb().prepare('SELECT * FROM companies WHERE id = ?').get(result.companyId);
+  const db = getDb();
+  const company = db.prepare('SELECT * FROM companies WHERE id = ?').get(result.companyId);
+  const companies = companyManager.listAccessibleCompanies(db, result.user);
   logAudit(result.companyId, result.user.id, result.user.full_name, 'AUTH', 'LOGIN', result.user.id, `User ${result.user.username} logged in`);
   res.json({
     token: result.token,
     user: publicUser({ ...result.user, must_change_password: result.mustChangePassword }),
     company,
+    companies,
     mustChangePassword: result.mustChangePassword
   });
 });
 
 router.get('/auth/me', (req, res) => {
   const { companyId, user } = getSessionContext(req);
-  const fresh = getDb().prepare('SELECT * FROM users WHERE id = ?').get(user.id);
-  const company = getDb().prepare('SELECT * FROM companies WHERE id = ?').get(companyId);
-  res.json({ user: publicUser(fresh), company, permissions: [...req.auth.permissions].sort() });
+  const db = getDb();
+  const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  const company = db.prepare('SELECT * FROM companies WHERE id = ?').get(companyId);
+  const companies = companyManager.listAccessibleCompanies(db, fresh);
+  res.json({ user: publicUser(fresh), company, companies, permissions: [...req.auth.permissions].sort() });
 });
 
 router.post('/auth/logout', (req, res) => {
@@ -556,12 +567,22 @@ router.get('/auth/users/:id/access', requirePermission('users:manage'), (req, re
 });
 
 // --------------------------------------------------------------------------
-// 2. COMPANIES
+// 2. COMPANIES (Requirement 5 — Creation, Lifecycle & Multi-Company Isolation)
 // --------------------------------------------------------------------------
-// Users can only see the company bound to their session.
+function handleCompanyError(res, err) {
+  if (err && err.name === 'CompanyError') {
+    const body = { error: err.message, code: err.code };
+    if (err.details) body.details = err.details;
+    return res.status(err.status || 400).json(body);
+  }
+  return res.status(400).json(asErrorResponse(err));
+}
+
+// Returns ACTIVE companies the signed-in user is authorized to access.
+// Non-admins only ever see their assigned ACTIVE company; admins see all ACTIVE companies.
 router.get('/companies', (req, res) => {
-  const { companyId } = getSessionContext(req);
-  const list = getDb().prepare('SELECT * FROM companies WHERE id = ?').all(companyId);
+  const { user } = getSessionContext(req);
+  const list = companyManager.listAccessibleCompanies(getDb(), user);
   res.json(list);
 });
 
@@ -572,102 +593,171 @@ router.get('/companies/current', (req, res) => {
   res.json(company || null);
 });
 
+// Administrator directory of all companies (ACTIVE, DEACTIVATED, ARCHIVED) with stats & guards
+router.get('/companies/manage', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  const search = typeof req.query.search === 'string' ? req.query.search : '';
+  const status = typeof req.query.status === 'string' ? req.query.status : 'ALL';
+  const list = companyManager.listManagedCompanies(getDb(), {
+    search,
+    status,
+    activeCompanyId: companyId,
+    actorUser: user
+  });
+  res.json(list);
+});
+
 router.put('/companies/current', requirePermission('company:manage'), (req, res) => {
   const { companyId, user } = getSessionContext(req);
-  const db = getDb();
-  const {
-    name, legal_name, address, phone, email, tax_id,
-    currency_code, currency_symbol, currency_decimals,
-    fiscal_year_start, fiscal_year_end, default_language, tax_inclusive_pricing, inventory_valuation_method,
-    require_goods_receipt
-  } = req.body;
-
   try {
-    db.prepare(`
-      UPDATE companies
-      SET name = ?, legal_name = ?, address = ?, phone = ?, email = ?, tax_id = ?,
-          currency_code = ?, currency_symbol = ?, currency_decimals = ?,
-          fiscal_year_start = ?, fiscal_year_end = ?, default_language = ?,
-          tax_inclusive_pricing = ?, inventory_valuation_method = ?, require_goods_receipt = ?, updated_at = datetime('now')
-      WHERE id = ?
-    `).run(
-      name, legal_name, address, phone, email, tax_id,
-      currency_code, currency_symbol, currency_decimals,
-      fiscal_year_start, fiscal_year_end, default_language,
-      tax_inclusive_pricing ? 1 : 0, inventory_valuation_method || 'WEIGHTED_AVERAGE',
-      require_goods_receipt ? 1 : 0,
-      companyId
-    );
-
-    logAudit(companyId, user.id, user.full_name, 'COMPANY', 'UPDATE', companyId, `Updated company profile ${name}`);
-    // The company record is shared configuration: every other window must
-    // re-read it (name, currency, decimals) instead of showing the old one.
-    accessPoint.recordConfigEvent(db, companyId, 'company');
-    res.json({ success: true });
+    const updated = companyManager.updateCompany(getDb(), companyId, req.body || {}, user, {
+      activeCompanyId: companyId
+    });
+    res.json({ success: true, company: updated });
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleCompanyError(res, err);
   }
 });
 
 router.post('/companies', requirePermission('company:manage'), (req, res) => {
-  const { user } = getSessionContext(req);
-  const db = getDb();
-  const {
-    name, legal_name, address, phone, email, tax_id,
-    currency_code = 'USD', currency_symbol = '$', currency_decimals = 2,
-    default_language = 'en'
-  } = req.body;
-
-  if (!name) return res.status(400).json({ error: 'Company name is required' });
-
-  const id = generateId('comp');
-  const code = 'GEN-' + Math.floor(100 + Math.random() * 900);
-
+  const { companyId, user } = getSessionContext(req);
   try {
-    db.transaction(() => {
-      db.prepare(`
-        INSERT INTO companies (
-          id, code, name, legal_name, address, phone, email, tax_id,
-          currency_code, currency_symbol, currency_decimals, default_language, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-      `).run(
-        id, code, name, legal_name || name, address, phone, email, tax_id,
-        currency_code, currency_symbol, currency_decimals, default_language
-      );
-
-      // Clone Chart of Accounts from first company
-      const templateAccounts = db.prepare('SELECT * FROM accounts WHERE company_id = ?').all('comp-genesis-01');
-      const insertAcc = db.prepare(`
-        INSERT INTO accounts (id, company_id, code, name, type, subtype, normal_balance, is_system, active)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-      `);
-      for (const a of templateAccounts) {
-        insertAcc.run(generateId('acc'), id, a.code, a.name, a.type, a.subtype, a.normal_balance, a.is_system);
-      }
-
-      // Default Bank Account
-      const mainAcc = db.prepare('SELECT id FROM accounts WHERE company_id = ? AND code = ?').get(id, '1020');
-      if (mainAcc) {
-        db.prepare(`
-          INSERT INTO bank_accounts (id, company_id, account_id, bank_name, account_number, account_type, currency, current_balance, active)
-          VALUES (?, ?, ?, ?, ?, 'BANK', ?, 0, 1)
-        `).run(generateId('bank'), id, mainAcc.id, 'Main Bank Account', '001-DEFAULT', currency_code);
-      }
-
-      // Default Tax Rate
-      const salesTaxAcc = db.prepare('SELECT id FROM accounts WHERE company_id = ? AND code = ?').get(id, '2110');
-      const purchTaxAcc = db.prepare('SELECT id FROM accounts WHERE company_id = ? AND code = ?').get(id, '1150');
-      db.prepare(`
-        INSERT INTO tax_rates (id, company_id, code, name, rate, sales_tax_account_id, purchase_tax_account_id, active)
-        VALUES (?, ?, 'VAT18', 'Standard VAT 18%', 18.0, ?, ?, 1)
-      `).run(generateId('tax'), id, salesTaxAcc?.id || null, purchTaxAcc?.id || null);
-
-      logAudit(id, user.id, user.full_name, 'COMPANY', 'CREATE', id, `Created new company ${name} (${code})`);
-    })();
-
-    res.json({ id, code, name });
+    const created = companyManager.createCompany(getDb(), req.body || {}, user, {
+      activeCompanyId: companyId
+    });
+    res.status(201).json(created);
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleCompanyError(res, err);
+  }
+});
+
+// Authenticated server-side company switch (preserves session-bound isolation across all 4 apps)
+router.post('/companies/:id/switch', requirePermission('dashboard:read'), (req, res) => {
+  const { user } = getSessionContext(req);
+  try {
+    const switched = companyManager.switchSessionCompany(getDb(), {
+      sessionId: req.auth.session.id,
+      user,
+      targetCompanyId: req.params.id
+    });
+    const permissions = require('../accessPoint').effectivePermissions(getDb(), {
+      companyId: switched.company.id,
+      userId: user.id,
+      role: user.role
+    });
+    res.json({
+      success: true,
+      company: switched.company,
+      companies: switched.companies,
+      permissions: [...permissions].sort()
+    });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.get('/companies/:id', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const details = companyManager.getCompanyDetails(getDb(), req.params.id, {
+      activeCompanyId: companyId,
+      actorUser: user
+    });
+    res.json(details);
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.put('/companies/:id', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const updated = companyManager.updateCompany(getDb(), req.params.id, req.body || {}, user, {
+      activeCompanyId: companyId
+    });
+    res.json({ success: true, company: updated });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.post('/companies/:id/deactivate', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const result = companyManager.deactivateCompany(getDb(), req.params.id, user, {
+      activeCompanyId: companyId,
+      reason: req.body && req.body.reason
+    });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.post('/companies/:id/reactivate', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const result = companyManager.reactivateCompany(getDb(), req.params.id, user, {
+      activeCompanyId: companyId
+    });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.post('/companies/:id/archive', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const result = companyManager.archiveCompany(getDb(), req.params.id, user, {
+      activeCompanyId: companyId,
+      reason: req.body && req.body.reason
+    });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.post('/companies/:id/restore', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const result = companyManager.restoreCompany(getDb(), req.params.id, user, {
+      activeCompanyId: companyId
+    });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    handleCompanyError(res, err);
+  }
+});
+
+router.delete('/companies/:id', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const activeDbPath = getActiveDbPath();
+    const dataDir = process.env.GENESIS_DATA_DIR || (activeDbPath && activeDbPath !== ':memory:' ? path.dirname(activeDbPath) : null);
+    const resolved = dataDir ? startupConfig.resolveBackupDirectory(dataDir, activeDbPath) : null;
+    const backupDir = (resolved && resolved.validation && resolved.validation.valid && resolved.effectivePath)
+      ? resolved.effectivePath
+      : getBackupDir();
+
+    const result = companyManager.permanentlyDeleteCompany(
+      getDb(),
+      req.params.id,
+      {
+        password: req.body && req.body.password,
+        confirmCode: req.body && req.body.confirmCode,
+        confirmPhrase: req.body && req.body.confirmPhrase,
+        activeCompanyId: companyId,
+        backupDir,
+        activeDbPath,
+        genesisVersion: APP_VERSION
+      },
+      user
+    );
+    res.json({ success: true, ...result });
+  } catch (err) {
+    handleCompanyError(res, err);
   }
 });
 

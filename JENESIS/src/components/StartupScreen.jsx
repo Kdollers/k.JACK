@@ -244,6 +244,7 @@ export default function StartupScreen() {
   const [mode, setMode] = useState('host'); // 'host' | 'client'
   const [selectedDbPath, setSelectedDbPath] = useState('');
   const [inspection, setInspection] = useState(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
   const [dbBusy, setDbBusy] = useState(false);
   const [dbMessage, setDbMessage] = useState(null);
   const [customDbInput, setCustomDbInput] = useState('');
@@ -586,10 +587,17 @@ export default function StartupScreen() {
           return;
         }
         const activeDb = res.body && res.body.database;
-        const companyName = (activeDb && activeDb.primaryCompany && activeDb.primaryCompany.name) ||
+        const dbActiveCompanies = (activeDb && Array.isArray(activeDb.activeCompanies) && activeDb.activeCompanies)
+          || ((activeDb && Array.isArray(activeDb.companies)) ? activeDb.companies.filter((c) => !c.status || c.status === 'ACTIVE') : []);
+        const chosenCompany = dbActiveCompanies.find((c) => c.id === selectedCompanyId)
+          || dbActiveCompanies[0]
+          || (activeDb && activeDb.primaryCompany)
+          || null;
+        const companyName = (chosenCompany && chosenCompany.name) ||
           (activeDb && activeDb.filename) || '';
         confirmStartup({
           mode: 'host',
+          companyId: chosenCompany ? chosenCompany.id : null,
           companyName,
           databasePath: activeDb ? activeDb.path : selectedDbPath,
           backupDirectory: state && state.backup ? state.backup.effectivePath : null
@@ -614,9 +622,31 @@ export default function StartupScreen() {
   const databases = (state && state.databases) || [];
   const backup = state && state.backup;
   const hostNetwork = state && state.hostNetwork;
-  const selectedCompanyName = inspection && inspection.primaryCompany
-    ? inspection.primaryCompany.name
+  const activeCompanyList = (inspection && Array.isArray(inspection.activeCompanies))
+    ? inspection.activeCompanies
+    : ((inspection && Array.isArray(inspection.companies))
+      ? inspection.companies.filter((c) => !c.status || c.status === 'ACTIVE')
+      : []);
+  const inactiveCompanyCount = (inspection && Array.isArray(inspection.companies))
+    ? inspection.companies.filter((c) => c.status && c.status !== 'ACTIVE').length
+    : 0;
+  const chosenStartupCompany = activeCompanyList.find((c) => c.id === selectedCompanyId)
+    || activeCompanyList[0]
+    || (inspection && inspection.primaryCompany)
+    || null;
+  const selectedCompanyName = chosenStartupCompany
+    ? chosenStartupCompany.name
     : (inspection && inspection.filename) || '';
+
+  useEffect(() => {
+    if (!activeCompanyList.length) {
+      if (selectedCompanyId) setSelectedCompanyId('');
+      return;
+    }
+    if (!activeCompanyList.some((c) => c.id === selectedCompanyId)) {
+      setSelectedCompanyId(activeCompanyList[0].id);
+    }
+  }, [inspection, activeCompanyList.length]);
 
   return (
     <div className="relative min-h-screen w-screen bg-slate-900 px-4 py-8 flex items-center justify-center">
@@ -843,8 +873,32 @@ export default function StartupScreen() {
                       </span>
                     </div>
                     {inspection.valid ? (
-                      <div className="text-[11px] text-slate-700 space-y-0.5 pl-6">
+                      <div className="text-[11px] text-slate-700 space-y-1.5 pl-6">
                         <div>{t('startup.schema_status_ok', { version: inspection.schemaVersion, supported: inspection.supportedVersion })}</div>
+                        {activeCompanyList.length > 1 && (
+                          <div className="pt-1">
+                            <label className="block text-[11px] font-semibold text-emerald-900 mb-1">
+                              {t('companies.startup_select_company')}
+                            </label>
+                            <select
+                              data-testid="startup-company-select"
+                              value={chosenStartupCompany ? chosenStartupCompany.id : ''}
+                              onChange={(e) => setSelectedCompanyId(e.target.value)}
+                              className="w-full max-w-md px-2.5 py-1.5 text-xs border border-emerald-300 rounded-md bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            >
+                              {activeCompanyList.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name} ({c.code} · {c.currencyCode || 'USD'})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                        {inactiveCompanyCount > 0 && (
+                          <div className="text-[11px] text-slate-600">
+                            {t('companies.startup_inactive_note', { count: inactiveCompanyCount })}
+                          </div>
+                        )}
                         {inspection.needsMigration && (
                           <div className="text-amber-700 font-medium">{t('startup.migration_notice')}</div>
                         )}

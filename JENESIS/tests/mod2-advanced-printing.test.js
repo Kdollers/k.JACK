@@ -144,14 +144,19 @@ test('Migration v8 adds printing_logos and document_templates while keeping all 
   const dbPath = path.join(dir, 'genesis.db');
   fs.copyFileSync(SOURCE_DB, dbPath);
 
-  const snapshot = (db) => {
+  const snapshot = (db, projectedCols = null) => {
     const tables = db.prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
     ).all().map((r) => r.name);
     const out = {};
     for (const t of tables) {
-      const rows = db.prepare(`SELECT * FROM "${t}"`).all();
+      const cols = projectedCols && projectedCols[t]
+        ? projectedCols[t]
+        : db.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name);
+      const selectList = cols.map((c) => `"${c}"`).join(', ');
+      const rows = db.prepare(`SELECT ${selectList} FROM "${t}"`).all();
       out[t] = {
+        cols,
         count: rows.length,
         sha256: crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex')
       };
@@ -167,8 +172,9 @@ test('Migration v8 adds printing_logos and document_templates while keeping all 
       db.prepare("INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, datetime('now'))").run(m.version, m.name);
     }
     const beforeV8 = snapshot(db);
+    const priorCols = Object.fromEntries(Object.entries(beforeV8).map(([t, info]) => [t, info.cols]));
     runMigrations(db);
-    const afterV8 = snapshot(db);
+    const afterV8 = snapshot(db, priorCols);
 
     assert.ok(!beforeV8.printing_logos && afterV8.printing_logos && afterV8.printing_logos.count === 0);
     assert.ok(!beforeV8.document_templates && afterV8.document_templates && afterV8.document_templates.count === 0);

@@ -57,7 +57,9 @@ function currentPrimaryCompanyName() {
   try {
     const active = getActiveDbPath();
     if (!active || active === ':memory:') return null;
-    const row = getDb().prepare('SELECT name FROM companies ORDER BY created_at ASC LIMIT 1').get();
+    const db = getDb();
+    const row = db.prepare("SELECT name FROM companies WHERE COALESCE(status, 'ACTIVE') = 'ACTIVE' ORDER BY created_at ASC LIMIT 1").get()
+      || db.prepare('SELECT name FROM companies ORDER BY created_at ASC LIMIT 1').get();
     return row ? row.name : null;
   } catch (_) {
     return null;

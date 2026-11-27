@@ -177,6 +177,8 @@ function initSchema(database) {
       code TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL,
       legal_name TEXT,
+      registration_number TEXT,
+      country TEXT,
       address TEXT,
       phone TEXT,
       email TEXT,
@@ -189,6 +191,11 @@ function initSchema(database) {
       default_language TEXT DEFAULT 'en',
       tax_inclusive_pricing INTEGER DEFAULT 0,
       inventory_valuation_method TEXT DEFAULT 'WEIGHTED_AVERAGE',
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      deactivated_at TEXT,
+      deactivated_by TEXT,
+      archived_at TEXT,
+      archived_by TEXT,
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     );
@@ -712,6 +719,60 @@ function initSchema(database) {
   `);
 }
 
+// Canonical Chart of Accounts template shared by initial database setup and
+// new-company creation (Requirement 5) so every new company starts with an
+// isolated, standard double-entry chart of accounts rather than copying
+// another company's customized accounts or balances.
+const DEFAULT_CHART_OF_ACCOUNTS = [
+  // Assets (1000 - 1999)
+  { id: 'acc-1010', code: '1010', name: 'Cash on Hand (Petty Cash)', type: 'ASSET', subtype: 'CASH', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1020', code: '1020', name: 'Bank Current Account (Main)', type: 'ASSET', subtype: 'BANK', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1030', code: '1030', name: 'Mobile Money Account (MoMo)', type: 'ASSET', subtype: 'BANK', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1100', code: '1100', name: 'Accounts Receivable (Trade Debtors)', type: 'ASSET', subtype: 'ACCOUNTS_RECEIVABLE', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1150', code: '1150', name: 'VAT Input Tax (Tax Receivable)', type: 'ASSET', subtype: 'CURRENT_ASSET', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1200', code: '1200', name: 'Merchandise Inventory', type: 'ASSET', subtype: 'INVENTORY', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-1500', code: '1500', name: 'Office Furniture & Fixtures', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-1510', code: '1510', name: 'Computer & IT Equipment', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-1590', code: '1590', name: 'Accumulated Depreciation', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'CREDIT', is_system: 0 },
+
+  // Liabilities (2000 - 2999)
+  { id: 'acc-2010', code: '2010', name: 'Accounts Payable (Trade Creditors)', type: 'LIABILITY', subtype: 'ACCOUNTS_PAYABLE', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-2110', code: '2110', name: 'VAT Output Tax (Tax Payable)', type: 'LIABILITY', subtype: 'TAX_PAYABLE', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-2120', code: '2120', name: 'Goods Received Not Invoiced (GRNI)', type: 'LIABILITY', subtype: 'CURRENT_LIABILITY', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-2200', code: '2200', name: 'Accrued Salaries Payable', type: 'LIABILITY', subtype: 'CURRENT_LIABILITY', normal: 'CREDIT', is_system: 0 },
+  { id: 'acc-2500', code: '2500', name: 'Bank Business Loan', type: 'LIABILITY', subtype: 'LONG_TERM_LIABILITY', normal: 'CREDIT', is_system: 0 },
+
+  // Equity (3000 - 3999)
+  { id: 'acc-3010', code: '3010', name: "Owner's Capital", type: 'EQUITY', subtype: 'EQUITY', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-3020', code: '3020', name: "Owner's Drawings", type: 'EQUITY', subtype: 'EQUITY', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-3900', code: '3900', name: 'Retained Earnings', type: 'EQUITY', subtype: 'EQUITY', normal: 'CREDIT', is_system: 1 },
+
+  // Revenue (4000 - 4999)
+  { id: 'acc-4010', code: '4010', name: 'Sales Revenue - Products', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-4020', code: '4020', name: 'Service & Consulting Revenue', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-4090', code: '4090', name: 'Sales Discounts & Allowances', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-4500', code: '4500', name: 'Other Income & Interest', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 0 },
+  { id: 'acc-4800', code: '4800', name: 'Foreign Exchange Gain', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 1 },
+  { id: 'acc-4810', code: '4810', name: 'Unrealized FX Gain', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 1 },
+
+  // COGS (5000 - 5999)
+  { id: 'acc-5010', code: '5010', name: 'Cost of Goods Sold - Products', type: 'COGS', subtype: 'COGS', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-5020', code: '5020', name: 'Inventory Shrinkage & Loss', type: 'COGS', subtype: 'COGS', normal: 'DEBIT', is_system: 1 },
+
+  // Expenses (6000 - 6999)
+  { id: 'acc-6010', code: '6010', name: 'Staff Salaries & Benefits', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6020', code: '6020', name: 'Office Rent Expense', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6030', code: '6030', name: 'Electricity & Water Utilities', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6040', code: '6040', name: 'Internet & Communications', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6050', code: '6050', name: 'Marketing & Advertising', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6060', code: '6060', name: 'Office Supplies & Stationery', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6070', code: '6070', name: 'Bank Charges & Payment Fees', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6080', code: '6080', name: 'Repairs & Maintenance', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-6090', code: '6090', name: 'Depreciation Expense', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
+  { id: 'acc-5900', code: '5900', name: 'Foreign Exchange Loss', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 1 },
+  { id: 'acc-5910', code: '5910', name: 'Unrealized FX Loss', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 1 }
+];
+
 function seedDefaultData(database, { demo = process.env.GENESIS_SEED_DEMO === '1' } = {}) {
   const companyCount = database.prepare('SELECT COUNT(*) as count FROM companies').get().count;
   if (companyCount > 0) return;
@@ -764,55 +825,7 @@ function seedDefaultData(database, { demo = process.env.GENESIS_SEED_DEMO === '1
   }
 
   // 3. Default Chart of Accounts
-  const defaultAccounts = [
-    // Assets (1000 - 1999)
-    { id: 'acc-1010', code: '1010', name: 'Cash on Hand (Petty Cash)', type: 'ASSET', subtype: 'CASH', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1020', code: '1020', name: 'Bank Current Account (Main)', type: 'ASSET', subtype: 'BANK', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1030', code: '1030', name: 'Mobile Money Account (MoMo)', type: 'ASSET', subtype: 'BANK', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1100', code: '1100', name: 'Accounts Receivable (Trade Debtors)', type: 'ASSET', subtype: 'ACCOUNTS_RECEIVABLE', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1150', code: '1150', name: 'VAT Input Tax (Tax Receivable)', type: 'ASSET', subtype: 'CURRENT_ASSET', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1200', code: '1200', name: 'Merchandise Inventory', type: 'ASSET', subtype: 'INVENTORY', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-1500', code: '1500', name: 'Office Furniture & Fixtures', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-1510', code: '1510', name: 'Computer & IT Equipment', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-1590', code: '1590', name: 'Accumulated Depreciation', type: 'ASSET', subtype: 'FIXED_ASSET', normal: 'CREDIT', is_system: 0 },
-
-    // Liabilities (2000 - 2999)
-    { id: 'acc-2010', code: '2010', name: 'Accounts Payable (Trade Creditors)', type: 'LIABILITY', subtype: 'ACCOUNTS_PAYABLE', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-2110', code: '2110', name: 'VAT Output Tax (Tax Payable)', type: 'LIABILITY', subtype: 'TAX_PAYABLE', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-2120', code: '2120', name: 'Goods Received Not Invoiced (GRNI)', type: 'LIABILITY', subtype: 'CURRENT_LIABILITY', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-2200', code: '2200', name: 'Accrued Salaries Payable', type: 'LIABILITY', subtype: 'CURRENT_LIABILITY', normal: 'CREDIT', is_system: 0 },
-    { id: 'acc-2500', code: '2500', name: 'Bank Business Loan', type: 'LIABILITY', subtype: 'LONG_TERM_LIABILITY', normal: 'CREDIT', is_system: 0 },
-
-    // Equity (3000 - 3999)
-    { id: 'acc-3010', code: '3010', name: "Owner's Capital", type: 'EQUITY', subtype: 'EQUITY', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-3020', code: '3020', name: "Owner's Drawings", type: 'EQUITY', subtype: 'EQUITY', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-3900', code: '3900', name: 'Retained Earnings', type: 'EQUITY', subtype: 'EQUITY', normal: 'CREDIT', is_system: 1 },
-
-    // Revenue (4000 - 4999)
-    { id: 'acc-4010', code: '4010', name: 'Sales Revenue - Products', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-4020', code: '4020', name: 'Service & Consulting Revenue', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-4090', code: '4090', name: 'Sales Discounts & Allowances', type: 'REVENUE', subtype: 'OPERATING_REVENUE', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-4500', code: '4500', name: 'Other Income & Interest', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 0 },
-    { id: 'acc-4800', code: '4800', name: 'Foreign Exchange Gain', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 1 },
-    { id: 'acc-4810', code: '4810', name: 'Unrealized FX Gain', type: 'REVENUE', subtype: 'OTHER_REVENUE', normal: 'CREDIT', is_system: 1 },
-
-    // COGS (5000 - 5999)
-    { id: 'acc-5010', code: '5010', name: 'Cost of Goods Sold - Products', type: 'COGS', subtype: 'COGS', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-5020', code: '5020', name: 'Inventory Shrinkage & Loss', type: 'COGS', subtype: 'COGS', normal: 'DEBIT', is_system: 1 },
-
-    // Expenses (6000 - 6999)
-    { id: 'acc-6010', code: '6010', name: 'Staff Salaries & Benefits', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6020', code: '6020', name: 'Office Rent Expense', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6030', code: '6030', name: 'Electricity & Water Utilities', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6040', code: '6040', name: 'Internet & Communications', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6050', code: '6050', name: 'Marketing & Advertising', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6060', code: '6060', name: 'Office Supplies & Stationery', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6070', code: '6070', name: 'Bank Charges & Payment Fees', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6080', code: '6080', name: 'Repairs & Maintenance', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-6090', code: '6090', name: 'Depreciation Expense', type: 'EXPENSE', subtype: 'ADMIN_EXPENSE', normal: 'DEBIT', is_system: 0 },
-    { id: 'acc-5900', code: '5900', name: 'Foreign Exchange Loss', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 1 },
-    { id: 'acc-5910', code: '5910', name: 'Unrealized FX Loss', type: 'EXPENSE', subtype: 'OPERATING_EXPENSE', normal: 'DEBIT', is_system: 1 }
-  ];
+  const defaultAccounts = DEFAULT_CHART_OF_ACCOUNTS;
 
   const insertAccount = database.prepare(`
     INSERT INTO accounts (id, company_id, code, name, type, subtype, normal_balance, is_system, active)
@@ -1051,5 +1064,6 @@ module.exports = {
   getBackupDir,
   switchDatabase,
   onDatabaseSwitch,
+  DEFAULT_CHART_OF_ACCOUNTS,
   DB_PATH
 };

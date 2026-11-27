@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiRequest, setSessionToken, getSessionToken, setUnauthorizedHandler } from '../services/api';
+import { clearAllPendingKeys } from '../services/connectionMonitor';
 import { formatMoney } from '../money';
 
 const AppContext = createContext();
 const STARTUP_CONFIRMED_KEY = 'jenesis_startup_confirmed';
 const STARTUP_SELECTION_KEY = 'jenesis_startup_selection';
+const COMPANY_SYNC_KEY = 'jenesis_company_sync_event';
 
 function readSessionSelection() {
   try {
@@ -69,7 +71,7 @@ export function AppProvider({ children }) {
   const applySignedIn = (me) => {
     setCurrentUser(me.user);
     setCurrentCompany(me.company || null);
-    setCompanies(me.company ? [me.company] : []);
+    setCompanies(Array.isArray(me.companies) ? me.companies : (me.company ? [me.company] : []));
     setPermissions(me.permissions || []);
     setAuthState(me.user.must_change_password ? 'change-password' : 'ready');
   };
@@ -91,6 +93,10 @@ export function AppProvider({ children }) {
     setUnauthorizedHandler(({ status, code }) => {
       if (code === 'PASSWORD_CHANGE_REQUIRED') {
         setAuthState('change-password');
+        return;
+      }
+      if (code === 'COMPANY_INACTIVE') {
+        signOutLocally('The active company was deactivated or archived. Please sign in again.');
         return;
       }
       if (status === 401) signOutLocally('Your session has ended. Please sign in again.');
@@ -171,7 +177,7 @@ export function AppProvider({ children }) {
         const me = await apiRequest('/api/auth/me');
         if (!cancelled) {
           setCurrentCompany(me.company || null);
-          setCompanies(me.company ? [me.company] : []);
+          setCompanies(Array.isArray(me.companies) ? me.companies : (me.company ? [me.company] : []));
           setPermissions(me.permissions || []);
         }
         if ((me.permissions || []).includes('users:manage')) {
@@ -222,7 +228,7 @@ export function AppProvider({ children }) {
         if (cancelled) return;
         setCurrentUser(me.user);
         setCurrentCompany(me.company || null);
-        setCompanies(me.company ? [me.company] : []);
+        setCompanies(Array.isArray(me.companies) ? me.companies : (me.company ? [me.company] : []));
         setPermissions(me.permissions || []);
         if (me.user && me.user.must_change_password) setAuthState('change-password');
         triggerRefresh();
@@ -233,16 +239,43 @@ export function AppProvider({ children }) {
       }
     };
 
+    const onStorageSync = (ev) => {
+      if (ev && ev.key === COMPANY_SYNC_KEY) {
+        apiRequest('/api/auth/me')
+          .then((me) => {
+            if (cancelled) return;
+            setCurrentUser(me.user);
+            setCurrentCompany(me.company || null);
+            setCompanies(Array.isArray(me.companies) ? me.companies : (me.company ? [me.company] : []));
+            setPermissions(me.permissions || []);
+            triggerRefresh();
+          })
+          .catch(() => { /* handled by unauthorizedHandler if session revoked */ });
+      }
+    };
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('storage', onStorageSync);
+    }
     const timer = setInterval(check, 20000);
     check();
-    return () => { cancelled = true; clearInterval(timer); };
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('storage', onStorageSync);
+      }
+    };
   }, [authState, triggerRefresh]);
 
-  const login = async (username, password) => {
+  const login = async (username, password, companyId = null) => {
     setAuthError(null);
+    const chosenCompanyId = companyId || (startupSelection && startupSelection.companyId) || undefined;
+    const payload = { username, password };
+    if (chosenCompanyId) payload.company_id = chosenCompanyId;
     const res = await apiRequest('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify(payload)
     });
     setSessionToken(res.token);
     const me = await apiRequest('/api/auth/me');
@@ -271,9 +304,23 @@ export function AppProvider({ children }) {
     applySignedIn(me);
   };
 
-  const switchCompany = (comp) => {
-    setCurrentCompany(comp);
+  const switchCompany = async (comp) => {
+    const targetId = typeof comp === 'string' ? comp : (comp && comp.id);
+    if (!targetId) return false;
+    if (currentCompany && targetId === currentCompany.id) return true;
+    const res = await apiRequest(`/api/companies/${encodeURIComponent(targetId)}/switch`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    clearAllPendingKeys();
+    setCurrentCompany(res.company || null);
+    if (Array.isArray(res.companies)) setCompanies(res.companies);
+    if (Array.isArray(res.permissions)) setPermissions(res.permissions);
+    try {
+      localStorage.setItem(COMPANY_SYNC_KEY, JSON.stringify({ companyId: targetId, at: Date.now() }));
+    } catch (_) { /* ignore storage errors */ }
     triggerRefresh();
+    return true;
   };
 
   /**

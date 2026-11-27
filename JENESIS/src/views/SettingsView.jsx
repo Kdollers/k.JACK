@@ -29,6 +29,7 @@ import RecordLifecycleControls, { RecordStatusFilter } from '../components/Recor
 import { useRecordMenu } from '../contextmenu/useRecordMenu';
 import UsersPanel from '../components/settings/UsersPanel';
 import TaxesPanel from '../components/settings/TaxesPanel';
+import CompanyManagementPanel from '../components/CompanyManagementPanel';
 import ReceiptPrintSettings from '../components/ReceiptPrintSettings.jsx';
 import DocumentCustomizationStudio from '../components/DocumentCustomizationStudio.jsx';
 import { PRINTING_PROFILE_IDS, PRINTING_PROFILES } from '../receipt/receiptLayout.js';
@@ -139,19 +140,6 @@ export default function SettingsView() {
     require_goods_receipt: 0
   });
 
-  // New Company Modal
-  const [showNewCompanyModal, setShowNewCompanyModal] = useState(false);
-  const [newCompanyForm, setNewCompanyForm] = useState({
-    name: '',
-    legal_name: '',
-    address: '',
-    phone: '',
-    email: '',
-    tax_id: '',
-    currency_code: 'USD',
-    currency_symbol: '$'
-  });
-
   // User Modal
   const [showUserModal, setShowUserModal] = useState(false);
   const [userForm, setUserForm] = useState({
@@ -168,6 +156,8 @@ export default function SettingsView() {
       setCompanyForm({
         name: currentCompany.name || '',
         legal_name: currentCompany.legal_name || '',
+        registration_number: currentCompany.registration_number || '',
+        country: currentCompany.country || '',
         address: currentCompany.address || '',
         phone: currentCompany.phone || '',
         email: currentCompany.email || '',
@@ -214,21 +204,6 @@ export default function SettingsView() {
       triggerRefresh();
     } catch (err) {
       showToast(translateError(t, err), 'error');
-    }
-  };
-
-  const handleCreateCompany = async (e) => {
-    e.preventDefault();
-    try {
-      const newComp = await apiRequest('/api/companies', {
-        method: 'POST',
-        body: JSON.stringify(newCompanyForm)
-      });
-      showToast(t('settings.company_created_toast', { name: newComp.name }), 'success');
-      setShowNewCompanyModal(false);
-      triggerRefresh();
-    } catch (err) {
-      showToast(err.message, 'error');
     }
   };
 
@@ -656,24 +631,20 @@ export default function SettingsView() {
       )}
 
 
-      {/* 1. Company Setup Tab */}
+      {/* 1. Company Setup & Multi-Company Management Tab */}
       {activeTab === 'company' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-3xl">
-          <div className="flex justify-between items-center border-b border-slate-200 pb-4 mb-4">
-            <div>
-              <h2 className="text-sm font-bold text-slate-800">{t('settings.tab_company')}</h2>
-              <p className="text-[11px] text-slate-500">{t('settings.company_subtitle')}</p>
-            </div>
-            <button
-              onClick={() => setShowNewCompanyModal(true)}
-              className="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{t('settings.create_new_company')}</span>
-            </button>
-          </div>
+        <div className="space-y-6 max-w-5xl">
+          {hasPermission('company:manage') && <CompanyManagementPanel />}
 
-          <form onSubmit={handleSaveCompany} className="space-y-4 text-xs">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-3xl">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-4 mb-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-800">{t('settings.tab_company')}</h2>
+                <p className="text-[11px] text-slate-500">{t('settings.company_subtitle')}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveCompany} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-slate-600 font-semibold mb-1">{t('settings.company_name')} *</label>
@@ -822,6 +793,7 @@ export default function SettingsView() {
               </button>
             </div>
           </form>
+          </div>
         </div>
       )}
 
@@ -1213,84 +1185,6 @@ export default function SettingsView() {
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* New Company Modal */}
-      {showNewCompanyModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <h3 className="font-bold text-sm">{t('settings.create_new_company')}</h3>
-              <button
-                onClick={() => setShowNewCompanyModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateCompany} className="p-5 space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-600 font-semibold mb-1">{t('settings.company_name')} *</label>
-                <input
-                  type="text"
-                  required
-                  value={newCompanyForm.name}
-                  onChange={(e) => setNewCompanyForm({ ...newCompanyForm, name: e.target.value })}
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-semibold"
-                  placeholder={t('settings.eg_company_name')}
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-600 font-semibold mb-1">{t('common.tax_id')}</label>
-                <input
-                  type="text"
-                  value={newCompanyForm.tax_id}
-                  onChange={(e) => setNewCompanyForm({ ...newCompanyForm, tax_id: e.target.value })}
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.currency_code')}</label>
-                  <input
-                    type="text"
-                    value={newCompanyForm.currency_code}
-                    onChange={(e) => setNewCompanyForm({ ...newCompanyForm, currency_code: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.currency_symbol')}</label>
-                  <input
-                    type="text"
-                    value={newCompanyForm.currency_symbol}
-                    onChange={(e) => setNewCompanyForm({ ...newCompanyForm, currency_symbol: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="border-t border-slate-200 pt-3 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewCompanyModal(false)}
-                  className="px-3 py-1.5 border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50 transition font-medium"
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-md transition font-semibold"
-                >
-                  Create Company
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
