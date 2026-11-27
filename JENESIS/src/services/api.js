@@ -17,7 +17,11 @@ import { currentAppId } from '../appIdentity';
 import {
   reportConnectionFailure,
   reportConnectionRestored,
-  generateIdempotencyKey
+  isRetryableIdempotencyPath,
+  getOrCreatePendingKey,
+  clearPendingKey,
+  clearAllPendingKeys,
+  shouldPreserveIdempotencyKey
 } from './connectionMonitor';
 
 /**
@@ -62,8 +66,12 @@ export function getSessionToken() {
 }
 
 export function setSessionToken(token) {
-  if (token) sessionStorage.setItem(TOKEN_KEY, token);
-  else sessionStorage.removeItem(TOKEN_KEY);
+  if (token) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+    clearAllPendingKeys();
+  }
 }
 
 /** AppContext registers a handler that returns the user to the sign-in screen. */
@@ -112,17 +120,25 @@ export async function apiRequest(url, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const extraHeaders = { ...(options.headers || {}) };
 
-  // Attach an idempotency key on mutating POST requests unless explicitly disabled,
-  // protecting against duplicate financial or stock operations after LAN hiccups.
+  // Attach a retry-safe idempotency key on mutating requests (IDEM-2).
+  // If a prior identical attempt timed out or disconnected, the exact same
+  // key is reused automatically; once confirmed (2xx or deterministic 4xx),
+  // the key is cleared immediately so a genuinely new transaction gets a fresh key.
+  let managedFingerprint = null;
   if (
-    method === 'POST' &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
     options.idempotencyKey !== false &&
+    isRetryableIdempotencyPath(url) &&
     !extraHeaders['X-Idempotency-Key'] &&
     !extraHeaders['x-idempotency-key']
   ) {
-    extraHeaders['X-Idempotency-Key'] = typeof options.idempotencyKey === 'string'
-      ? options.idempotencyKey
-      : generateIdempotencyKey();
+    if (typeof options.idempotencyKey === 'string') {
+      extraHeaders['X-Idempotency-Key'] = options.idempotencyKey;
+    } else {
+      const pending = getOrCreatePendingKey(method, url, options.body);
+      extraHeaders['X-Idempotency-Key'] = pending.key;
+      managedFingerprint = pending.fingerprint;
+    }
   }
 
   const headers = {
@@ -167,7 +183,17 @@ export async function apiRequest(url, options = {}) {
     const code = data && typeof data === 'object' ? data.code : undefined;
     const details = data && typeof data === 'object' ? data.details : undefined;
     const message = (data && typeof data === 'object' && data.error) || (typeof data === 'string' && data) || 'API Request Failed';
-    if (response.status === 503 && (code === 'HOST_DISCONNECTED' || code === 'CONNECTION_TIMEOUT')) {
+    if (managedFingerprint && !shouldPreserveIdempotencyKey(response.status, code)) {
+      clearPendingKey(managedFingerprint);
+    }
+    if (
+      response.status === 503 &&
+      (code === 'HOST_DISCONNECTED' ||
+        code === 'CONNECTION_TIMEOUT' ||
+        code === 'HOST_UNREACHABLE' ||
+        code === 'TLS_CERT_CHANGED' ||
+        code === 'TLS_UNTRUSTED_CERT')
+    ) {
       reportConnectionFailure({ code, error: message, host: data && data.host });
     }
     if ((response.status === 401 || code === 'PASSWORD_CHANGE_REQUIRED') && unauthorizedHandler) {
@@ -176,6 +202,9 @@ export async function apiRequest(url, options = {}) {
     throw new ApiError(message, { status: response.status, code, details });
   }
 
+  if (managedFingerprint) {
+    clearPendingKey(managedFingerprint);
+  }
   reportConnectionRestored();
   return data;
 }

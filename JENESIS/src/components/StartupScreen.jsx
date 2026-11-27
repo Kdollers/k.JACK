@@ -3,16 +3,18 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Copy,
   Database,
   FolderOpen,
   HardDrive,
+  KeyRound,
+  Lock,
   Monitor,
   Network,
   Plug,
   RefreshCw,
   Server,
   ShieldCheck,
-  Wifi,
   WifiOff,
   X
 } from 'lucide-react';
@@ -251,13 +253,17 @@ export default function StartupScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupStatus, setBackupStatus] = useState(null);
 
-  // Host LAN toggle state
+  // Host LAN toggle & TLS certificate state
   const [lanBusy, setLanBusy] = useState(false);
   const [lanStatus, setLanStatus] = useState(null);
+  const [tlsRegenBusy, setTlsRegenBusy] = useState(false);
+  const [fpCopied, setFpCopied] = useState(false);
 
-  // Client connection state
+  // Client connection & TLS verification state (HTTPS default)
   const [clientIp, setClientIp] = useState('');
-  const [clientPort, setClientPort] = useState('3000');
+  const [clientPort, setClientPort] = useState('3443');
+  const [clientExpectedFp, setClientExpectedFp] = useState('');
+  const [clientAllowInsecureHttp, setClientAllowInsecureHttp] = useState(false);
   const [clientBusy, setClientBusy] = useState('');
   const [clientProbe, setClientProbe] = useState(null);
   const [clientConnected, setClientConnected] = useState(false);
@@ -281,21 +287,28 @@ export default function StartupScreen() {
         setMode('client');
         setClientConnected(true);
         if (data.clientConnection.target) {
-          setClientIp(data.clientConnection.target.address || '');
-          setClientPort(String(data.clientConnection.target.port || 3000));
+          const tgt = data.clientConnection.target;
+          const isHttp = tgt.protocol === 'http:';
+          setClientIp(tgt.address || '');
+          setClientPort(String(tgt.port || (isHttp ? 3000 : 3443)));
+          setClientAllowInsecureHttp(isHttp);
           setClientProbe({
             ok: true,
             code: 'OK',
-            target: data.clientConnection.target,
-            hostInfo: data.clientConnection.target.hostInfo || null
+            encrypted: !isHttp,
+            certificate: tgt.certificate || null,
+            target: tgt,
+            hostInfo: tgt.hostInfo || null
           });
         }
       } else {
         setMode('host');
         setClientConnected(false);
         if (data.lastHost && data.lastHost.address) {
+          const isHttp = data.lastHost.allowInsecureHttp === true || data.lastHost.protocol === 'http:';
           setClientIp(data.lastHost.address);
-          setClientPort(String(data.lastHost.port || 3000));
+          setClientPort(String(data.lastHost.port || (isHttp ? 3000 : 3443)));
+          setClientAllowInsecureHttp(isHttp);
         }
       }
       if (data.activeDatabase) {
@@ -413,13 +426,15 @@ export default function StartupScreen() {
     setBrowseMode('backup');
   };
 
-  const handleToggleHostLan = async (allowLan) => {
+  const handleToggleHostLan = async (allowLan, { allowInsecureHttpLan } = {}) => {
     setLanBusy(true);
     setLanStatus(null);
     try {
+      const payload = { allowLan };
+      if (allowInsecureHttpLan !== undefined) payload.allowInsecureHttpLan = allowInsecureHttpLan;
       const res = await localStartupCall('/api/startup/host/network', {
         method: 'POST',
-        body: JSON.stringify({ allowLan })
+        body: JSON.stringify(payload)
       });
       if (!res.ok) {
         setLanStatus({
@@ -440,13 +455,61 @@ export default function StartupScreen() {
     }
   };
 
-  const handleClientTest = async () => {
+  const handleRegenerateTlsCert = async () => {
+    setTlsRegenBusy(true);
+    setLanStatus(null);
+    try {
+      const res = await localStartupCall('/api/startup/host/tls/regenerate', { method: 'POST' });
+      if (!res.ok) {
+        setLanStatus({
+          ok: false,
+          text: startupErrorMessage(t, res.body && res.body.code, res.body && res.body.error)
+        });
+        return;
+      }
+      if (res.body && res.body.state) setState(res.body.state);
+      setLanStatus({ ok: true, key: 'startup.tls_regenerated' });
+    } catch (_) {
+      setLanStatus({ ok: false, key: 'startup.err_HOST_DISCONNECTED' });
+    } finally {
+      setTlsRegenBusy(false);
+    }
+  };
+
+  const handleCopyFingerprint = async (fp) => {
+    if (!fp) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(fp);
+      }
+      setFpCopied(true);
+      setTimeout(() => setFpCopied(false), 2000);
+    } catch (_) {
+      setFpCopied(false);
+    }
+  };
+
+  const buildClientPayload = ({ trustCertificate = false, trustChangedCertificate = false, expectedFingerprintOverride = null } = {}) => {
+    const defaultPort = clientAllowInsecureHttp ? 3000 : 3443;
+    const fp = expectedFingerprintOverride !== null ? expectedFingerprintOverride : clientExpectedFp.trim();
+    return {
+      address: clientIp.trim(),
+      port: Number(clientPort) || defaultPort,
+      protocol: clientAllowInsecureHttp ? 'http:' : 'https:',
+      allowInsecureHttp: clientAllowInsecureHttp,
+      ...(fp ? { expectedFingerprint: fp } : {}),
+      ...(trustCertificate ? { trustCertificate: true } : {}),
+      ...(trustChangedCertificate ? { trustChangedCertificate: true } : {})
+    };
+  };
+
+  const handleClientTest = async (opts = {}) => {
     setClientBusy('test');
     setClientProbe(null);
     try {
       const res = await localStartupCall('/api/startup/client/test', {
         method: 'POST',
-        body: JSON.stringify({ address: clientIp.trim(), port: Number(clientPort) || 3000 })
+        body: JSON.stringify(buildClientPayload(opts))
       });
       setClientProbe(res.body || { ok: false, code: 'HOST_UNREACHABLE' });
     } catch (_) {
@@ -456,12 +519,12 @@ export default function StartupScreen() {
     }
   };
 
-  const handleClientConnect = async () => {
+  const handleClientConnect = async (opts = {}) => {
     setClientBusy('connect');
     try {
       const res = await localStartupCall('/api/startup/client/connect', {
         method: 'POST',
-        body: JSON.stringify({ address: clientIp.trim(), port: Number(clientPort) || 3000 })
+        body: JSON.stringify(buildClientPayload(opts))
       });
       const body = res.body || { ok: false, code: 'HOST_UNREACHABLE' };
       const normalized = { ...body, ok: Boolean(body.ok || body.connected) };
@@ -544,7 +607,7 @@ export default function StartupScreen() {
       mode: 'client',
       companyName: (clientProbe && clientProbe.hostInfo && clientProbe.hostInfo.companyName) || '',
       hostAddress: clientIp.trim(),
-      hostPort: Number(clientPort) || 3000
+      hostPort: Number(clientPort) || (clientAllowInsecureHttp ? 3000 : 3443)
     });
   };
 
@@ -893,12 +956,12 @@ export default function StartupScreen() {
                   <p className="text-[11px] text-slate-500">{t('startup.backup_safety_note')}</p>
                 </div>
 
-                {/* LAN Host Sharing */}
+                {/* LAN Host Sharing (Encrypted HTTPS by default) */}
                 <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 space-y-2.5" data-testid="startup-host-network-panel">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                       {hostNetwork && hostNetwork.allowLan ? (
-                        <Wifi className="w-4 h-4 text-emerald-600" />
+                        <Lock className="w-4 h-4 text-emerald-600" />
                       ) : (
                         <WifiOff className="w-4 h-4 text-slate-500" />
                       )}
@@ -912,14 +975,16 @@ export default function StartupScreen() {
                           : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {hostNetwork && hostNetwork.allowLan ? t('startup.lan_active') : t('startup.lan_local_only')}
+                      {hostNetwork && hostNetwork.allowLan
+                        ? (hostNetwork.tlsActive ? t('startup.lan_https_active') : t('startup.lan_active'))
+                        : t('startup.lan_local_only')}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-slate-600">{t('startup.host_lan_desc')}</p>
 
                   {hostNetwork && (
-                    <div className="bg-white border border-slate-200 rounded px-2.5 py-2 text-[11px] space-y-1" data-testid="startup-lan-address">
+                    <div className="bg-white border border-slate-200 rounded px-2.5 py-2 text-[11px] space-y-1.5" data-testid="startup-lan-address">
                       <div className="flex justify-between gap-2">
                         <span className="text-slate-500">{t('startup.lan_ip_label')}</span>
                         <span className="font-mono font-semibold text-slate-900">
@@ -929,13 +994,40 @@ export default function StartupScreen() {
                         </span>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <span className="text-slate-500">{t('startup.lan_port_label')}</span>
-                        <span className="font-mono font-semibold text-slate-900">{hostNetwork.port}</span>
+                        <span className="text-slate-500">{t('startup.lan_https_port_label')}</span>
+                        <span className="font-mono font-semibold text-emerald-700" data-testid="startup-lan-tls-port">
+                          {hostNetwork.tlsPort || 3443}
+                        </span>
                       </div>
+                      {hostNetwork.certificate && hostNetwork.certificate.fingerprint256 && (
+                        <div className="pt-1.5 border-t border-slate-200 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 font-semibold flex items-center gap-1">
+                              <KeyRound className="w-3 h-3 text-emerald-600" />
+                              <span>{t('startup.tls_fingerprint_label')}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyFingerprint(hostNetwork.certificate.fingerprint256)}
+                              data-testid="startup-copy-fingerprint-btn"
+                              className="px-2 py-0.5 text-[10px] font-semibold rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center gap-1"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>{fpCopied ? t('startup.copied') : t('startup.copy_btn')}</span>
+                            </button>
+                          </div>
+                          <div
+                            data-testid="startup-host-fingerprint"
+                            className="font-mono text-[10px] break-all bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-800 select-all"
+                          >
+                            {hostNetwork.certificate.fingerprint256}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       data-testid="startup-lan-toggle"
@@ -951,7 +1043,34 @@ export default function StartupScreen() {
                         ? t('startup.stop_lan_btn')
                         : t('startup.start_lan_btn')}
                     </button>
+
+                    {hostNetwork && hostNetwork.certificate && (
+                      <button
+                        type="button"
+                        data-testid="startup-tls-regenerate-btn"
+                        disabled={tlsRegenBusy || lanBusy}
+                        onClick={handleRegenerateTlsCert}
+                        className="px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-700 flex items-center gap-1"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${tlsRegenBusy ? 'animate-spin' : ''}`} />
+                        <span>{t('startup.tls_regenerate_btn')}</span>
+                      </button>
+                    )}
                   </div>
+
+                  {hostNetwork && hostNetwork.allowLan && (
+                    <label className="flex items-start gap-2 text-[11px] text-slate-600 pt-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        data-testid="startup-host-legacy-http"
+                        checked={Boolean(hostNetwork.allowInsecureHttpLan)}
+                        disabled={lanBusy}
+                        onChange={(e) => handleToggleHostLan(true, { allowInsecureHttpLan: e.target.checked })}
+                        className="mt-0.5 rounded border-slate-300"
+                      />
+                      <span>{t('startup.host_legacy_http_optin')}</span>
+                    </label>
+                  )}
 
                   {lanStatus && (
                     <div
@@ -966,21 +1085,34 @@ export default function StartupScreen() {
                   )}
 
                   <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{t('startup.host_security_note')}</span>
                   </p>
                 </div>
               </div>
             </div>
           ) : (
-            /* Network Client Mode */
+            /* Network Client Mode (Encrypted HTTPS + SHA-256 Certificate Pinning) */
             <div className="p-5 space-y-4">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Monitor className="w-4 h-4 text-blue-600" />
-                  <span>{t('startup.client_connect_title')}</span>
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">{t('startup.client_connect_desc')}</p>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Monitor className="w-4 h-4 text-blue-600" />
+                    <span>{t('startup.client_connect_title')}</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('startup.client_connect_desc')}</p>
+                </div>
+                <span
+                  data-testid="startup-client-protocol-badge"
+                  className={`px-2.5 py-1 rounded text-[11px] font-semibold flex items-center gap-1 shrink-0 ${
+                    clientAllowInsecureHttp
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-700'
+                  }`}
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{clientAllowInsecureHttp ? t('startup.protocol_legacy_http') : t('startup.protocol_https_encrypted')}</span>
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1000,7 +1132,9 @@ export default function StartupScreen() {
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-slate-700">{t('startup.host_port_input')}</span>
+                  <span className="text-xs font-semibold text-slate-700">
+                    {clientAllowInsecureHttp ? t('startup.host_port_input') : t('startup.host_https_port_input')}
+                  </span>
                   <input
                     type="number"
                     min="1"
@@ -1011,18 +1145,54 @@ export default function StartupScreen() {
                       if (clientConnected) setClientConnected(false);
                     }}
                     data-testid="startup-client-port"
-                    placeholder="3000"
+                    placeholder={clientAllowInsecureHttp ? '3000' : '3443'}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </label>
               </div>
+
+              {!clientAllowInsecureHttp && (
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{t('startup.client_fingerprint_input')}</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={clientExpectedFp}
+                    onChange={(e) => setClientExpectedFp(e.target.value)}
+                    data-testid="startup-client-fingerprint"
+                    placeholder={t('startup.client_fingerprint_placeholder')}
+                    className="w-full px-3 py-2 font-mono text-xs border border-slate-300 rounded-md bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <span className="text-[11px] text-slate-500 block">{t('startup.client_fingerprint_hint')}</span>
+                </label>
+              )}
+
+              <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="startup-client-legacy-http"
+                  checked={clientAllowInsecureHttp}
+                  onChange={(e) => {
+                    const nextHttp = e.target.checked;
+                    setClientAllowInsecureHttp(nextHttp);
+                    setClientProbe(null);
+                    if (clientConnected) setClientConnected(false);
+                    if (nextHttp && clientPort === '3443') setClientPort('3000');
+                    if (!nextHttp && clientPort === '3000') setClientPort('3443');
+                  }}
+                  className="mt-0.5 rounded border-slate-300"
+                />
+                <span>{t('startup.client_legacy_http_optin')}</span>
+              </label>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   data-testid="startup-client-test-btn"
                   disabled={Boolean(clientBusy) || !clientIp.trim()}
-                  onClick={handleClientTest}
+                  onClick={() => handleClientTest()}
                   className="px-3.5 py-2 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 flex items-center gap-1.5"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${clientBusy === 'test' ? 'animate-spin' : ''}`} />
@@ -1033,7 +1203,7 @@ export default function StartupScreen() {
                   type="button"
                   data-testid="startup-client-connect-btn"
                   disabled={Boolean(clientBusy) || !clientIp.trim()}
-                  onClick={handleClientConnect}
+                  onClick={() => handleClientConnect()}
                   className="px-3.5 py-2 text-xs font-semibold rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white flex items-center gap-1.5"
                 >
                   <Plug className="w-3.5 h-3.5" />
@@ -1053,7 +1223,83 @@ export default function StartupScreen() {
                 )}
               </div>
 
-              {clientProbe && (
+              {/* First-time TLS Certificate Trust Confirmation (TOFU) */}
+              {clientProbe && !clientProbe.ok && clientProbe.code === 'TLS_UNTRUSTED_CERT' && clientProbe.certificate && (
+                <div
+                  data-testid="startup-tls-tofu-panel"
+                  className="p-4 rounded-lg border border-amber-200 bg-amber-50 text-xs space-y-2.5"
+                >
+                  <div className="flex items-center gap-2 font-bold text-amber-900">
+                    <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+                    <span>{t('startup.tls_verify_title')}</span>
+                  </div>
+                  <p className="text-[11px] text-amber-900">{t('startup.tls_verify_desc')}</p>
+                  <div className="bg-white border border-amber-200 rounded p-2.5 space-y-1">
+                    <div className="text-[10px] font-semibold text-slate-500">{t('startup.tls_presented_fingerprint')}</div>
+                    <div className="font-mono text-[11px] break-all text-slate-900 select-all" data-testid="startup-tls-presented-fp">
+                      {clientProbe.certificate.fingerprint256}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="startup-tls-trust-btn"
+                      disabled={Boolean(clientBusy)}
+                      onClick={() => handleClientConnect({
+                        trustCertificate: true,
+                        expectedFingerprintOverride: clientProbe.certificate.fingerprint256
+                      })}
+                      className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 hover:opacity-90 disabled:opacity-50 text-white flex items-center gap-1.5"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{t('startup.tls_trust_connect_btn')}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Security Warning: Previously Pinned Host Certificate Changed! */}
+              {clientProbe && !clientProbe.ok && clientProbe.code === 'TLS_CERT_CHANGED' && clientProbe.certificate && (
+                <div
+                  data-testid="startup-tls-changed-panel"
+                  className="p-4 rounded-lg border border-red-200 bg-red-50 text-xs space-y-2.5"
+                  role="alert"
+                >
+                  <div className="flex items-center gap-2 font-bold text-red-900">
+                    <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+                    <span>{t('startup.tls_changed_title')}</span>
+                  </div>
+                  <p className="text-[11px] text-red-800">{t('startup.tls_changed_desc')}</p>
+                  <div className="bg-white border border-red-200 rounded p-2.5 space-y-2">
+                    <div>
+                      <div className="text-[10px] font-semibold text-slate-500">{t('startup.tls_previous_fingerprint')}</div>
+                      <div className="font-mono text-[10px] break-all text-slate-700">{clientProbe.pinnedFingerprint}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-semibold text-red-700">{t('startup.tls_new_fingerprint')}</div>
+                      <div className="font-mono text-[10px] break-all text-red-900 select-all" data-testid="startup-tls-new-fp">
+                        {clientProbe.certificate.fingerprint256}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="startup-tls-trust-changed-btn"
+                      disabled={Boolean(clientBusy)}
+                      onClick={() => handleClientConnect({
+                        trustChangedCertificate: true,
+                        expectedFingerprintOverride: clientProbe.certificate.fingerprint256
+                      })}
+                      className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-rose-600 hover:opacity-90 disabled:opacity-50 text-white"
+                    >
+                      {t('startup.tls_accept_changed_btn')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {clientProbe && clientProbe.code !== 'TLS_UNTRUSTED_CERT' && clientProbe.code !== 'TLS_CERT_CHANGED' && (
                 <div
                   data-testid="startup-client-status"
                   className={`p-3.5 rounded-lg border text-xs space-y-1 ${
@@ -1081,6 +1327,11 @@ export default function StartupScreen() {
                       )}
                       {clientProbe.target && (
                         <div>{clientProbe.target.baseUrl}{clientProbe.latencyMs !== undefined ? ` (${clientProbe.latencyMs} ms)` : ''}</div>
+                      )}
+                      {clientProbe.encrypted && clientProbe.certificate && (
+                        <div className="text-emerald-700 font-medium">
+                          {t('startup.tls_verified_summary', { protocol: clientProbe.tlsProtocol || 'TLS 1.2+' })}
+                        </div>
                       )}
                     </div>
                   ) : (

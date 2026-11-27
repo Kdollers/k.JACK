@@ -19,6 +19,7 @@ const { attachApplication } = require('./appScope');
 const networkDiscovery = require('./network-discovery');
 const startupConfig = require('./startupConfig');
 const lanProxy = require('./lanProxy');
+const tlsManager = require('./tlsManager');
 const { createLimiter, clientIp, MINUTE } = require('./rateLimit');
 const apiLimiter = createLimiter({ name: 'api', windowMs: MINUTE, max: 1200, keyFn: (req) => clientIp(req) });
 
@@ -76,8 +77,12 @@ function createApp(options = {}) {
     remoteTarget: null,
     dataDir,
     port: Number(process.env.GENESIS_PORT || process.env.PORT || 3000),
+    tlsPort: null,
+    tlsActive: false,
+    tlsCertificate: null,
     host: networkConfig.LOOPBACK,
-    rebind: null
+    rebind: null,
+    regenerateTlsCert: null
   };
 
   const app = express();
@@ -90,9 +95,12 @@ function createApp(options = {}) {
   // Global per-client limit for the API as a backstop against runaway or hostile clients.
   app.use('/api', apiLimiter.middleware);
 
-  // Live LAN gate: if the server booted on 0.0.0.0 and an administrator later
-  // stops LAN access without restarting, non-loopback clients are refused
-  // immediately instead of waiting for a restart.
+  // Live LAN gate + HTTPS enforcement:
+  // 1. Non-loopback or client-proxied traffic is refused immediately when LAN
+  //    access is turned off (403 LAN_ACCESS_DISABLED).
+  // 2. Non-loopback or client-proxied plain HTTP traffic is refused with
+  //    426 LAN_HTTPS_REQUIRED unless the host administrator explicitly enabled
+  //    legacy HTTP compatibility for isolated trusted LAN testing.
   app.use((req, res, next) => {
     const isRemoteOrClientProxy = !isLoopbackRequest(req) || req.headers['x-jenesis-client-proxy'] === '1';
     if (isRemoteOrClientProxy && runtime.dataDir) {
@@ -103,13 +111,22 @@ function createApp(options = {}) {
           code: 'LAN_ACCESS_DISABLED'
         });
       }
+      const isEncrypted = Boolean(req.socket && req.socket.encrypted);
+      if (!isEncrypted && !cfg.allowInsecureHttpLan) {
+        const tlsPort = runtime.tlsPort || cfg.tlsPort || networkConfig.defaultTlsPort(runtime.port);
+        return res.status(426).json({
+          error: 'This JENESIS host requires an encrypted HTTPS (TLS) connection for LAN clients.',
+          code: 'LAN_HTTPS_REQUIRED',
+          tlsPort
+        });
+      }
     }
     return next();
   });
 
   // The app is served from the same origin as the API (desktop window or Vite proxy),
   // so cross-origin access is not needed. Keep CORS for the existing dev workflow only.
-  app.use(cors({ origin: /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ }));
+  app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ }));
   app.use(express.json({ limit: '25mb' }));
   app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
@@ -123,6 +140,7 @@ function createApp(options = {}) {
       appId: 'genesis-accounting',
       version: APP_VERSION,
       mode: runtime.mode,
+      encrypted: Boolean(req.socket && req.socket.encrypted),
       companyName: runtime.mode === 'host' ? currentPrimaryCompanyName() : null,
       timestamp: new Date().toISOString()
     });
@@ -143,6 +161,14 @@ function createApp(options = {}) {
     const netCfg = networkConfig.readNetworkConfig(runtime.dataDir);
     const addresses = networkConfig.lanAddresses();
     const port = runtime.port || Number(process.env.GENESIS_PORT || process.env.PORT || 3000);
+    const tlsPort = runtime.tlsPort || netCfg.tlsPort || networkConfig.defaultTlsPort(port);
+    const certInfo = runtime.tlsCertificate || (runtime.dataDir ? tlsManager.readHostCertificateInfo(runtime.dataDir) : null);
+    const tlsActive = Boolean(runtime.tlsActive);
+    const primaryAddress = addresses.length ? addresses[0] : null;
+    const httpsUrl = netCfg.allowLan && primaryAddress ? `https://${primaryAddress}:${tlsPort}` : null;
+    const httpUrl = netCfg.allowLan && netCfg.allowInsecureHttpLan && primaryAddress ? `http://${primaryAddress}:${port}` : null;
+    const trustedHosts = runtime.dataDir ? tlsManager.listPinnedHosts(runtime.dataDir) : [];
+
     return {
       mode: runtime.mode,
       dataDirectory: runtime.dataDir,
@@ -152,12 +178,19 @@ function createApp(options = {}) {
       backup,
       hostNetwork: {
         allowLan: netCfg.allowLan,
+        allowInsecureHttpLan: Boolean(netCfg.allowInsecureHttpLan),
         bindHost: runtime.host || networkConfig.bindHost(netCfg),
         port,
+        tlsPort,
+        tlsActive,
         addresses,
-        connectionUrl: netCfg.allowLan && addresses.length ? `http://${addresses[0]}:${port}` : null,
+        connectionUrl: httpsUrl || httpUrl,
+        httpsConnectionUrl: httpsUrl,
+        httpConnectionUrl: httpUrl,
+        certificate: certInfo,
         updatedAt: netCfg.updatedAt || null
       },
+      trustedHosts,
       clientConnection: runtime.mode === 'client' && runtime.remoteTarget
         ? { connected: true, target: runtime.remoteTarget }
         : { connected: false, target: null },
@@ -235,13 +268,26 @@ function createApp(options = {}) {
     if (!runtime.dataDir) {
       return res.status(500).json({ error: 'The service has no data directory.', code: 'NO_DATA_DIR' });
     }
+    const existing = networkConfig.readNetworkConfig(runtime.dataDir);
     const allowLan = Boolean(req.body && req.body.allowLan === true);
-    const written = networkConfig.writeNetworkConfig(runtime.dataDir, { allowLan });
-    const targetBind = networkConfig.bindHost(written);
+    const allowInsecureHttpLan = req.body && req.body.allowInsecureHttpLan !== undefined
+      ? Boolean(req.body.allowInsecureHttpLan === true)
+      : Boolean(existing.allowInsecureHttpLan);
+    const requestedTlsPort = req.body && req.body.tlsPort !== undefined ? req.body.tlsPort : existing.tlsPort;
+
+    const written = networkConfig.writeNetworkConfig(runtime.dataDir, {
+      allowLan,
+      allowInsecureHttpLan,
+      tlsPort: requestedTlsPort
+    });
+
     let rebound = false;
     if (typeof runtime.rebind === 'function') {
       try {
-        rebound = await runtime.rebind(allowLan);
+        rebound = await runtime.rebind(allowLan, {
+          allowInsecureHttpLan: written.allowInsecureHttpLan,
+          tlsPort: written.tlsPort
+        });
       } catch (err) {
         return res.status(500).json({
           error: err.message || 'Failed to update LAN network listener.',
@@ -249,56 +295,180 @@ function createApp(options = {}) {
         });
       }
     }
-    const addresses = networkConfig.lanAddresses();
-    const port = runtime.port || Number(process.env.GENESIS_PORT || process.env.PORT || 3000);
+
+    const state = buildStartupState();
     return res.json({
       success: true,
       allowLan: written.allowLan,
-      bindHost: runtime.host || targetBind,
-      port,
-      addresses,
-      connectionUrl: written.allowLan && addresses.length ? `http://${addresses[0]}:${port}` : null,
+      allowInsecureHttpLan: written.allowInsecureHttpLan,
+      bindHost: state.hostNetwork.bindHost,
+      port: state.hostNetwork.port,
+      tlsPort: state.hostNetwork.tlsPort,
+      tlsActive: state.hostNetwork.tlsActive,
+      certificate: state.hostNetwork.certificate,
+      addresses: state.hostNetwork.addresses,
+      connectionUrl: state.hostNetwork.connectionUrl,
+      httpsConnectionUrl: state.hostNetwork.httpsConnectionUrl,
+      httpConnectionUrl: state.hostNetwork.httpConnectionUrl,
       rebound,
       restartRequired: !rebound,
-      state: buildStartupState()
+      state
     });
   });
 
+  app.post('/api/startup/host/tls/regenerate', requireLocalStartupAccess, async (req, res) => {
+    if (!runtime.dataDir) {
+      return res.status(500).json({ error: 'The service has no data directory.', code: 'NO_DATA_DIR' });
+    }
+    try {
+      if (typeof runtime.regenerateTlsCert === 'function') {
+        await runtime.regenerateTlsCert();
+      } else {
+        const cert = tlsManager.ensureHostCertificate(runtime.dataDir, {
+          forceRegenerate: true,
+          lanAddresses: networkConfig.lanAddresses()
+        });
+        runtime.tlsCertificate = {
+          fingerprint256: cert.fingerprint256,
+          subject: cert.subject,
+          validFrom: cert.validFrom,
+          validTo: cert.validTo,
+          sans: cert.sans
+        };
+      }
+      const state = buildStartupState();
+      return res.json({
+        success: true,
+        certificate: state.hostNetwork.certificate,
+        tlsPort: state.hostNetwork.tlsPort,
+        tlsActive: state.hostNetwork.tlsActive,
+        state
+      });
+    } catch (err) {
+      return res.status(500).json({
+        error: err.message || 'Failed to regenerate host TLS certificate.',
+        code: 'TLS_REGENERATE_FAILED'
+      });
+    }
+  });
+
   app.post('/api/startup/client/test', requireLocalStartupAccess, async (req, res) => {
-    const { address, port } = req.body || {};
-    const result = await lanProxy.probeHost(address, port);
+    const {
+      address,
+      port,
+      protocol,
+      allowInsecureHttp,
+      expectedFingerprint,
+      trustCertificate,
+      trustChangedCertificate
+    } = req.body || {};
+    const result = await lanProxy.probeHost(address, port, {
+      dataDir: runtime.dataDir,
+      protocol: protocol || null,
+      allowInsecureHttp: allowInsecureHttp === true,
+      expectedFingerprint: expectedFingerprint || null,
+      trustCertificate: trustCertificate === true,
+      trustChangedCertificate: trustChangedCertificate === true
+    });
     res.status(result.ok ? 200 : 400).json(result);
   });
 
   app.post('/api/startup/client/connect', requireLocalStartupAccess, async (req, res) => {
-    const { address, port } = req.body || {};
-    const probe = await lanProxy.probeHost(address, port);
+    const {
+      address,
+      port,
+      protocol,
+      allowInsecureHttp,
+      expectedFingerprint,
+      trustCertificate,
+      trustChangedCertificate
+    } = req.body || {};
+    const probe = await lanProxy.probeHost(address, port, {
+      dataDir: runtime.dataDir,
+      protocol: protocol || null,
+      allowInsecureHttp: allowInsecureHttp === true,
+      expectedFingerprint: expectedFingerprint || null,
+      trustCertificate: trustCertificate === true,
+      trustChangedCertificate: trustChangedCertificate === true
+    });
     if (!probe.ok) {
       return res.status(400).json(probe);
     }
+
+    // Persist verified SHA-256 certificate pin for HTTPS hosts
+    if (probe.encrypted && probe.certificate && probe.certificate.fingerprint256 && runtime.dataDir) {
+      tlsManager.pinHostFingerprint(runtime.dataDir, {
+        address: probe.target.address,
+        port: probe.target.port,
+        fingerprint256: probe.certificate.fingerprint256,
+        subject: probe.certificate.subject,
+        validTo: probe.certificate.validTo,
+        label: (probe.hostInfo && probe.hostInfo.companyName) || probe.target.address
+      });
+    }
+
     // Critical safety rule: client mode NEVER opens or uses a local SQLite database.
     closeDb();
     runtime.mode = 'client';
     runtime.remoteBaseUrl = probe.target.baseUrl;
     runtime.remoteTarget = {
       ...probe.target,
+      certificate: probe.certificate || null,
       hostInfo: probe.hostInfo
     };
     if (runtime.dataDir) {
       startupConfig.writeStartupConfig(runtime.dataDir, {
         lastConnectionMode: 'client',
-        lastHost: { address: probe.target.address, port: probe.target.port }
+        lastHost: {
+          address: probe.target.address,
+          port: probe.target.port,
+          protocol: probe.target.protocol,
+          allowInsecureHttp: !probe.encrypted
+        }
       });
     }
     return res.json({
       ok: true,
       success: true,
       connected: true,
+      encrypted: probe.encrypted,
+      tlsProtocol: probe.tlsProtocol || null,
+      certificate: probe.certificate || null,
       target: runtime.remoteTarget,
       hostInfo: probe.hostInfo,
       latencyMs: probe.latencyMs,
       state: buildStartupState()
     });
+  });
+
+  app.post('/api/startup/client/trust-host', requireLocalStartupAccess, (req, res) => {
+    if (!runtime.dataDir) {
+      return res.status(500).json({ error: 'The service has no data directory.', code: 'NO_DATA_DIR' });
+    }
+    const { address, port, fingerprint256, label } = req.body || {};
+    try {
+      const record = tlsManager.pinHostFingerprint(runtime.dataDir, {
+        address,
+        port: Number(port || 3443),
+        fingerprint256,
+        label: label || null
+      });
+      return res.json({ success: true, pinned: record, state: buildStartupState() });
+    } catch (err) {
+      return res.status(400).json({
+        error: err.message || 'Invalid host address or certificate fingerprint.',
+        code: 'TLS_PIN_INVALID'
+      });
+    }
+  });
+
+  app.post('/api/startup/client/unpin-host', requireLocalStartupAccess, (req, res) => {
+    if (!runtime.dataDir) {
+      return res.status(500).json({ error: 'The service has no data directory.', code: 'NO_DATA_DIR' });
+    }
+    const { address, port } = req.body || {};
+    const removed = tlsManager.unpinHostFingerprint(runtime.dataDir, address, Number(port || 3443));
+    return res.json({ success: true, removed, state: buildStartupState() });
   });
 
   app.post('/api/startup/client/disconnect', requireLocalStartupAccess, (req, res) => {
@@ -313,12 +483,21 @@ function createApp(options = {}) {
 
   app.get('/api/startup/connection-status', requireLocalStartupAccess, async (req, res) => {
     if (runtime.mode === 'client' && runtime.remoteTarget) {
-      const probe = await lanProxy.probeHost(runtime.remoteTarget.address, runtime.remoteTarget.port, { timeoutMs: 3500 });
+      const probe = await lanProxy.probeHost(runtime.remoteTarget.address, runtime.remoteTarget.port, {
+        timeoutMs: 3500,
+        dataDir: runtime.dataDir,
+        protocol: runtime.remoteTarget.protocol || 'https:',
+        allowInsecureHttp: runtime.remoteTarget.protocol === 'http:'
+      });
       return res.json({
         mode: 'client',
         connected: probe.ok,
+        encrypted: Boolean(runtime.remoteTarget.encrypted),
         code: probe.code,
         error: probe.error,
+        certChanged: Boolean(probe.certChanged),
+        pinnedFingerprint: probe.pinnedFingerprint || null,
+        certificate: probe.certificate || runtime.remoteTarget.certificate || null,
         target: runtime.remoteTarget,
         hostInfo: probe.hostInfo || runtime.remoteTarget.hostInfo || null,
         latencyMs: probe.latencyMs
@@ -327,13 +506,18 @@ function createApp(options = {}) {
     const netCfg = networkConfig.readNetworkConfig(runtime.dataDir);
     const activeDb = getActiveDbPath();
     const valid = activeDb === ':memory:' ? true : startupConfig.inspectDatabase(activeDb).valid;
+    const port = runtime.port || Number(process.env.GENESIS_PORT || process.env.PORT || 3000);
     return res.json({
       mode: 'host',
       connected: valid,
       code: valid ? 'OK' : 'DB_INVALID',
       error: valid ? null : 'Active company database is unavailable.',
       allowLan: netCfg.allowLan,
-      port: runtime.port || Number(process.env.GENESIS_PORT || process.env.PORT || 3000),
+      allowInsecureHttpLan: Boolean(netCfg.allowInsecureHttpLan),
+      tlsActive: Boolean(runtime.tlsActive),
+      tlsPort: runtime.tlsPort || netCfg.tlsPort || networkConfig.defaultTlsPort(port),
+      certificate: runtime.tlsCertificate || (runtime.dataDir ? tlsManager.readHostCertificateInfo(runtime.dataDir) : null),
+      port,
       addresses: networkConfig.lanAddresses(),
       companyName: currentPrimaryCompanyName()
     });
@@ -373,21 +557,28 @@ function createApp(options = {}) {
 }
 
 /**
- * Starts the HTTP server.
+ * Starts the local HTTP shell server and — whenever LAN hosting is enabled —
+ * the built-in HTTPS (TLS 1.2+) LAN server with a persistent ECDSA P-256 host
+ * certificate (SEC-1).
  *
- * Binds the loopback interface by default: the accounting service is not
- * reachable from the network unless an administrator or a maintenance user
- * turned on "allow other computers to connect" in JENESIS Network & Maintenance, which is
- * recorded next to the database (server/network-config.js).
- *
- * @returns {Promise<{ server: import('http').Server, port: number, host: string, close: () => Promise<void> }>}
+ * Security defaults:
+ *  - Local HTTP binds 127.0.0.1 only unless legacy HTTP LAN compatibility is
+ *    explicitly opted into (`allowInsecureHttpLan: true`).
+ *  - LAN access binds HTTPS (TLS 1.2+) on 0.0.0.0:<tlsPort> (default 3443).
  */
 function startServer(options = {}) {
   const http = require('http');
+  const https = require('https');
   const networkDir = resolveDataDir(options);
   const network = options.network || networkConfig.readNetworkConfig(networkDir);
-  const host = options.host || process.env.GENESIS_HOST || networkConfig.bindHost(network);
+  const explicitHost = options.host || process.env.GENESIS_HOST || null;
+  // Local HTTP stays loopback-only unless legacy HTTP LAN is explicitly enabled
+  const httpBindHost = explicitHost ||
+    (network.allowLan && network.allowInsecureHttpLan ? networkConfig.ANY_ADDRESS : networkConfig.LOOPBACK);
   const port = options.port !== undefined ? Number(options.port) : Number(process.env.GENESIS_PORT || process.env.PORT || 3000);
+  const explicitTlsPort = options.tlsPort !== undefined
+    ? Number(options.tlsPort)
+    : (process.env.GENESIS_TLS_PORT ? Number(process.env.GENESIS_TLS_PORT) : null);
 
   // Ensure the database is opened and migrated before accepting requests.
   trace('opening database');
@@ -400,58 +591,147 @@ function startServer(options = {}) {
     remoteTarget: null,
     dataDir: networkDir,
     port,
-    host,
-    rebind: null
+    tlsPort: null,
+    tlsActive: false,
+    tlsCertificate: null,
+    host: network.allowLan ? networkConfig.ANY_ADDRESS : httpBindHost,
+    rebind: null,
+    regenerateTlsCert: null
   };
 
   const app = createApp({ ...options, dataDir: networkDir, runtime });
 
-  return new Promise((resolve, reject) => {
-    const server = app.listen(port, host, () => {
-      const address = server.address();
-      const actualPort = typeof address === 'object' && address ? address.port : port;
-      runtime.port = actualPort;
+  const dataDir = networkDiscovery.registryPath ? networkDir : null;
+  let beacon = null;
+  let httpsServer = null;
+  const companionLanServers = new Map();
 
-      const dataDir = networkDiscovery.registryPath ? networkDir : null;
-      let beacon = null;
-      const companionLanServers = new Map();
+  const closeHttpsServer = async () => {
+    const srv = httpsServer;
+    httpsServer = null;
+    runtime.tlsActive = false;
+    if (!srv) return;
+    await new Promise((done) => {
+      try {
+        srv.close(() => done());
+        if (typeof srv.closeIdleConnections === 'function') srv.closeIdleConnections();
+      } catch (_) {
+        done();
+      }
+    });
+  };
 
-      const startDiscoveryBeacon = () => {
-        if (beacon && beacon.stop) return;
-        beacon = networkDiscovery.startBeacon({
-          dataDir,
-          port: actualPort,
-          computerId: process.env.GENESIS_COMPUTER_ID || require('os').hostname(),
-          computerName: require('os').hostname(),
-          version: APP_VERSION,
-          isAllowed: () => (dataDir ? networkConfig.readNetworkConfig(dataDir).allowLan : false)
-        });
-      };
+  const resolvePreferredTlsPort = (overrideTlsPort, baseHttpPort) => {
+    if (overrideTlsPort !== undefined && overrideTlsPort !== null) return Number(overrideTlsPort);
+    if (explicitTlsPort !== null) return explicitTlsPort;
+    if (baseHttpPort === 0) return 0; // Ephemeral test servers avoid port collisions
+    return networkConfig.defaultTlsPort(baseHttpPort);
+  };
 
-      const stopDiscoveryBeacon = () => {
-        if (beacon && beacon.stop) {
-          try { beacon.stop(); } catch (_) { /* ignore */ }
-        }
-        beacon = null;
-      };
+  const startHttpsListener = async ({ forceRegenerate = false, tlsPortOverride = null, baseHttpPort = port } = {}) => {
+    if (!networkDir) return null;
+    await closeHttpsServer();
+    const certData = tlsManager.ensureHostCertificate(networkDir, {
+      forceRegenerate,
+      lanAddresses: networkConfig.lanAddresses()
+    });
+    runtime.tlsCertificate = {
+      fingerprint256: certData.fingerprint256,
+      subject: certData.subject,
+      validFrom: certData.validFrom,
+      validTo: certData.validTo,
+      sans: certData.sans
+    };
 
-      const closeCompanionServers = async () => {
-        const list = [...companionLanServers.values()];
-        companionLanServers.clear();
-        await Promise.all(list.map((srv) => new Promise((done) => {
-          try {
-            srv.close(() => done());
-            if (typeof srv.closeIdleConnections === 'function') srv.closeIdleConnections();
-          } catch (_) {
-            done();
+    const tlsBindHost = options.tlsHost || networkConfig.ANY_ADDRESS;
+    const preferred = resolvePreferredTlsPort(tlsPortOverride, baseHttpPort);
+
+    const listenOn = (candidatePort) => new Promise((resListen, rejListen) => {
+      const srv = https.createServer({
+        key: certData.keyPem,
+        cert: certData.certPem,
+        minVersion: 'TLSv1.2'
+      }, app);
+      srv.once('error', rejListen);
+      srv.listen(candidatePort, tlsBindHost, () => {
+        srv.removeListener('error', rejListen);
+        resListen(srv);
+      });
+    });
+
+    try {
+      httpsServer = await listenOn(preferred);
+    } catch (err) {
+      // If the preferred derived port is busy and wasn't explicitly pinned by caller, fall back to an ephemeral port.
+      if (err && err.code === 'EADDRINUSE' && explicitTlsPort === null && tlsPortOverride === null && preferred !== 0) {
+        httpsServer = await listenOn(0);
+      } else {
+        throw err;
+      }
+    }
+
+    const addr = httpsServer.address();
+    runtime.tlsPort = typeof addr === 'object' && addr ? addr.port : preferred;
+    runtime.tlsActive = true;
+    return httpsServer;
+  };
+
+  return (async () => {
+    // Bind the HTTPS TLS 1.2+ listener BEFORE the local HTTP health endpoint
+    // starts answering so clients never observe a startup race on Host restart.
+    if (network.allowLan && networkDir) {
+      try {
+        await startHttpsListener({ tlsPortOverride: network.tlsPort, baseHttpPort: port });
+      } catch (tlsErr) {
+        closeDb();
+        throw tlsErr;
+      }
+    }
+
+    return new Promise((resolve, reject) => {
+      const server = app.listen(port, httpBindHost, () => {
+        const address = server.address();
+        const actualPort = typeof address === 'object' && address ? address.port : port;
+        runtime.port = actualPort;
+
+        const startDiscoveryBeacon = () => {
+          if (beacon && beacon.stop) return;
+          beacon = networkDiscovery.startBeacon({
+            dataDir,
+            port: actualPort,
+            computerId: process.env.GENESIS_COMPUTER_ID || require('os').hostname(),
+            computerName: require('os').hostname(),
+            version: APP_VERSION,
+            isAllowed: () => (dataDir ? networkConfig.readNetworkConfig(dataDir).allowLan : false)
+          });
+        };
+
+        const stopDiscoveryBeacon = () => {
+          if (beacon && beacon.stop) {
+            try { beacon.stop(); } catch (_) { /* ignore */ }
           }
-        })));
-      };
+          beacon = null;
+        };
 
-      // Live Host LAN Start/Stop without dropping the local user's browser session.
-      runtime.rebind = async (allowLan) => {
-        if (allowLan) {
-          if (host === networkConfig.LOOPBACK) {
+        const closeCompanionServers = async () => {
+          const list = [...companionLanServers.values()];
+          companionLanServers.clear();
+          await Promise.all(list.map((srv) => new Promise((done) => {
+            try {
+              srv.close(() => done());
+              if (typeof srv.closeIdleConnections === 'function') srv.closeIdleConnections();
+            } catch (_) {
+              done();
+            }
+          })));
+        };
+
+        const syncLegacyHttpCompanions = async (allowLan, allowInsecureHttpLan) => {
+          if (!allowLan || !allowInsecureHttpLan) {
+            await closeCompanionServers();
+            return;
+          }
+          if (httpBindHost === networkConfig.LOOPBACK) {
             const ips = networkConfig.lanAddresses();
             for (const ip of ips) {
               if (companionLanServers.has(ip)) continue;
@@ -470,43 +750,84 @@ function startServer(options = {}) {
               }
             }
           }
-          runtime.host = networkConfig.ANY_ADDRESS;
-          startDiscoveryBeacon();
-          return true;
-        }
-        stopDiscoveryBeacon();
-        await closeCompanionServers();
-        runtime.host = networkConfig.LOOPBACK;
-        return true;
-      };
+        };
 
-      // Start the beacon now if LAN access is already enabled on startup.
-      startDiscoveryBeacon();
-
-      resolve({
-        server,
-        host,
-        port: actualPort,
-        beacon,
-        runtime,
-        close: () => new Promise((res) => {
-          stopDiscoveryBeacon();
-          closeCompanionServers().finally(() => {
-            server.close(() => {
-              closeDb();
-              res();
+        // Live Host LAN Start/Stop without dropping the local user's browser session.
+        runtime.rebind = async (allowLan, opts = {}) => {
+          const allowInsecure = Boolean(opts.allowInsecureHttpLan === true);
+          if (allowLan) {
+            await startHttpsListener({
+              tlsPortOverride: opts.tlsPort !== undefined ? opts.tlsPort : null,
+              baseHttpPort: actualPort
             });
-            // Drop idle keep-alive sockets so shutdown is not delayed.
-            if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections();
-          });
-        })
+            await syncLegacyHttpCompanions(true, allowInsecure);
+            runtime.host = networkConfig.ANY_ADDRESS;
+            startDiscoveryBeacon();
+            return true;
+          }
+          stopDiscoveryBeacon();
+          await closeHttpsServer();
+          await closeCompanionServers();
+          runtime.host = networkConfig.LOOPBACK;
+          return true;
+        };
+
+        runtime.regenerateTlsCert = async () => {
+          const cfg = networkDir ? networkConfig.readNetworkConfig(networkDir) : { allowLan: false };
+          if (cfg.allowLan || runtime.tlsActive) {
+            await startHttpsListener({
+              forceRegenerate: true,
+              tlsPortOverride: runtime.tlsPort,
+              baseHttpPort: actualPort
+            });
+          } else if (networkDir) {
+            const cert = tlsManager.ensureHostCertificate(networkDir, {
+              forceRegenerate: true,
+              lanAddresses: networkConfig.lanAddresses()
+            });
+            runtime.tlsCertificate = {
+              fingerprint256: cert.fingerprint256,
+              subject: cert.subject,
+              validFrom: cert.validFrom,
+              validTo: cert.validTo,
+              sans: cert.sans
+            };
+          }
+          return runtime.tlsCertificate;
+        };
+
+        // Start the beacon now if LAN access is already enabled on startup.
+        startDiscoveryBeacon();
+
+        resolve({
+          server,
+          get httpsServer() { return httpsServer; },
+          host: httpBindHost,
+          port: actualPort,
+          get tlsPort() { return runtime.tlsPort; },
+          beacon,
+          runtime,
+          close: () => new Promise((res) => {
+            stopDiscoveryBeacon();
+            Promise.all([closeHttpsServer(), closeCompanionServers()]).finally(() => {
+              server.close(() => {
+                closeDb();
+                res();
+              });
+              // Drop idle keep-alive sockets so shutdown is not delayed.
+              if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections();
+            });
+          })
+        });
+      });
+      server.on('error', (err) => {
+        closeHttpsServer().finally(() => {
+          closeDb();
+          reject(err);
+        });
       });
     });
-    server.on('error', (err) => {
-      closeDb();
-      reject(err);
-    });
-  });
+  })();
 }
 
 module.exports = { createApp, startServer, networkConfig, APP_NAME, APP_VERSION, DB_PATH };

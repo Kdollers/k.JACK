@@ -529,26 +529,55 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       });
       assert.ok(cashierRes.status === 200 || cashierRes.status === 201, `create cashier failed: ${cashierRes.text}`);
 
-      // 1) Host LAN access is OFF by default -> client probe via proxy MUST see 403 LAN_ACCESS_DISABLED!
-      const testOff = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
-        body: { address: '127.0.0.1', port: hostPort }
+      // 1) Host LAN access is OFF by default -> client probe MUST fail (TLS port closed + HTTP proxy 403 LAN_ACCESS_DISABLED)
+      const testOffHttp = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: { address: '127.0.0.1', port: hostPort, protocol: 'http:', allowInsecureHttp: true }
       });
-      assert.strictEqual(testOff.status, 400);
-      assert.strictEqual(testOff.json.code, 'LAN_ACCESS_DISABLED');
+      assert.strictEqual(testOffHttp.status, 400);
+      assert.strictEqual(testOffHttp.json.code, 'LAN_ACCESS_DISABLED');
 
-      // 2) Turn ON Host LAN access live via startup endpoint
+      // 2) Turn ON Host LAN access live via startup endpoint -> starts built-in HTTPS TLS server & certificate
       const lanOn = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', {
         body: { allowLan: true }
       });
       assert.strictEqual(lanOn.status, 200);
       assert.strictEqual(lanOn.json.allowLan, true);
+      assert.strictEqual(lanOn.json.tlsActive, true, 'Host HTTPS TLS listener must be active');
+      const hostTlsPort = lanOn.json.tlsPort;
+      const hostFingerprint = lanOn.json.certificate && lanOn.json.certificate.fingerprint256;
+      assert.ok(hostTlsPort > 0, 'Host must expose active TLS port');
+      assert.ok(hostFingerprint && hostFingerprint.length === 95, `expected formatted SHA-256 fingerprint, got ${hostFingerprint}`);
 
-      // 3) Reject bad host details (invalid port, unreachable port, non-JENESIS server)
+      // 2b) Remote/client plain-HTTP attempt is rejected with 426 LAN_HTTPS_REQUIRED (no silent downgrade!)
+      const httpRejected = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: { address: '127.0.0.1', port: hostPort, protocol: 'http:', allowInsecureHttp: true }
+      });
+      assert.strictEqual(httpRejected.status, 400);
+      assert.strictEqual(httpRejected.json.code, 'LAN_HTTPS_REQUIRED');
+
+      // 3) Reject bad host details (invalid port, wrong fingerprint, untrusted cert, non-JENESIS server)
       const badPort = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
         body: { address: '127.0.0.1', port: 99999 }
       });
       assert.strictEqual(badPort.status, 400);
       assert.strictEqual(badPort.json.code, 'HOST_PORT_INVALID');
+
+      const untrusted = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: { address: '127.0.0.1', port: hostTlsPort }
+      });
+      assert.strictEqual(untrusted.status, 400);
+      assert.strictEqual(untrusted.json.code, 'TLS_UNTRUSTED_CERT');
+      assert.strictEqual(untrusted.json.certificate.fingerprint256, hostFingerprint);
+
+      const wrongFp = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: {
+          address: '127.0.0.1',
+          port: hostTlsPort,
+          expectedFingerprint: 'AA:'.repeat(31) + 'AA'
+        }
+      });
+      assert.strictEqual(wrongFp.status, 400);
+      assert.strictEqual(wrongFp.json.code, 'TLS_FINGERPRINT_MISMATCH');
 
       const nonJenesisPort = await getFreePort();
       const decoyServer = http.createServer((req, res) => {
@@ -558,7 +587,7 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       await new Promise((r) => decoyServer.listen(nonJenesisPort, '127.0.0.1', r));
       try {
         const badHost = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
-          body: { address: '127.0.0.1', port: nonJenesisPort }
+          body: { address: '127.0.0.1', port: nonJenesisPort, protocol: 'http:', allowInsecureHttp: true }
         });
         assert.strictEqual(badHost.status, 400);
         assert.strictEqual(badHost.json.code, 'NOT_JENESIS_HOST');
@@ -566,28 +595,44 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
         await new Promise((r) => decoyServer.close(r));
       }
 
-      // 4) Client tests & connects to Host successfully
+      // 4) Client tests & connects to Host over encrypted HTTPS with verified SHA-256 fingerprint
       const testOn = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
-        body: { address: '127.0.0.1', port: hostPort }
+        body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFingerprint }
       });
-      assert.strictEqual(testOn.status, 200, `client test failed: ${testOn.text}`);
+      assert.strictEqual(testOn.status, 200, `client HTTPS test failed: ${testOn.text}`);
       assert.strictEqual(testOn.json.ok, true);
+      assert.strictEqual(testOn.json.encrypted, true);
       assert.strictEqual(testOn.json.hostInfo.companyName, 'Central Host Enterprise');
 
       const connRes = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
-        body: { address: '127.0.0.1', port: hostPort }
+        body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFingerprint, trustCertificate: true }
       });
-      assert.strictEqual(connRes.status, 200);
+      assert.strictEqual(connRes.status, 200, `client HTTPS connect failed: ${connRes.text}`);
       assert.strictEqual(connRes.json.connected, true);
+      assert.strictEqual(connRes.json.encrypted, true);
       assert.strictEqual(connRes.json.hostInfo.companyName, 'Central Host Enterprise');
 
       // 5) Unauthorized client request to protected endpoint is refused by Host (401)
       const unauth = await requestJson(clientSrv.baseUrl, 'GET', '/api/customers');
       assert.strictEqual(unauth.status, 401);
 
-      // 6) Client cannot reach host's /api/startup/* endpoints via proxy (loopback-only enforcement)
-      const directHostStartup = await requestJson(hostSrv.baseUrl, 'GET', '/api/startup/state', {
-        headers: { 'x-jenesis-client-proxy': '1' }
+      // 6) Client cannot reach host's /api/startup/* endpoints via HTTPS (loopback-only enforcement)
+      const https = require('https');
+      const directHostStartup = await new Promise((resolve, reject) => {
+        const req = https.request({
+          hostname: '127.0.0.1',
+          port: hostTlsPort,
+          path: '/api/startup/state',
+          method: 'GET',
+          headers: { Accept: 'application/json', 'x-jenesis-client-proxy': '1' },
+          agent: new lanProxy.PinnedHttpsAgent(hostFingerprint)
+        }, (res) => {
+          let text = '';
+          res.on('data', (c) => { text += c; });
+          res.on('end', () => resolve({ status: res.statusCode, json: JSON.parse(text) }));
+        });
+        req.on('error', reject);
+        req.end();
       });
       assert.strictEqual(directHostStartup.status, 403);
       assert.strictEqual(directHostStartup.json.code, 'LOCAL_ONLY_ENDPOINT');
@@ -676,11 +721,18 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       spawned.push(hostSrv, c1Srv, c2Srv);
 
       const hostAuth = await setupAndLogin(hostSrv.baseUrl, { companyName: 'Multi-Counter Store' });
-      await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', { body: { allowLan: true } });
+      const hostLanOn = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', { body: { allowLan: true } });
+      assert.strictEqual(hostLanOn.status, 200);
+      const hostTlsPort = hostLanOn.json.tlsPort;
+      const hostFp = hostLanOn.json.certificate.fingerprint256;
 
-      // Connect both clients to Host
-      assert.strictEqual((await requestJson(c1Srv.baseUrl, 'POST', '/api/startup/client/connect', { body: { address: '127.0.0.1', port: hostPort } })).status, 200);
-      assert.strictEqual((await requestJson(c2Srv.baseUrl, 'POST', '/api/startup/client/connect', { body: { address: '127.0.0.1', port: hostPort } })).status, 200);
+      // Connect both clients to Host over encrypted HTTPS with verified SHA-256 fingerprint
+      assert.strictEqual((await requestJson(c1Srv.baseUrl, 'POST', '/api/startup/client/connect', {
+        body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFp, trustCertificate: true }
+      })).status, 200);
+      assert.strictEqual((await requestJson(c2Srv.baseUrl, 'POST', '/api/startup/client/connect', {
+        body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFp, trustCertificate: true }
+      })).status, 200);
 
       const login1 = await requestJson(c1Srv.baseUrl, 'POST', '/api/auth/login', { body: { username: 'admin', password: 'AdminPassword#2026' } });
       const login2 = await requestJson(c2Srv.baseUrl, 'POST', '/api/auth/login', { body: { username: 'admin', password: 'AdminPassword#2026' } });
@@ -778,11 +830,16 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       spawned.push(hostSrv, clientSrv);
 
       await setupAndLogin(hostSrv.baseUrl, { companyName: 'Recovery Corp' });
-      await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', { body: { allowLan: true } });
+      const hostTlsPort = await getFreePort();
+      const lanOnC3 = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', {
+        body: { allowLan: true, tlsPort: hostTlsPort }
+      });
+      assert.strictEqual(lanOnC3.status, 200);
+      const hostFpC3 = lanOnC3.json.certificate.fingerprint256;
 
-      // Client connects and logs in
+      // Client connects over encrypted HTTPS and logs in
       assert.strictEqual((await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
-        body: { address: '127.0.0.1', port: hostPort }
+        body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFpC3, trustCertificate: true }
       })).status, 200);
 
       const loginRes = await requestJson(clientSrv.baseUrl, 'POST', '/api/auth/login', {
@@ -798,13 +855,16 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       // Simulate Host going offline mid-session
       await hostSrv.stop();
 
-      // Client tries to post a transaction while host is offline -> MUST fail with 503 HOST_DISCONNECTED!
+      // Client tries to post a transaction while host is offline -> MUST fail with 503 HOST_UNREACHABLE/HOST_DISCONNECTED!
       const duringOutage = await requestJson(clientSrv.baseUrl, 'POST', '/api/customers', {
         headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'outage-key-1' },
         body: { name: 'Should Not Succeed Offline' }
       });
       assert.strictEqual(duringOutage.status, 503);
-      assert.strictEqual(duringOutage.json.code, 'HOST_DISCONNECTED');
+      assert.ok(
+        duringOutage.json.code === 'HOST_DISCONNECTED' || duringOutage.json.code === 'HOST_UNREACHABLE',
+        `expected disconnect error, got ${duringOutage.text}`
+      );
 
       // Client connection-status reports disconnected
       const connLost = await requestJson(clientSrv.baseUrl, 'GET', '/api/startup/connection-status');
@@ -815,14 +875,15 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       // Client NEVER created a fallback local SQLite database during outage!
       assert.strictEqual(fs.existsSync(clientLocalDb), false, 'Client MUST NEVER create a local DB when host is offline');
 
-      // Host comes back online on the same port and database
+      // Host comes back online on the same dataDir -> automatically reloads same TLS cert & tlsPort!
       hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
       spawned.push(hostSrv);
 
-      // Client connection-status automatically sees host is back
+      // Client connection-status automatically sees host is back over pinned HTTPS!
       const connRecovered = await requestJson(clientSrv.baseUrl, 'GET', '/api/startup/connection-status');
       assert.strictEqual(connRecovered.status, 200);
       assert.strictEqual(connRecovered.json.connected, true);
+      assert.strictEqual(connRecovered.json.encrypted, true);
       assert.strictEqual(connRecovered.json.hostInfo && connRecovered.json.hostInfo.companyName, 'Recovery Corp');
 
       // Re-authenticate or reuse token on recovered Host and post cleanly
@@ -857,61 +918,410 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
     });
 
     await test('D2. Idempotency middleware rejects concurrent duplicate in-flight requests with 409 IDEMPOTENCY_IN_PROGRESS', async () => {
-      const store = idempotency.createIdempotencyStore();
-      const mw = store.middleware(() => '/tmp/test.db');
+      const idemDir = path.join(rootTmp, 'd2-idem');
+      fs.mkdirSync(idemDir, { recursive: true });
+      const store = idempotency.createIdempotencyStore({ dataDir: idemDir });
+      try {
+        const mw = store.middleware(() => '/tmp/test.db');
 
-      let nextCalls = 0;
-      let finishFirst;
-      const req1 = {
-        method: 'POST',
-        originalUrl: '/api/invoices',
-        user: { id: 1 },
-        headers: { 'x-idempotency-key': 'same-flight-key' },
-        get: (h) => (h.toLowerCase() === 'x-idempotency-key' ? 'same-flight-key' : undefined)
-      };
-      const res1 = {
-        statusCode: 201,
-        headers: {},
-        on() {},
-        setHeader(k, v) { this.headers[k] = v; },
-        json(body) { this.body = body; return this; }
-      };
+        let nextCalls = 0;
+        let finishFirst;
+        const req1 = {
+          method: 'POST',
+          originalUrl: '/api/invoices',
+          user: { id: 1 },
+          headers: { 'x-idempotency-key': 'same-flight-key' },
+          get: (h) => (h.toLowerCase() === 'x-idempotency-key' ? 'same-flight-key' : undefined)
+        };
+        const res1 = {
+          statusCode: 201,
+          headers: {},
+          on() {},
+          setHeader(k, v) { this.headers[k] = v; },
+          json(body) { this.body = body; return this; }
+        };
 
-      mw(req1, res1, () => {
-        nextCalls++;
-        finishFirst = () => res1.json({ id: 42 });
+        mw(req1, res1, () => {
+          nextCalls++;
+          finishFirst = () => res1.json({ id: 42 });
+        });
+
+        // Second request with same key while first is still in flight
+        let secondStatus = null;
+        let secondBody = null;
+        const req2 = { ...req1 };
+        const res2 = {
+          status(code) { secondStatus = code; return this; },
+          json(body) { secondBody = body; return this; }
+        };
+        mw(req2, res2, () => { nextCalls++; });
+
+        assert.strictEqual(nextCalls, 1);
+        assert.strictEqual(secondStatus, 409);
+        assert.strictEqual(secondBody.code, 'IDEMPOTENCY_IN_PROGRESS');
+
+        // Complete first request, then third request replays cached response
+        finishFirst();
+        let replayStatus = null;
+        let replayBody = null;
+        const replayHeaders = {};
+        const res3 = {
+          setHeader(k, v) { replayHeaders[k] = v; },
+          set(k, v) { replayHeaders[k] = v; },
+          status(code) { replayStatus = code; return this; },
+          json(body) { replayBody = body; return this; }
+        };
+        mw(req2, res3, () => { nextCalls++; });
+        assert.strictEqual(nextCalls, 1);
+        assert.strictEqual(replayStatus, 201);
+        assert.strictEqual(replayHeaders['X-Idempotency-Replayed'], 'true');
+        assert.strictEqual(replayBody.id, 42);
+      } finally {
+        store.close();
+      }
+    });
+
+    // =========================================================================
+    // E. SECURITY & IDEMPOTENCY CORRECTION VERIFICATION (IDEM-1, IDEM-2, SEC-1)
+    // =========================================================================
+
+    await test('E1 (IDEM-1). Persistent sidecar SQLite idempotency survives full Host shutdown & restart with ZERO duplicate invoices, journals, or stock deductions', async () => {
+      const hostDataDir = path.join(rootTmp, 'e1-idem-restart');
+      fs.mkdirSync(hostDataDir, { recursive: true });
+      const hostDb = createValidCompanyDb(rootTmp, path.join(hostDataDir, 'idem-restart.db'), {
+        companyName: 'Restart Proof Co',
+        sku: 'RST-1',
+        stock: 40,
+        price: 2500
       });
 
-      // Second request with same key while first is still in flight
-      let secondStatus = null;
-      let secondBody = null;
-      const req2 = { ...req1 };
-      const res2 = {
-        status(code) { secondStatus = code; return this; },
-        json(body) { secondBody = body; return this; }
-      };
-      mw(req2, res2, () => { nextCalls++; });
+      const hostPort = await getFreePort();
+      let hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+      spawned.push(hostSrv);
 
-      assert.strictEqual(nextCalls, 1);
-      assert.strictEqual(secondStatus, 409);
-      assert.strictEqual(secondBody.code, 'IDEMPOTENCY_IN_PROGRESS');
+      const auth = await setupAndLogin(hostSrv.baseUrl, { companyName: 'Restart Proof Co' });
 
-      // Complete first request, then third request replays cached response
-      finishFirst();
-      let replayStatus = null;
-      let replayBody = null;
-      const replayHeaders = {};
-      const res3 = {
-        setHeader(k, v) { replayHeaders[k] = v; },
-        set(k, v) { replayHeaders[k] = v; },
-        status(code) { replayStatus = code; return this; },
-        json(body) { replayBody = body; return this; }
+      // Create tracked inventory product via API
+      const prodRes = await requestJson(hostSrv.baseUrl, 'POST', '/api/products', {
+        headers: { Authorization: `Bearer ${auth.token}` },
+        body: {
+          sku: 'RST-LIVE-1',
+          name: 'Restart Tracked Product',
+          category: 'General',
+          type: 'GOODS',
+          unit: 'pcs',
+          cost_price: 1500,
+          selling_price: 2500,
+          current_stock: 40,
+          min_stock_level: 5
+        }
+      });
+      assert.ok(prodRes.status === 200 || prodRes.status === 201, `create product failed: ${prodRes.text}`);
+
+      const prods = await requestJson(hostSrv.baseUrl, 'GET', '/api/products', { headers: { Authorization: `Bearer ${auth.token}` } });
+      const custs = await requestJson(hostSrv.baseUrl, 'GET', '/api/customers', { headers: { Authorization: `Bearer ${auth.token}` } });
+      const prod = prods.json.find((p) => p.sku === 'RST-LIVE-1');
+      const cust = custs.json[0];
+      assert.ok(prod && cust);
+
+      const today = new Date().toISOString().slice(0, 10);
+      const saleBody = {
+        customer_id: cust.id,
+        date: today,
+        due_date: today,
+        autoPost: true,
+        settle: true,
+        payment_method: 'CASH',
+        lines: [{ product_id: prod.id, description: prod.name, quantity: 3, unit_price: 2500 }]
       };
-      mw(req2, res3, () => { nextCalls++; });
-      assert.strictEqual(nextCalls, 1);
-      assert.strictEqual(replayStatus, 201);
-      assert.strictEqual(replayHeaders['X-Idempotency-Replayed'], 'true');
-      assert.strictEqual(replayBody.id, 42);
+
+      const idemKey = 'idem-survives-host-restart-001';
+      const firstSale = await requestJson(hostSrv.baseUrl, 'POST', '/api/sales/invoices', {
+        headers: { Authorization: `Bearer ${auth.token}`, 'X-Idempotency-Key': idemKey },
+        body: saleBody
+      });
+      assert.ok(firstSale.status === 200 || firstSale.status === 201, `first sale failed: ${firstSale.text}`);
+      const originalInvoiceId = firstSale.json.id;
+
+      // Verify sidecar idempotency.db exists OUTSIDE the company DB and company schema has NO idempotency table
+      const sidecarPath = path.join(hostDataDir, 'idempotency.db');
+      assert.ok(fs.existsSync(sidecarPath), 'sidecar idempotency.db must exist in dataDir');
+      const companyDbCheck = new Database(hostDb, { readonly: true });
+      const companyTables = companyDbCheck.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name);
+      companyDbCheck.close();
+      assert.ok(!companyTables.includes('idempotency_records'), 'company accounting DB schema must NOT be modified');
+
+      // FULL HOST SHUTDOWN & RESTART!
+      await hostSrv.stop();
+      hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+      spawned.push(hostSrv);
+
+      const reAuth = await requestJson(hostSrv.baseUrl, 'POST', '/api/auth/login', {
+        body: { username: 'admin', password: 'AdminPassword#2026' }
+      });
+      assert.strictEqual(reAuth.status, 200);
+
+      // Retry exact same sale with same X-Idempotency-Key AFTER Host restart!
+      const retriedAfterRestart = await requestJson(hostSrv.baseUrl, 'POST', '/api/sales/invoices', {
+        headers: { Authorization: `Bearer ${reAuth.json.token}`, 'X-Idempotency-Key': idemKey },
+        body: saleBody
+      });
+      assert.ok(retriedAfterRestart.status === 200 || retriedAfterRestart.status === 201, `retry failed: ${retriedAfterRestart.text}`);
+      assert.strictEqual(retriedAfterRestart.headers['x-idempotency-replayed'], 'true', 'retry after restart MUST replay cached response');
+      assert.strictEqual(retriedAfterRestart.json.id, originalInvoiceId, 'retry after restart MUST return original invoice ID');
+
+      // Send a genuinely DIFFERENT transaction with a NEW key -> MUST execute normally!
+      const secondSale = await requestJson(hostSrv.baseUrl, 'POST', '/api/sales/invoices', {
+        headers: { Authorization: `Bearer ${reAuth.json.token}`, 'X-Idempotency-Key': 'idem-genuinely-new-002' },
+        body: saleBody
+      });
+      assert.ok(secondSale.status === 200 || secondSale.status === 201);
+      assert.notStrictEqual(secondSale.json.id, originalInvoiceId, 'new key must create distinct invoice');
+      assert.notStrictEqual(secondSale.headers['x-idempotency-replayed'], 'true');
+
+      // Confirm exact counts: 2 invoices (NOT 3), stock = 40 - 6 = 34 (NOT 31!)
+      const dbInspect = new Database(hostDb, { readonly: true });
+      const invCount = dbInspect.prepare('SELECT COUNT(*) AS c FROM sales_invoices').get().c;
+      const stockAfter = dbInspect.prepare('SELECT current_stock FROM products WHERE id = ?').get(prod.id).current_stock;
+      dbInspect.close();
+      assert.strictEqual(invCount, 2, `expected exactly 2 sales invoices, got ${invCount}`);
+      assert.strictEqual(Number(stockAfter), 34, `expected stock 34 (40 - 3 - 3), got ${stockAfter}`);
+
+      await hostSrv.stop();
+    });
+
+    await test('E2 (IDEM-1). Crash-interrupted in-flight idempotency records are never falsely replayed and TTL pruning works safely', async () => {
+      const idemDir = path.join(rootTmp, 'e2-idem-crash');
+      fs.mkdirSync(idemDir, { recursive: true });
+      const dbFile = path.join(idemDir, 'idempotency.db');
+
+      // Seed a stale in_flight record owned by a dead PID + an expired completed record
+      const store1 = idempotency.createIdempotencyStore({ dataDir: idemDir, ttlMs: 5000 });
+      store1.close();
+
+      const rawDb = new Database(dbFile);
+      const now = Date.now();
+      rawDb.prepare(`
+        INSERT INTO idempotency_entries (
+          composite_key, db_scope, user_id, method, url, idem_key,
+          state, status_code, response_json, created_at, expires_at, process_pid
+        ) VALUES ('/tmp/co.db|1|POST|/api/sales/invoices|crashed-key', '/tmp/co.db', '1', 'POST', '/api/sales/invoices', 'crashed-key',
+          'in_flight', NULL, NULL, ?, ?, 999999)
+      `).run(now - 2000, now + 60000);
+      rawDb.prepare(`
+        INSERT INTO idempotency_entries (
+          composite_key, db_scope, user_id, method, url, idem_key,
+          state, status_code, response_json, created_at, expires_at, process_pid
+        ) VALUES ('/tmp/co.db|1|POST|/api/sales/invoices|expired-key', '/tmp/co.db', '1', 'POST', '/api/sales/invoices', 'expired-key',
+          'completed', 201, '{"id":"old"}', ?, ?, 1)
+      `).run(now - 900000, now - 1000);
+      rawDb.close();
+
+      // Re-open store (simulating fresh Host boot after crash) -> stale in_flight & expired rows MUST be cleaned!
+      const store2 = idempotency.createIdempotencyStore({ dataDir: idemDir, ttlMs: 5000 });
+      try {
+        const mw = store2.middleware(() => '/tmp/co.db');
+        let executed = 0;
+        const makeReq = (key) => ({
+          method: 'POST',
+          originalUrl: '/api/sales/invoices',
+          user: { id: 1 },
+          headers: { 'x-idempotency-key': key },
+          get: (h) => (h.toLowerCase() === 'x-idempotency-key' ? key : undefined)
+        });
+        const makeRes = () => ({
+          statusCode: 201,
+          body: null,
+          headers: {},
+          on() {},
+          setHeader(k, v) { this.headers[k] = v; },
+          status(c) { this.statusCode = c; return this; },
+          json(b) { this.body = b; return this; }
+        });
+
+        // Crashed key must NOT be replayed or blocked — it executes cleanly now!
+        const resCrashed = makeRes();
+        mw(makeReq('crashed-key'), resCrashed, () => {
+          executed++;
+          resCrashed.json({ id: 'fresh-after-crash' });
+        });
+        assert.strictEqual(executed, 1);
+        assert.strictEqual(resCrashed.body.id, 'fresh-after-crash');
+        assert.strictEqual(resCrashed.headers['X-Idempotency-Replayed'], undefined);
+
+        // Expired key must NOT replay '{"id":"old"}' — executes cleanly as new!
+        const resExpired = makeRes();
+        mw(makeReq('expired-key'), resExpired, () => {
+          executed++;
+          resExpired.json({ id: 'fresh-after-expiry' });
+        });
+        assert.strictEqual(executed, 2);
+        assert.strictEqual(resExpired.body.id, 'fresh-after-expiry');
+      } finally {
+        store2.close();
+      }
+    });
+
+    await test('E3 (IDEM-2). Frontend connectionMonitor reuses identical X-Idempotency-Key across retries & reloads, isolates different transactions, and clears on confirmation/logout', async () => {
+      // Load ESM helper via dynamic import() with mocked sessionStorage
+      const storage = new Map();
+      global.sessionStorage = {
+        getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+        setItem: (k, v) => { storage.set(k, String(v)); },
+        removeItem: (k) => { storage.delete(k); }
+      };
+
+      const { pathToFileURL } = require('url');
+      const cm = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'services', 'connectionMonitor.js')).href);
+
+      cm.clearAllPendingKeys();
+
+      // 1) Identical (method, url, payload) reuses EXACT same key across timeout/disconnect retries (even with reordered JSON keys)
+      const p1 = cm.getOrCreatePendingKey('POST', '/api/sales/invoices', JSON.stringify({ customer_id: 'c1', total: 5000 }));
+      const p1Retry = cm.getOrCreatePendingKey('POST', '/api/sales/invoices', JSON.stringify({ total: 5000, customer_id: 'c1' }));
+      assert.strictEqual(p1.key, p1Retry.key, 'retry of identical payload must reuse exact same key');
+      assert.strictEqual(p1Retry.reused, true);
+
+      // 2) Different payload or different endpoint MUST get a distinct key (never inherit an earlier key!)
+      const p2 = cm.getOrCreatePendingKey('POST', '/api/sales/invoices', JSON.stringify({ customer_id: 'c1', total: 6000 }));
+      const p3 = cm.getOrCreatePendingKey('POST', '/api/purchases/bills', JSON.stringify({ customer_id: 'c1', total: 5000 }));
+      assert.notStrictEqual(p1.key, p2.key, 'different amount must receive a new key');
+      assert.notStrictEqual(p1.key, p3.key, 'different endpoint must receive a new key');
+
+      // 3) Preserved on transient failures, cleared on confirmed 2xx / deterministic 4xx
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(0, 'CONNECTION_TIMEOUT'), true);
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(503, 'HOST_DISCONNECTED'), true);
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(409, 'IDEMPOTENCY_IN_PROGRESS'), true);
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(201, null), false);
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(400, 'VALIDATION_ERROR'), false);
+      assert.strictEqual(cm.shouldPreserveIdempotencyKey(403, 'FORBIDDEN'), false);
+
+      // 4) After confirmed response clears the key, a subsequent identical transaction gets a brand-new key
+      cm.clearPendingKey(p1.fingerprint);
+      const p1New = cm.getOrCreatePendingKey('POST', '/api/sales/invoices', JSON.stringify({ customer_id: 'c1', total: 5000 }));
+      assert.notStrictEqual(p1.key, p1New.key, 'new transaction after confirmation must get a fresh key');
+
+      // 5) Logout clears all pending keys
+      cm.clearAllPendingKeys();
+      const afterLogout = cm.getOrCreatePendingKey('POST', '/api/purchases/bills', JSON.stringify({ customer_id: 'c1', total: 5000 }));
+      assert.notStrictEqual(p3.key, afterLogout.key, 'logout must clear all pending keys');
+
+      // 6) Auth/setup paths never attach idempotency keys
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/auth/login'), false);
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/setup/initialize'), false);
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/sales/invoices'), true);
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/purchases/bills'), true);
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/payments'), true);
+      assert.strictEqual(cm.isRetryableIdempotencyPath('/api/inventory/adjustments'), true);
+
+      delete global.sessionStorage;
+    });
+
+    await test('E4 (SEC-1). Changed Host TLS certificate blocks client requests immediately with TLS_CERT_CHANGED, blocks HTTPS->HTTP downgrade, and supports explicit legacy HTTP opt-in', async () => {
+      const hostDataDir = path.join(rootTmp, 'e4-tls-host');
+      const clientDataDir = path.join(rootTmp, 'e4-tls-client');
+      const legacyClientDir = path.join(rootTmp, 'e4-legacy-client');
+      fs.mkdirSync(hostDataDir, { recursive: true });
+      fs.mkdirSync(clientDataDir, { recursive: true });
+      fs.mkdirSync(legacyClientDir, { recursive: true });
+
+      const hostDb = createValidCompanyDb(rootTmp, path.join(hostDataDir, 'tls-host.db'), { companyName: 'TLS Verified Corp' });
+      const hostPort = await getFreePort();
+      const clientPort = await getFreePort();
+      const legacyClientPort = await getFreePort();
+
+      const hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+      const clientSrv = await spawnServerProcess({ port: clientPort, dbPath: path.join(clientDataDir, 'c.db'), dataDir: clientDataDir });
+      const legacySrv = await spawnServerProcess({ port: legacyClientPort, dbPath: path.join(legacyClientDir, 'l.db'), dataDir: legacyClientDir });
+      spawned.push(hostSrv, clientSrv, legacySrv);
+
+      await setupAndLogin(hostSrv.baseUrl, { companyName: 'TLS Verified Corp' });
+      const lanOn = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', { body: { allowLan: true } });
+      assert.strictEqual(lanOn.status, 200);
+      const tlsPort = lanOn.json.tlsPort;
+      const fp1 = lanOn.json.certificate.fingerprint256;
+
+      // 1) Client trusts & connects over encrypted HTTPS
+      const conn1 = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+        body: { address: '127.0.0.1', port: tlsPort, expectedFingerprint: fp1, trustCertificate: true }
+      });
+      assert.strictEqual(conn1.status, 200);
+      assert.strictEqual(conn1.json.encrypted, true);
+
+      const login1 = await requestJson(clientSrv.baseUrl, 'POST', '/api/auth/login', {
+        body: { username: 'admin', password: 'AdminPassword#2026' }
+      });
+      assert.strictEqual(login1.status, 200);
+
+      // 2) Anti-downgrade: attempting plain HTTP to a previously pinned HTTPS address MUST be blocked with TLS_DOWNGRADE_BLOCKED!
+      const downgradeAttempt = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: { address: '127.0.0.1', port: hostPort, protocol: 'http:', allowInsecureHttp: true }
+      });
+      assert.strictEqual(downgradeAttempt.status, 400);
+      assert.strictEqual(downgradeAttempt.json.code, 'TLS_DOWNGRADE_BLOCKED');
+
+      // 3) Host regenerates its TLS certificate -> fingerprint changes!
+      const regen = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/tls/regenerate');
+      assert.strictEqual(regen.status, 200);
+      const fp2 = regen.json.certificate.fingerprint256;
+      assert.notStrictEqual(fp1, fp2, 'regenerated certificate must have a new SHA-256 fingerprint');
+
+      // 4) Client proxy IMMEDIATELY refuses authenticated API call BEFORE transmitting credentials/data!
+      const blockedAfterChange = await requestJson(clientSrv.baseUrl, 'GET', '/api/customers', {
+        headers: { Authorization: `Bearer ${login1.json.token}` }
+      });
+      assert.strictEqual(blockedAfterChange.status, 503);
+      assert.strictEqual(blockedAfterChange.json.code, 'TLS_CERT_CHANGED');
+
+      // 5) Connection status reports certChanged: true with both old & new fingerprints
+      const statusChanged = await requestJson(clientSrv.baseUrl, 'GET', '/api/startup/connection-status');
+      assert.strictEqual(statusChanged.status, 200);
+      assert.strictEqual(statusChanged.json.connected, false);
+      assert.strictEqual(statusChanged.json.code, 'TLS_CERT_CHANGED');
+      assert.strictEqual(statusChanged.json.certChanged, true);
+      assert.strictEqual(statusChanged.json.pinnedFingerprint, fp1);
+      assert.strictEqual(statusChanged.json.certificate.fingerprint256, fp2);
+
+      // 6) Plain reconnect without explicit changed-cert approval is STILL refused!
+      const refuseSilentRebind = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+        body: { address: '127.0.0.1', port: tlsPort, trustCertificate: true }
+      });
+      assert.strictEqual(refuseSilentRebind.status, 400);
+      assert.strictEqual(refuseSilentRebind.json.code, 'TLS_CERT_CHANGED');
+
+      // 7) Explicit administrator-confirmed approval with new fingerprint succeeds & updates pin!
+      const approvedChange = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+        body: {
+          address: '127.0.0.1',
+          port: tlsPort,
+          expectedFingerprint: fp2,
+          trustChangedCertificate: true
+        }
+      });
+      assert.strictEqual(approvedChange.status, 200);
+      assert.strictEqual(approvedChange.json.connected, true);
+
+      const afterReapprove = await requestJson(clientSrv.baseUrl, 'GET', '/api/customers', {
+        headers: { Authorization: `Bearer ${login1.json.token}` }
+      });
+      assert.strictEqual(afterReapprove.status, 200);
+
+      // 8) Explicit legacy HTTP opt-in (for isolated trusted LAN testing) works ONLY when BOTH Host & unpinned Client explicitly opt in
+      const hostLegacyOn = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', {
+        body: { allowLan: true, allowInsecureHttpLan: true }
+      });
+      assert.strictEqual(hostLegacyOn.status, 200);
+      assert.strictEqual(hostLegacyOn.json.allowInsecureHttpLan, true);
+
+      const legacyTest = await requestJson(legacySrv.baseUrl, 'POST', '/api/startup/client/test', {
+        body: { address: '127.0.0.1', port: hostPort, protocol: 'http:', allowInsecureHttp: true }
+      });
+      assert.strictEqual(legacyTest.status, 200, `explicit legacy HTTP test failed: ${legacyTest.text}`);
+      assert.strictEqual(legacyTest.json.encrypted, false);
+
+      await legacySrv.stop();
+      await clientSrv.stop();
+      await hostSrv.stop();
     });
 
     await test('D3. Production JENESIS/genesis.db was never modified during Modification 4 tests', async () => {

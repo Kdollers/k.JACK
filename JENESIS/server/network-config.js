@@ -25,22 +25,47 @@ function networkConfigPath(dataDir) {
 
 /** Reads the configuration; anything missing or unreadable means "off". */
 function readNetworkConfig(dataDir) {
-  const defaults = { allowLan: false };
+  const defaults = { allowLan: false, allowInsecureHttpLan: false, tlsPort: null };
   try {
     const raw = fs.readFileSync(networkConfigPath(dataDir), 'utf8');
     const parsed = JSON.parse(raw);
-    return { allowLan: parsed && parsed.allowLan === true, updatedAt: parsed && parsed.updatedAt };
+    const tlsPortRaw = parsed && parsed.tlsPort !== undefined && parsed.tlsPort !== null ? Number(parsed.tlsPort) : null;
+    const tlsPort = Number.isInteger(tlsPortRaw) && tlsPortRaw >= 1 && tlsPortRaw <= 65535 ? tlsPortRaw : null;
+    return {
+      allowLan: parsed && parsed.allowLan === true,
+      allowInsecureHttpLan: parsed && parsed.allowInsecureHttpLan === true,
+      tlsPort,
+      updatedAt: parsed && parsed.updatedAt
+    };
   } catch (_) {
     return defaults;
   }
 }
 
 /** Writes the configuration atomically (a crash must not half-write it). */
-function writeNetworkConfig(dataDir, { allowLan }) {
+function writeNetworkConfig(dataDir, patch = {}) {
+  const current = readNetworkConfig(dataDir);
   const target = networkConfigPath(dataDir);
   const temp = `${target}.tmp`;
+  const nextAllowLan = patch.allowLan !== undefined ? patch.allowLan === true : current.allowLan;
+  const nextInsecureHttp = patch.allowInsecureHttpLan !== undefined
+    ? patch.allowInsecureHttpLan === true
+    : current.allowInsecureHttpLan;
+  let nextTlsPort = current.tlsPort;
+  if (patch.tlsPort !== undefined) {
+    if (patch.tlsPort === null || patch.tlsPort === '') nextTlsPort = null;
+    else {
+      const n = Number(patch.tlsPort);
+      if (Number.isInteger(n) && n >= 1 && n <= 65535) nextTlsPort = n;
+    }
+  }
   const payload = JSON.stringify(
-    { allowLan: allowLan === true, updatedAt: new Date().toISOString() },
+    {
+      allowLan: nextAllowLan,
+      allowInsecureHttpLan: nextInsecureHttp,
+      ...(nextTlsPort ? { tlsPort: nextTlsPort } : {}),
+      updatedAt: new Date().toISOString()
+    },
     null,
     2
   );
@@ -48,6 +73,18 @@ function writeNetworkConfig(dataDir, { allowLan }) {
   fs.writeFileSync(temp, payload, 'utf8');
   fs.renameSync(temp, target);
   return readNetworkConfig(dataDir);
+}
+
+/** Computes the default HTTPS TLS port corresponding to an HTTP port. */
+function defaultTlsPort(httpPort = 3000) {
+  if (process.env.GENESIS_TLS_PORT) {
+    const envPort = Number(process.env.GENESIS_TLS_PORT);
+    if (Number.isInteger(envPort) && envPort >= 1 && envPort <= 65535) return envPort;
+  }
+  const base = Number(httpPort) || 3000;
+  if (base === 3000) return 3443;
+  const candidate = base + 443;
+  return candidate <= 65535 ? candidate : base - 443;
 }
 
 /** The address the server binds: the whole network only when it is allowed. */
@@ -85,6 +122,7 @@ module.exports = {
   networkConfigPath,
   readNetworkConfig,
   writeNetworkConfig,
+  defaultTlsPort,
   bindHost,
   lanAddresses,
   dataDirectoryFromEnv

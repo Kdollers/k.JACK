@@ -79,6 +79,8 @@ export default function ConnectionBanner() {
 
   if (!conn.disconnected) return null;
 
+  const isCertChanged = conn.code === 'TLS_CERT_CHANGED';
+
   return (
     <div
       role="alert"
@@ -86,10 +88,18 @@ export default function ConnectionBanner() {
       className="bg-red-50 border-b border-red-200 px-4 py-2.5 text-xs text-red-800 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex items-center gap-2">
-        <WifiOff className="w-4 h-4 text-red-700 shrink-0" />
+        {isCertChanged ? (
+          <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+        ) : (
+          <WifiOff className="w-4 h-4 text-red-700 shrink-0" />
+        )}
         <div>
-          <span className="font-bold">{t('startup.connection_lost_title')}</span>{' '}
-          <span>{t('startup.connection_lost_body')}</span>
+          <span className="font-bold">
+            {isCertChanged ? t('startup.tls_changed_title') : t('startup.connection_lost_title')}
+          </span>{' '}
+          <span>
+            {isCertChanged ? t('startup.err_TLS_CERT_CHANGED') : t('startup.connection_lost_body')}
+          </span>
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">

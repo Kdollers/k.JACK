@@ -45,7 +45,7 @@ function defaultConfig() {
     lastSelectedDbPath: null,
     backupDirectory: null,
     lastConnectionMode: 'host',
-    lastHost: { address: '', port: 3000 },
+    lastHost: { address: '', port: 3443, protocol: 'https:', allowInsecureHttp: false },
     updatedAt: null
   };
 }
@@ -70,9 +70,11 @@ function readStartupConfig(dataDir) {
           address: typeof parsed.lastHost.address === 'string' ? parsed.lastHost.address.trim() : '',
           port: Number.isInteger(Number(parsed.lastHost.port)) && Number(parsed.lastHost.port) >= 1 && Number(parsed.lastHost.port) <= 65535
             ? Number(parsed.lastHost.port)
-            : 3000
+            : 3443,
+          protocol: parsed.lastHost.protocol === 'http:' ? 'http:' : 'https:',
+          allowInsecureHttp: parsed.lastHost.allowInsecureHttp === true
         }
-      : { address: '', port: 3000 };
+      : { address: '', port: 3443, protocol: 'https:', allowInsecureHttp: false };
     return {
       knownDatabases,
       lastSelectedDbPath: typeof parsed.lastSelectedDbPath === 'string' && parsed.lastSelectedDbPath.trim()

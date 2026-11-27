@@ -98,10 +98,24 @@ router.use((req, res, next) => {
   return enforceApplicationAccess(req, res, next);
 });
 
-// Duplicate-submission protection for financial/stock mutations after LAN drops.
-const idempotencyStore = createIdempotencyStore();
-onDatabaseSwitch(() => idempotencyStore.clear());
-router.use(idempotencyStore.middleware(() => getActiveDbPath()));
+// Durable duplicate-submission protection for financial/stock mutations (IDEM-1).
+// Stored in a sidecar SQLite database (<dataDir>/idempotency.db) outside the
+// company accounting schema; opened lazily on first mutating request with an
+// X-Idempotency-Key so requiring this module in unit tests never creates files.
+let _idempotencyStore = null;
+function getIdempotencyStore() {
+  if (!_idempotencyStore) {
+    const active = getActiveDbPath();
+    const dir = process.env.GENESIS_DATA_DIR || (active && active !== ':memory:' ? path.dirname(active) : null);
+    _idempotencyStore = createIdempotencyStore({ dataDir: dir });
+  }
+  return _idempotencyStore;
+}
+router.use((req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (!req.headers || !req.headers['x-idempotency-key']) return next();
+  return getIdempotencyStore().middleware(() => getActiveDbPath())(req, res, next);
+});
 
 
 /**
