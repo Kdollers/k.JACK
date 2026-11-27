@@ -16,14 +16,16 @@ import { useAppMode } from '../context/AppModeContext';
 import JenesisLogo from '../components/JenesisLogo';
 import { amountOf, payloadBelongsTo, rowsOf } from '../reportShapes';
 import { useRecordMenu } from '../contextmenu/useRecordMenu';
+import useDocumentTemplatePrint from '../receipt/useDocumentTemplatePrint.js';
 
 export default function ReportsView() {
-  const { currentCompany, formatCurrency, formatDate, showToast, refreshKey } = useApp();
+  const { currentCompany, currentUser, formatCurrency, formatDate, showToast, refreshKey } = useApp();
   // Reports are printed on the letterhead of the application that ran them.
   const { app } = useAppMode();
   const markTone = app?.tone || 'brand';
   const { t } = useI18n();
   const recordMenu = useRecordMenu();
+  const reportPrinting = useDocumentTemplatePrint('admin');
 
   const [activeReport, setActiveReport] = useState('trial_balance'); // 'trial_balance', 'pnl', 'balance_sheet', 'cash_flow', 'tax'
   const [data, setData] = useState(null);
@@ -93,8 +95,147 @@ export default function ReportsView() {
   // A report is only drawn with an answer that belongs to it (src/reportShapes.js).
   const isPayload = (reportId) => payloadBelongsTo(data, reportId);
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = async () => {
+    if (!data || !isPayload(activeReport)) {
+      window.print();
+      return;
+    }
+
+    const isStatement = activeReport === 'pnl' || activeReport === 'balance_sheet' || activeReport === 'cash_flow';
+    const docType = isStatement ? 'financial_statement' : 'accounting_report';
+    const periodLabel = activeReport === 'trial_balance' || activeReport === 'balance_sheet'
+      ? asOfDate
+      : `${startDate} — ${endDate}`;
+
+    let docPayload = {
+      documentType: docType,
+      number: `RPT-${activeReport.toUpperCase()}-${asOfDate}`,
+      date: asOfDate,
+      periodLabel,
+      cashier: currentUser?.full_name || '',
+      transactionRef: activeReport.replace(/_/g, ' ').toUpperCase(),
+      currency: currentCompany?.currency_code || ''
+    };
+
+    if (activeReport === 'trial_balance') {
+      const tbRows = Array.isArray(data.rows) ? data.rows : [];
+      docPayload = {
+        ...docPayload,
+        columns: [t('accounting.code'), t('accounting.account_name'), t('accounting.debit'), t('accounting.credit')],
+        tableRows: tbRows.map((r) => [
+          r.code || '',
+          r.name || '',
+          Number(r.netDebit || r.totalDebit || 0).toFixed(2),
+          Number(r.netCredit || r.totalCredit || 0).toFixed(2)
+        ]),
+        summaryRows: [
+          { label: t('reports.total_debits'), value: Number(data.totalDebits || 0) },
+          { label: t('reports.total_credits'), value: Number(data.totalCredits || 0), emphasis: true }
+        ]
+      };
+    } else if (activeReport === 'tax') {
+      const taxLines = Array.isArray(data.lines) ? data.lines : (Array.isArray(data.rows) ? data.rows : []);
+      docPayload = {
+        ...docPayload,
+        columns: [t('common.description'), t('common.type'), t('common.amount'), t('common.tax')],
+        tableRows: taxLines.map((r) => [
+          r.name || r.description || r.code || '',
+          r.type || '',
+          Number(r.taxableAmount || r.baseAmount || 0).toFixed(2),
+          Number(r.taxAmount || r.amount || 0).toFixed(2)
+        ]),
+        summaryRows: [
+          { label: t('reports.tax_collected'), value: Number(data.outputTax || data.taxCollected || 0) },
+          { label: t('reports.tax_paid'), value: Number(data.inputTax || data.taxPaid || 0) },
+          { label: t('reports.net_tax_payable'), value: Number(data.netTaxPayable || data.netTax || 0), emphasis: true }
+        ]
+      };
+    } else if (activeReport === 'pnl') {
+      docPayload = {
+        ...docPayload,
+        sections: [
+          {
+            heading: t('reports.profit_loss'),
+            rows: [
+              { label: t('reports.operating_revenue'), amount: Number(data.totalRevenue || 0) },
+              { label: t('reports.cogs'), amount: -Number(data.totalCogs || 0) },
+              { label: t('reports.gross_profit'), amount: Number(data.grossProfit || 0) },
+              { label: t('reports.operating_expenses'), amount: -Number(data.totalExpenses || 0) },
+              { label: t('reports.operating_profit'), amount: Number(data.operatingProfit || 0) }
+            ],
+            totalLabel: t('reports.net_profit'),
+            totalAmount: Number(data.netProfit || 0)
+          }
+        ]
+      };
+    } else if (activeReport === 'balance_sheet') {
+      const assetRows = [
+        ...rowsOf(data.current).map((r) => ({ label: `${r.code || ''} ${r.name || ''}`.trim(), amount: amountOf(r) })),
+        ...rowsOf(data.fixed).map((r) => ({ label: `${r.code || ''} ${r.name || ''}`.trim(), amount: amountOf(r) }))
+      ];
+      const liabEqRows = [
+        ...rowsOf(data.liabCurrent).map((r) => ({ label: `${r.code || ''} ${r.name || ''}`.trim(), amount: amountOf(r) })),
+        ...rowsOf(data.liabLongTerm).map((r) => ({ label: `${r.code || ''} ${r.name || ''}`.trim(), amount: amountOf(r) })),
+        ...rowsOf(data.equityRows).map((r) => ({ label: `${r.code || ''} ${r.name || ''}`.trim(), amount: amountOf(r) }))
+      ];
+      docPayload = {
+        ...docPayload,
+        sections: [
+          {
+            heading: t('reports.assets'),
+            rows: assetRows,
+            totalLabel: t('reports.total_assets'),
+            totalAmount: Number(data.totalAssets || 0)
+          },
+          {
+            heading: t('reports.liabilities_equity'),
+            rows: liabEqRows,
+            totalLabel: t('reports.total_liabilities_equity'),
+            totalAmount: Number(data.totalLiabilitiesAndEquity || 0)
+          }
+        ]
+      };
+    } else {
+      docPayload = {
+        ...docPayload,
+        sections: [
+          {
+            heading: t('reports.cash_flow'),
+            rows: [
+              { label: t('reports.operating_activities'), amount: Number(data.operatingCashFlow || data.netOperating || 0) },
+              { label: t('reports.investing_activities'), amount: Number(data.investingCashFlow || data.netInvesting || 0) },
+              { label: t('reports.financing_activities'), amount: Number(data.financingCashFlow || data.netFinancing || 0) }
+            ],
+            totalLabel: t('reports.net_cash_change'),
+            totalAmount: Number(data.netCashChange || data.netChange || 0)
+          }
+        ]
+      };
+    }
+
+    const res = await reportPrinting.printWithTemplate(
+      docType,
+      docPayload,
+      {
+        name: currentCompany?.name,
+        legalName: currentCompany?.legal_name,
+        address: currentCompany?.address,
+        phone: currentCompany?.phone,
+        email: currentCompany?.email,
+        taxId: currentCompany?.tax_id,
+        currencyCode: currentCompany?.currency_code
+      },
+      {
+        'printing.phone': t('common.tel'),
+        'printing.tax_id': t('print.tin_tax_id'),
+        'printing.number': t('printing.number'),
+        'printing.date': t('common.date'),
+        'printing.period': t('printing.period_label'),
+        'printing.cashier': t('printing.cashier'),
+        'printing.transaction_ref': t('printing.transaction_ref')
+      }
+    );
+    if (!res.ok) showToast(res.error, 'error');
   };
 
   // F3 (and Ctrl+P) print the report that is on screen.

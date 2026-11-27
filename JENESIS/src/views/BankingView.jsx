@@ -17,8 +17,10 @@ import {
   Banknote,
   Undo2,
   CheckCircle2,
-  Lock
+  Lock,
+  Printer
 } from 'lucide-react';
+import useDocumentTemplatePrint from '../receipt/useDocumentTemplatePrint.js';
 
 /** Editable denomination grid shared by the open/close cash-session dialogs. */
 function DenominationLines({ lines, onChange, t }) {
@@ -63,10 +65,53 @@ function DenominationLines({ lines, onChange, t }) {
 import { useRecordMenu } from '../contextmenu/useRecordMenu';
 
 export default function BankingView() {
-  const { currentCompany, formatCurrency, formatDate, showToast, refreshKey, hasPermission } = useApp();
+  const { currentCompany, currentUser, formatCurrency, formatDate, showToast, refreshKey, hasPermission } = useApp();
   const { t } = useI18n();
   // Right-click on a payment or a cash session: copy it, copy a value.
   const recordMenu = useRecordMenu();
+  const paymentPrinting = useDocumentTemplatePrint('seller');
+
+  const handlePrintPaymentReceipt = async (p) => {
+    const res = await paymentPrinting.printWithTemplate(
+      'payment_receipt',
+      {
+        documentType: 'payment_receipt',
+        number: p.payment_number,
+        date: p.date,
+        cashier: currentUser?.full_name || '',
+        partyName: p.customer_name || p.supplier_name || p.expense_account_name || p.income_account_name || '-',
+        paymentMethod: p.payment_method || '',
+        transactionRef: p.reference || p.payment_type || '',
+        accountName: p.bank_name || '',
+        currency: p.currency_code || currentCompany?.currency_code || '',
+        amountPaid: p.amount,
+        total: p.amount,
+        notes: p.notes || ''
+      },
+      {
+        name: currentCompany?.name,
+        legalName: currentCompany?.legal_name,
+        address: currentCompany?.address,
+        phone: currentCompany?.phone,
+        email: currentCompany?.email,
+        taxId: currentCompany?.tax_id,
+        currencyCode: currentCompany?.currency_code
+      },
+      {
+        'printing.phone': t('common.tel'),
+        'printing.tax_id': t('print.tin_tax_id'),
+        'printing.number': t('printing.number'),
+        'printing.date': t('common.date'),
+        'printing.cashier': t('printing.cashier'),
+        'printing.customer': t('printing.customer'),
+        'printing.transaction_ref': t('printing.transaction_ref'),
+        'printing.account': t('printing.account_label'),
+        'printing.amount_received': t('printing.amount_received'),
+        'printing.method': t('printing.method')
+      }
+    );
+    showToast(res.ok ? t('printing.sent') : res.error, res.ok ? 'success' : 'error');
+  };
 
   const [activeTab, setActiveTab] = useState('accounts'); // 'accounts', 'payments', 'cash'
   const [bankAccounts, setBankAccounts] = useState([]);
@@ -495,15 +540,26 @@ export default function BankingView() {
                           </span>
                         </td>
                         <td className="py-3 px-4 text-center">
-                          {p.status !== 'REVERSED' && hasPermission('banking:write') && (
+                          <div className="inline-flex items-center space-x-1">
                             <button
-                              onClick={() => handleReversePayment(p)}
-                              title={t('banking.reverse_payment')}
-                              className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+                              data-testid="payment-print-receipt-btn"
+                              disabled={paymentPrinting.busy}
+                              onClick={() => handlePrintPaymentReceipt(p)}
+                              title={t('printing.doc_payment_receipt')}
+                              className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition disabled:opacity-50"
                             >
-                              <Undo2 className="w-3.5 h-3.5" />
+                              <Printer className="w-3.5 h-3.5" />
                             </button>
-                          )}
+                            {p.status !== 'REVERSED' && hasPermission('banking:write') && (
+                              <button
+                                onClick={() => handleReversePayment(p)}
+                                title={t('banking.reverse_payment')}
+                                className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+                              >
+                                <Undo2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

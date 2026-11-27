@@ -3,10 +3,12 @@ import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { Printer, Download, X, Calendar, FileText } from 'lucide-react';
 import { apiRequest } from '../services/api';
+import useDocumentTemplatePrint from '../receipt/useDocumentTemplatePrint.js';
 
 export default function StatementModal({ entityId, entityType = 'CUSTOMER', onClose }) {
-  const { currentCompany, formatCurrency, formatDate } = useApp();
+  const { currentCompany, currentUser, formatCurrency, formatDate } = useApp();
   const { t } = useI18n();
+  const stmtPrinting = useDocumentTemplatePrint('admin');
 
   const [statement, setStatement] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,6 +59,49 @@ export default function StatementModal({ entityId, entityType = 'CUSTOMER', onCl
 
   const entity = statement?.customer || statement?.supplier;
 
+  const handlePrintStatement = async () => {
+    if (!statement) {
+      window.print();
+      return;
+    }
+    const tx = Array.isArray(statement.transactions) ? statement.transactions : [];
+    const closing = tx.length ? Number(tx[tx.length - 1].balance || 0) : 0;
+    await stmtPrinting.printWithTemplate(
+      'financial_statement',
+      {
+        documentType: 'financial_statement',
+        number: `STMT-${entity?.code || entityId}`,
+        date: endDate,
+        periodLabel: `${startDate} — ${endDate}`,
+        cashier: currentUser?.full_name || '',
+        partyLabel: isCustomer ? t('printing.customer') : t('purchases.supplier'),
+        partyName: entity?.name || '',
+        transactionRef: `${isCustomer ? 'CUSTOMER' : 'SUPPLIER'} STATEMENT`,
+        currency: currentCompany?.currency_code || '',
+        sections: [
+          {
+            heading: isCustomer ? t('customers.statement_title') : t('suppliers.statement_title'),
+            rows: tx.map((row) => ({
+              label: `${row.date || ''} · ${row.type || ''} ${row.reference || ''}`.trim(),
+              amount: Number(row.amount || 0) - Number(row.credit || 0)
+            })),
+            totalLabel: t('common.balance'),
+            totalAmount: closing
+          }
+        ]
+      },
+      {
+        name: currentCompany?.name,
+        legalName: currentCompany?.legal_name,
+        address: currentCompany?.address,
+        phone: currentCompany?.phone,
+        email: currentCompany?.email,
+        taxId: currentCompany?.tax_id,
+        currencyCode: currentCompany?.currency_code
+      }
+    );
+  };
+
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white text-slate-900 rounded-xl shadow-2xl max-w-4xl w-full my-8 overflow-hidden print:m-0 print:p-0 print:w-full">
@@ -96,8 +141,9 @@ export default function StatementModal({ entityId, entityType = 'CUSTOMER', onCl
             </button>
 
             <button
-              onClick={() => window.print()}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded text-xs font-medium flex items-center space-x-1 transition"
+              onClick={handlePrintStatement}
+              disabled={stmtPrinting.busy}
+              className="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded text-xs font-medium flex items-center space-x-1 transition disabled:opacity-50"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{t('common.print')}</span>

@@ -30,6 +30,7 @@ import { useRecordMenu } from '../contextmenu/useRecordMenu';
 import UsersPanel from '../components/settings/UsersPanel';
 import TaxesPanel from '../components/settings/TaxesPanel';
 import ReceiptPrintSettings from '../components/ReceiptPrintSettings.jsx';
+import DocumentCustomizationStudio from '../components/DocumentCustomizationStudio.jsx';
 import { PRINTING_PROFILE_IDS, PRINTING_PROFILES } from '../receipt/receiptLayout.js';
 
 /**
@@ -67,7 +68,9 @@ export default function SettingsView() {
   const [activePrintProfile, setActivePrintProfile] = useState(() =>
     app?.id === 'admin' ? 'admin' : 'seller'
   );
+  const [activePrintSubTab, setActivePrintSubTab] = useState('profile'); // 'profile' | 'logo' | 'templates'
   const [profileSummaries, setProfileSummaries] = useState({});
+  const [profileLogos, setProfileLogos] = useState({});
   const canEditPrinting = typeof hasPermission === 'function' ? hasPermission('company:manage') : true;
   const { lang, setLang, t } = useI18n();
   // Right-click on a user, a tax rate or a currency: copy, edit, deactivate,
@@ -85,11 +88,19 @@ export default function SettingsView() {
 
   const fetchPrintingSummaries = useCallback(async () => {
     try {
-      const res = await apiRequest('/api/printing/profiles');
-      if (res && res.profiles) setProfileSummaries(res.profiles);
+      const [profilesRes, logosRes] = await Promise.all([
+        apiRequest('/api/printing/profiles'),
+        apiRequest('/api/printing/logos')
+      ]);
+      if (profilesRes && profilesRes.profiles) setProfileSummaries(profilesRes.profiles);
+      if (logosRes && logosRes.logos) setProfileLogos(logosRes.logos);
     } catch (_) {
       // Offline or unauthenticated fallback — individual profile editor still loads locally.
     }
+  }, []);
+
+  const handleProfileLogoChanged = useCallback((pid, logoObj) => {
+    setProfileLogos((prev) => ({ ...prev, [pid]: logoObj }));
   }, []);
 
   useEffect(() => {
@@ -497,7 +508,9 @@ export default function SettingsView() {
           paper size, appearance and content settings so editing one never
           overwrites the other. Nothing here reads or changes a transaction. */}
       {activeTab === 'printing' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-4xl space-y-5">
+        <div className={`bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5 ${
+          activePrintSubTab === 'templates' ? 'max-w-6xl' : 'max-w-4xl'
+        }`}>
           <div className="border-b border-slate-200 pb-4">
             <h2 className="text-sm font-bold text-slate-800">{t('printing.profiles_title')}</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">{t('printing.profiles_subtitle')}</p>
@@ -509,6 +522,7 @@ export default function SettingsView() {
               const profile = PRINTING_PROFILES[pid];
               const isSelected = activePrintProfile === pid;
               const summary = profileSummaries[pid]?.layout || null;
+              const logoMeta = profileLogos[pid] || null;
               const toneBorder = pid === 'seller'
                 ? (isSelected ? 'border-rose-300 bg-rose-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50 bg-white')
                 : (isSelected ? 'border-blue-300 bg-blue-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50 bg-white');
@@ -545,11 +559,10 @@ export default function SettingsView() {
                       <span>
                         <strong>{t('printing.section_paper')}:</strong> {summary.paper}
                       </span>
-                      {summary.title ? (
-                        <span>
-                          <strong>{t('printing.field_title')}:</strong> {summary.title}
-                        </span>
-                      ) : null}
+                      <span>
+                        <strong>{t('printing.field_logo')}:</strong>{' '}
+                        {logoMeta && logoMeta.hasLogo ? t('printing.logo_status_set') : t('printing.logo_status_none')}
+                      </span>
                     </div>
                   ) : null}
                 </button>
@@ -557,22 +570,88 @@ export default function SettingsView() {
             })}
           </div>
 
-          <ReceiptPrintSettings
-            key={activePrintProfile}
-            appId={activePrintProfile}
-            canEdit={canEditPrinting}
-            onSaved={fetchPrintingSummaries}
-            company={{
-              name: currentCompany?.name,
-              legalName: currentCompany?.legal_name,
-              address: currentCompany?.address,
-              phone: currentCompany?.phone,
-              email: currentCompany?.email,
-              taxId: currentCompany?.tax_id,
-              currencyCode: currentCompany?.currency_code
-            }}
-            sampleDocument={SAMPLE_RECEIPT}
-          />
+          {/* Per-profile customization sections */}
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePrintSubTab === 'profile'}
+              data-testid="printing-subtab-profile"
+              onClick={() => setActivePrintSubTab('profile')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activePrintSubTab === 'profile'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {t('printing.subtab_profile')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePrintSubTab === 'logo'}
+              data-testid="printing-subtab-logo"
+              onClick={() => setActivePrintSubTab('logo')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activePrintSubTab === 'logo'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {t('printing.subtab_logo')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePrintSubTab === 'templates'}
+              data-testid="printing-subtab-templates"
+              onClick={() => setActivePrintSubTab('templates')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activePrintSubTab === 'templates'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {t('printing.subtab_templates')}
+            </button>
+          </div>
+
+          {activePrintSubTab === 'profile' ? (
+            <ReceiptPrintSettings
+              key={activePrintProfile}
+              appId={activePrintProfile}
+              canEdit={canEditPrinting}
+              onSaved={fetchPrintingSummaries}
+              logoDataUrl={profileLogos[activePrintProfile]?.hasLogo ? profileLogos[activePrintProfile].dataUrl : null}
+              company={{
+                name: currentCompany?.name,
+                legalName: currentCompany?.legal_name,
+                address: currentCompany?.address,
+                phone: currentCompany?.phone,
+                email: currentCompany?.email,
+                taxId: currentCompany?.tax_id,
+                currencyCode: currentCompany?.currency_code
+              }}
+              sampleDocument={SAMPLE_RECEIPT}
+            />
+          ) : (
+            <DocumentCustomizationStudio
+              key={`${activePrintProfile}-${activePrintSubTab}`}
+              profileId={activePrintProfile}
+              mode={activePrintSubTab}
+              canEdit={canEditPrinting}
+              onLogoChanged={handleProfileLogoChanged}
+              company={{
+                name: currentCompany?.name,
+                legalName: currentCompany?.legal_name,
+                address: currentCompany?.address,
+                phone: currentCompany?.phone,
+                email: currentCompany?.email,
+                taxId: currentCompany?.tax_id,
+                currencyCode: currentCompany?.currency_code
+              }}
+            />
+          )}
         </div>
       )}
 

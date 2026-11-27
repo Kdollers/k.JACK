@@ -463,6 +463,49 @@ const MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_printing_profiles_company ON printing_profiles(company_id);
       `);
     }
+  },
+  {
+    version: 8,
+    name: 'advanced printing: independent company logos and customizable document templates',
+    up(db) {
+      // Independent company logos and customizable document templates for
+      // JENESIS Seller (sales_receipt, sales_invoice, payment_receipt) and
+      // JENESIS Accounting & Business (purchase_bill, accounting_report,
+      // financial_statement). Purely additive DDL: never alters existing
+      // accounting, inventory, or printing_profiles records.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS printing_logos (
+          company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          profile_id TEXT NOT NULL,
+          mime_type TEXT NOT NULL,
+          filename TEXT NOT NULL DEFAULT '',
+          data_url TEXT NOT NULL,
+          byte_size INTEGER NOT NULL,
+          updated_at TEXT NOT NULL,
+          updated_by TEXT,
+          PRIMARY KEY (company_id, profile_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_printing_logos_company ON printing_logos(company_id);
+
+        CREATE TABLE IF NOT EXISTS document_templates (
+          id TEXT PRIMARY KEY,
+          company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          profile_id TEXT NOT NULL,
+          document_type TEXT NOT NULL,
+          name TEXT NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0,
+          is_builtin INTEGER NOT NULL DEFAULT 0,
+          config_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          updated_by TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_document_templates_lookup
+          ON document_templates(company_id, profile_id, document_type);
+      `);
+    }
   }
 ];
 

@@ -1,17 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAppMode } from '../context/AppModeContext';
 import { useEscapeLayer } from '../context/ShortcutsContext';
 import { useI18n } from '../i18n';
-import { Printer, X, Download, Receipt } from 'lucide-react';
+import { Printer, X, Receipt } from 'lucide-react';
 import JenesisLogo from './JenesisLogo';
-import { buildReceiptHtml } from '../receipt/buildReceiptHtml.js';
-import {
-  defaultProfileLayout,
-  normaliseReceiptLayout,
-  resolvePrintingProfileId
-} from '../receipt/receiptLayout.js';
-import useReceiptPrinting from '../receipt/useReceiptPrinting.js';
+import useDocumentTemplatePrint from '../receipt/useDocumentTemplatePrint.js';
 
 export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }) {
   const { currentCompany, formatCurrency, formatDate, currentUser } = useApp();
@@ -24,9 +18,27 @@ export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }
   // Escape closes the print preview (the same document F3 prints).
   useEscapeLayer({ id: 'print-modal', priority: 100, onEscape: () => { onClose(); return true; } });
 
+  const isSale = type === 'INVOICE';
+  const docProfileId = isSale ? 'seller' : 'admin';
+  const primaryDocType = isSale ? 'sales_invoice' : 'purchase_bill';
+
+  // Printing is strictly READ ONLY: it loads the active saved template and
+  // independent company logo for this document type and never alters a sale or bill.
+  const docPrinting = useDocumentTemplatePrint(docProfileId);
+  const [activeBundle, setActiveBundle] = useState(null);
+  const [receiptNote, setReceiptNote] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const bundle = await docPrinting.loadActiveBundle(primaryDocType);
+      if (!cancelled && bundle) setActiveBundle(bundle);
+    })();
+    return () => { cancelled = true; };
+  }, [docPrinting.loadActiveBundle, primaryDocType]);
+
   if (!invoice) return null;
 
-  const isSale = type === 'INVOICE';
   const docTitle = isSale ? t('sales.print_invoice') : t('purchases.print_bill');
   const numberLabel = isSale ? t('sales.invoice_number') : t('purchases.bill_number');
   const docNumber = isSale ? invoice.invoice_number : invoice.bill_number;
@@ -36,76 +48,97 @@ export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }
   const partyEmail = isSale ? invoice.customer_email : invoice.supplier_email;
   const partyTaxId = isSale ? invoice.customer_tax_id : invoice.supplier_tax_id;
 
-  const handlePrint = () => {
-    window.print();
+  const buildDocPayload = (docType) => ({
+    documentType: docType,
+    number: docNumber,
+    date: invoice.date,
+    dueDate: invoice.due_date || null,
+    cashier: currentUser?.full_name || '',
+    partyLabel: isSale ? t('sales.bill_to') : t('purchases.supplier'),
+    partyName,
+    partyAddress,
+    partyPhone,
+    partyTaxId,
+    paymentMethod: invoice.payment_method || '',
+    transactionRef: invoice.reference || docNumber,
+    currency: currentCompany?.currency_code || '',
+    subtotal: invoice.subtotal,
+    taxTotal: invoice.tax_total,
+    discountTotal: invoice.discount_total,
+    total: invoice.total,
+    amountPaid: invoice.amount_paid,
+    balanceDue: Math.max(0, (Number(invoice.total) || 0) - (Number(invoice.amount_paid) || 0)),
+    change: 0,
+    lines: (invoice.lines || []).map((l) => ({
+      sku: l.product_sku,
+      description: l.description,
+      quantity: l.quantity,
+      unit: l.unit,
+      unitPrice: l.unit_price,
+      lineTotal: l.line_total
+    }))
+  });
+
+  const companyInfo = {
+    name: currentCompany?.name,
+    legalName: currentCompany?.legal_name,
+    address: currentCompany?.address,
+    phone: currentCompany?.phone,
+    email: currentCompany?.email,
+    taxId: currentCompany?.tax_id,
+    currencyCode: currentCompany?.currency_code
   };
 
-  // Printing a till receipt uses THIS application's independent printing
-  // profile ('seller' in JENESIS Seller, 'admin' in JENESIS Accounting &
-  // Business). It is READ ONLY: the document already exists and nothing about
-  // it changes. Printing twice gives two pieces of paper, never two sales.
-  const printingProfileId = resolvePrintingProfileId(app?.id);
-  const printing = useReceiptPrinting(printingProfileId);
-  const [receiptNote, setReceiptNote] = useState(null);
+  const printLabels = {
+    'printing.phone': t('common.tel'),
+    'printing.tax_id': t('print.tin_tax_id'),
+    'printing.number': numberLabel,
+    'printing.date': t('common.date'),
+    'printing.due_date': t('common.due_date'),
+    'printing.cashier': t('printing.field_cashier'),
+    'printing.customer': isSale ? t('sales.bill_to') : t('purchases.supplier'),
+    'printing.item': t('common.description'),
+    'printing.qty': t('common.qty'),
+    'printing.unit_price': t('common.unit_price'),
+    'printing.amount': t('common.amount'),
+    'printing.subtotal': t('common.subtotal'),
+    'printing.tax': t('common.tax'),
+    'printing.discount': t('common.discount'),
+    'printing.total': t('common.total'),
+    'printing.paid': t('printing.paid'),
+    'printing.balance_due': t('printing.balance_due'),
+    'printing.change': t('printing.change'),
+    'printing.method': t('printing.method'),
+    'printing.returned': t('printing.returned'),
+    'printing.includes_returns': t('printing.includes_returns')
+  };
 
-  const handlePrintReceipt = async () => {
+  const handlePrint = async () => {
     setReceiptNote(null);
-    const stored = await printing.loadLayout();
-    const layout = normaliseReceiptLayout(stored || defaultProfileLayout(printingProfileId));
-
-    const doc = {
-      number: docNumber,
-      date: invoice.date,
-      cashier: currentUser?.full_name || '',
-      partyName: partyName,
-      paymentMethod: invoice.payment_method || '',
-      currency: currentCompany?.currency_code || '',
-      subtotal: invoice.subtotal,
-      taxTotal: invoice.tax_total,
-      discountTotal: invoice.discount_total,
-      total: invoice.total,
-      amountPaid: invoice.amount_paid,
-      change: 0,
-      lines: (invoice.lines || []).map((l) => ({
-        sku: l.product_sku,
-        description: l.description,
-        quantity: l.quantity,
-        unit: l.unit,
-        unitPrice: l.unit_price,
-        lineTotal: l.line_total
-      }))
-    };
-
-    const html = buildReceiptHtml(doc, {
-      name: currentCompany?.name,
-      address: currentCompany?.address,
-      phone: currentCompany?.phone,
-      email: currentCompany?.email,
-      taxId: currentCompany?.tax_id
-    }, layout, {
-      labels: {
-        'printing.phone': t('common.tel'),
-        'printing.tax_id': t('print.tin_tax_id'),
-        'printing.number': numberLabel,
-        'printing.date': t('common.date'),
-        'printing.cashier': t('printing.field_cashier'),
-        'printing.customer': isSale ? t('sales.bill_to') : t('printing.field_customer'),
-        'printing.subtotal': t('common.subtotal'),
-        'printing.tax': t('common.tax'),
-        'printing.discount': t('common.discount'),
-        'printing.total': t('common.total'),
-        'printing.paid': t('printing.field_paymentMethod'),
-        'printing.change': t('printing.change'),
-        'printing.method': t('printing.method'),
-        'printing.returned': t('printing.returned'),
-        'printing.includes_returns': t('printing.includes_returns')
-      }
-    });
-
-    const result = await printing.printReceipt(html, layout);
+    const result = await docPrinting.printWithTemplate(
+      primaryDocType,
+      buildDocPayload(primaryDocType),
+      companyInfo,
+      printLabels
+    );
     setReceiptNote(result.ok ? { ok: true, text: t('printing.sent') } : { ok: false, text: result.error });
     setTimeout(() => setReceiptNote(null), 4000);
   };
+
+  const handlePrintReceipt = async () => {
+    setReceiptNote(null);
+    const result = await docPrinting.printWithTemplate(
+      isSale ? 'sales_receipt' : 'purchase_bill',
+      buildDocPayload(isSale ? 'sales_receipt' : 'purchase_bill'),
+      companyInfo,
+      printLabels
+    );
+    setReceiptNote(result.ok ? { ok: true, text: t('printing.sent') } : { ok: false, text: result.error });
+    setTimeout(() => setReceiptNote(null), 4000);
+  };
+
+  const uploadedLogo = activeBundle?.logo?.hasLogo ? activeBundle.logo.dataUrl : null;
+  const activeTemplateName = activeBundle?.template?.name || null;
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -115,20 +148,33 @@ export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }
           <div className="font-semibold text-sm flex items-center space-x-2">
             <span>{docTitle}</span>
             <span className="text-blue-400 font-mono">#{docNumber}</span>
+            {activeTemplateName ? (
+              <span
+                data-testid="active-template-badge"
+                className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-700 text-slate-200"
+              >
+                {activeTemplateName}
+              </span>
+            ) : null}
           </div>
           <div className="flex items-center space-x-2">
+            {isSale ? (
+              <button
+                data-testid="print-receipt-btn"
+                onClick={handlePrintReceipt}
+                disabled={docPrinting.busy}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center space-x-1.5 transition disabled:opacity-50"
+                title={t('printing.print_now')}
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>{t('print.print_receipt')}</span>
+              </button>
+            ) : null}
             <button
-              onClick={handlePrintReceipt}
-              disabled={printing.busy}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center space-x-1.5 transition disabled:opacity-50"
-              title={t('printing.print_now')}
-            >
-              <Receipt className="w-3.5 h-3.5" />
-              <span>{t('print.print_receipt')}</span>
-            </button>
-            <button
+              data-testid="print-document-btn"
               onClick={handlePrint}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center space-x-1.5 transition"
+              disabled={docPrinting.busy}
+              className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center space-x-1.5 transition disabled:opacity-50"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{t('common.print')}</span>
@@ -158,7 +204,16 @@ export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }
             <div className="flex justify-between items-start border-b border-slate-200 pb-6 mb-6">
               <div>
                 <div className="flex items-center space-x-2 mb-1">
-                  <JenesisLogo tone={markTone} size={30} />
+                  {uploadedLogo ? (
+                    <img
+                      data-testid="invoice-uploaded-logo"
+                      src={uploadedLogo}
+                      alt={currentCompany?.name || 'JENESIS'}
+                      className="max-h-10 max-w-[140px] object-contain"
+                    />
+                  ) : (
+                    <JenesisLogo tone={markTone} size={30} />
+                  )}
                   <div className="leading-tight">
                     <h1 className="text-xl font-bold tracking-tight text-slate-900">
                       {currentCompany?.name || 'JENESIS'}

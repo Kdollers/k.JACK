@@ -55,6 +55,7 @@ const taxRates = require('../taxRates');
 const sellerRoutes = require('./seller');
 const accessPoint = require('../accessPoint');
 const printingProfiles = require('../printingProfiles');
+const documentTemplates = require('../documentTemplates');
 const {
   enforceApplicationAccess
 } = require('../appScope');
@@ -3103,6 +3104,200 @@ router.post('/printing/profiles/:profileId/reset', requirePermission('company:ma
     res.json(reset);
   } catch (err) {
     res.status(err.code === 'INVALID_PRINTING_PROFILE' ? 400 : 500).json(asErrorResponse(err));
+  }
+});
+
+// --------------------------------------------------------------------------
+// 19c. ADVANCED PRINTING: INDEPENDENT COMPANY LOGOS & DOCUMENT TEMPLATES
+//
+// Modification 2:
+//  - Independent PNG/JPG/JPEG company logos for 'seller' and 'admin'.
+//  - Separate customizable document templates:
+//      seller: sales_receipt, sales_invoice, payment_receipt
+//      admin:  purchase_bill, accounting_report, financial_statement
+//  - All write routes require company:manage (admin only, refused in seller
+//    and maintenance apps). Read routes are strictly read-only and refused
+//    in maintenance.
+// --------------------------------------------------------------------------
+const TEMPLATE_CLIENT_ERRORS = new Set([
+  'INVALID_PRINTING_PROFILE',
+  'INVALID_DOCUMENT_TYPE',
+  'INVALID_LOGO_FORMAT',
+  'LOGO_TOO_LARGE',
+  'INVALID_TEMPLATE_CONFIG',
+  'CANNOT_DELETE_BUILTIN_TEMPLATE'
+]);
+
+function templateErrorStatus(err) {
+  if (!err || !err.code) return 500;
+  if (err.code === 'TEMPLATE_NOT_FOUND') return 404;
+  if (TEMPLATE_CLIENT_ERRORS.has(err.code)) return 400;
+  return 500;
+}
+
+router.get('/printing/logos',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      res.json({ logos: documentTemplates.listLogos(getDb(), companyId) });
+    } catch (err) {
+      res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.get('/printing/logos/:profileId',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      res.json(documentTemplates.getLogo(getDb(), companyId, req.params.profileId));
+    } catch (err) {
+      res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.put('/printing/logos/:profileId', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const { dataUrl, filename } = req.body || {};
+    const saved = documentTemplates.saveLogo(getDb(), {
+      companyId,
+      profileId: req.params.profileId,
+      dataUrl,
+      filename,
+      user
+    });
+    res.json(saved);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.delete('/printing/logos/:profileId', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const removed = documentTemplates.deleteLogo(getDb(), {
+      companyId,
+      profileId: req.params.profileId,
+      user
+    });
+    res.json(removed);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.get('/printing/templates',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      const profileId = req.query.profileId ? String(req.query.profileId) : null;
+      const documentType = req.query.documentType ? String(req.query.documentType) : null;
+      const templates = documentTemplates.listTemplates(getDb(), companyId, { profileId, documentType });
+      res.json({ templates });
+    } catch (err) {
+      res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.get('/printing/templates/active/:profileId/:documentType',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      const bundle = documentTemplates.getActiveTemplateBundle(
+        getDb(),
+        companyId,
+        req.params.profileId,
+        req.params.documentType
+      );
+      res.json(bundle);
+    } catch (err) {
+      res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.put('/printing/templates/:id', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const body = req.body || {};
+    const saved = documentTemplates.saveTemplate(getDb(), {
+      companyId,
+      id: req.params.id,
+      name: body.name,
+      config: body.config,
+      profileId: body.profileId,
+      documentType: body.documentType,
+      setDefault: body.setDefault,
+      user
+    });
+    res.json(saved);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.post('/printing/templates/:id/duplicate', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const body = req.body || {};
+    const duplicated = documentTemplates.duplicateTemplate(getDb(), {
+      companyId,
+      id: req.params.id,
+      name: body.name,
+      user
+    });
+    res.status(201).json(duplicated);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.post('/printing/templates/:id/activate', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const activated = documentTemplates.activateTemplate(getDb(), {
+      companyId,
+      id: req.params.id,
+      user
+    });
+    res.json(activated);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.post('/printing/templates/:id/restore', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const restored = documentTemplates.restoreTemplate(getDb(), {
+      companyId,
+      id: req.params.id,
+      user
+    });
+    res.json(restored);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
+  }
+});
+
+router.delete('/printing/templates/:id', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const deleted = documentTemplates.deleteTemplate(getDb(), {
+      companyId,
+      id: req.params.id,
+      user
+    });
+    res.json(deleted);
+  } catch (err) {
+    res.status(templateErrorStatus(err)).json(asErrorResponse(err));
   }
 });
 
