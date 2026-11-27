@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const path = require('path');
-const { getDb, DB_PATH } = require('../db');
+const { getDb, getActiveDbPath, getBackupDir, onDatabaseSwitch, DB_PATH } = require('../db');
 const { buildBackup, validateBackup, restoreBackup, verifiedCopy } = require('../backup');
+const { createIdempotencyStore } = require('../idempotency');
+const startupConfig = require('../startupConfig');
 const { createLimiter, clientIp, MINUTE } = require('../rateLimit');
 const { hashPassword, verifyPassword } = require('../passwords');
 const {
@@ -95,6 +97,11 @@ router.use((req, res, next) => {
   if (!req.auth) return next();
   return enforceApplicationAccess(req, res, next);
 });
+
+// Duplicate-submission protection for financial/stock mutations after LAN drops.
+const idempotencyStore = createIdempotencyStore();
+onDatabaseSwitch(() => idempotencyStore.clear());
+router.use(idempotencyStore.middleware(() => getActiveDbPath()));
 
 
 /**
@@ -2606,7 +2613,9 @@ router.post('/backup/import', requirePermission('backup:restore'), restoreLimite
 
   let safetyCopy;
   try {
-    safetyCopy = verifiedCopy(db, DB_PATH, path.join(path.dirname(DB_PATH), 'backups'), 'pre-restore');
+    const activeDb = getActiveDbPath();
+    const backupTargetDir = getBackupDir(dataDirectory()) || path.join(path.dirname(activeDb), 'backups');
+    safetyCopy = verifiedCopy(db, activeDb, backupTargetDir, 'pre-restore');
   } catch (err) {
     return res.status(500).json({ error: err.message, code: 'SAFETY_COPY_FAILED' });
   }
@@ -2884,9 +2893,13 @@ function dataDirectory() {
   return null;
 }
 
+function activeBackupDirectory(dir) {
+  return getBackupDir(dir) || (dir ? path.join(dir, 'backups') : null);
+}
+
 function backupFiles(dir) {
-  const backupDir = path.join(dir, 'backups');
-  if (!fsSync.existsSync(backupDir)) return [];
+  const backupDir = activeBackupDirectory(dir);
+  if (!backupDir || !fsSync.existsSync(backupDir)) return [];
   return fsSync
     .readdirSync(backupDir)
     .filter((name) => name.endsWith('.db'))
@@ -2900,9 +2913,11 @@ function backupFiles(dir) {
 
 router.get('/system/info', requirePermission('dashboard:read'), (req, res) => {
   const dir = dataDirectory();
-  const database = DB_PATH && DB_PATH !== ':memory:' && fsSync.existsSync(DB_PATH)
-    ? { path: DB_PATH, size: fsSync.statSync(DB_PATH).size }
-    : { path: DB_PATH, size: null };
+  const activeDb = getActiveDbPath();
+  const database = activeDb && activeDb !== ':memory:' && fsSync.existsSync(activeDb)
+    ? { path: activeDb, size: fsSync.statSync(activeDb).size }
+    : { path: activeDb, size: null };
+  const backupInfo = startupConfig.resolveBackupDirectory(dir, activeDb);
   res.json({
     application: APP_NAME,
     version: APP_VERSION,
@@ -2910,10 +2925,40 @@ router.get('/system/info', requirePermission('dashboard:read'), (req, res) => {
     uptimeSeconds: Math.round((Date.now() - new Date(startedAt).getTime()) / 1000),
     database,
     dataDirectory: dir,
+    backupDirectory: backupInfo.effectivePath,
+    backupLocation: backupInfo,
     backups: dir ? backupFiles(dir).slice(0, 20) : [],
     backupCount: dir ? backupFiles(dir).length : 0,
     logDirectory: dir ? path.join(dir, 'logs') : null
   });
+});
+
+router.get('/system/backup-location', requireAnyPermission('backup:export', 'company:manage', 'dashboard:read'), (req, res) => {
+  const dir = dataDirectory();
+  const activeDb = getActiveDbPath();
+  res.json(startupConfig.resolveBackupDirectory(dir, activeDb));
+});
+
+router.put('/system/backup-location', requireAnyPermission('backup:export', 'company:manage'), (req, res) => {
+  const dir = dataDirectory();
+  const activeDb = getActiveDbPath();
+  const { companyId, user } = getSessionContext(req);
+  if (!dir) return res.status(500).json({ error: 'The service has no data directory.' });
+
+  if (req.body && req.body.resetDefault) {
+    startupConfig.writeStartupConfig(dir, { backupDirectory: null });
+    logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'BACKUP_LOCATION', companyId, 'Reset backup storage folder to default');
+    return res.json({ success: true, backup: startupConfig.resolveBackupDirectory(dir, activeDb) });
+  }
+
+  const targetPath = req.body && req.body.path;
+  const validation = startupConfig.validateBackupDirectory(targetPath, { activeDbPath: activeDb });
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.error, code: validation.code, validation });
+  }
+  startupConfig.writeStartupConfig(dir, { backupDirectory: validation.path });
+  logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'BACKUP_LOCATION', companyId, `Updated backup storage folder to ${validation.path}`);
+  return res.json({ success: true, backup: startupConfig.resolveBackupDirectory(dir, activeDb) });
 });
 
 /**
@@ -2939,15 +2984,21 @@ router.get('/system/config-version', requirePermission('dashboard:read'), (req, 
 // with a simple file copy, as well as the JSON export used for migration.
 router.post('/system/backup', requirePermission('backup:export'), (req, res) => {
   const dir = dataDirectory();
+  const activeDb = getActiveDbPath();
   const { companyId, user } = getSessionContext(req);
-  if (!dir || !DB_PATH || DB_PATH === ':memory:') {
+  if (!dir || !activeDb || activeDb === ':memory:') {
     return res.status(400).json({ error: 'This service has no database file to copy.' });
   }
+  const backupDir = activeBackupDirectory(dir);
+  const check = startupConfig.validateBackupDirectory(backupDir, { activeDbPath: activeDb });
+  if (!check.valid) {
+    return res.status(400).json({ error: check.error, code: check.code });
+  }
   try {
-    const target = verifiedCopy(getDb(), DB_PATH, path.join(dir, 'backups'), 'maintenance');
+    const target = verifiedCopy(getDb(), activeDb, backupDir, 'maintenance');
     logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'BACKUP', companyId,
       `Maintenance backup: ${path.basename(target)}`);
-    res.json({ file: path.basename(target), size: fsSync.statSync(target).size, path: target });
+    res.json({ file: path.basename(target), size: fsSync.statSync(target).size, path: target, backupDirectory: backupDir });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

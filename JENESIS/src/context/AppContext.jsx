@@ -3,10 +3,22 @@ import { apiRequest, setSessionToken, getSessionToken, setUnauthorizedHandler } 
 import { formatMoney } from '../money';
 
 const AppContext = createContext();
+const STARTUP_CONFIRMED_KEY = 'jenesis_startup_confirmed';
+const STARTUP_SELECTION_KEY = 'jenesis_startup_selection';
+
+function readSessionSelection() {
+  try {
+    const raw = sessionStorage.getItem(STARTUP_SELECTION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
 
 /**
  * Authentication states:
- *  - 'checking'        : startup, contacting the backend
+ *  - 'startup'         : required every time JENESIS starts — database & host/client selection
+ *  - 'checking'        : contacting the selected backend/host after startup confirmation
  *  - 'setup'           : no administrator exists yet (first run)
  *  - 'login'           : sign-in required
  *  - 'change-password' : signed in, but the password must be changed first
@@ -14,7 +26,23 @@ const AppContext = createContext();
  *  - 'error'           : the backend could not be reached
  */
 export function AppProvider({ children }) {
-  const [authState, setAuthState] = useState('checking');
+  const [startupConfirmed, setStartupConfirmed] = useState(() => {
+    try {
+      return sessionStorage.getItem(STARTUP_CONFIRMED_KEY) === '1' && Boolean(getSessionToken());
+    } catch (_) {
+      return false;
+    }
+  });
+  const [startupSelection, setStartupSelection] = useState(() => readSessionSelection());
+  const [authState, setAuthState] = useState(() => {
+    try {
+      return sessionStorage.getItem(STARTUP_CONFIRMED_KEY) === '1' && Boolean(getSessionToken())
+        ? 'checking'
+        : 'startup';
+    } catch (_) {
+      return 'startup';
+    }
+  });
   const [authError, setAuthError] = useState(null);
   const [currentCompany, setCurrentCompany] = useState(null);
   const [companies, setCompanies] = useState([]);
@@ -70,8 +98,39 @@ export function AppProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [signOutLocally]);
 
-  // Startup: decide between setup, sign-in, and the application.
+  const confirmStartup = useCallback((selection) => {
+    setAuthError(null);
+    setStartupSelection(selection || null);
+    try {
+      sessionStorage.setItem(STARTUP_CONFIRMED_KEY, '1');
+      if (selection) sessionStorage.setItem(STARTUP_SELECTION_KEY, JSON.stringify(selection));
+      else sessionStorage.removeItem(STARTUP_SELECTION_KEY);
+    } catch (_) { /* ignore */ }
+    setStartupConfirmed(true);
+    setAuthState('checking');
+  }, []);
+
+  const returnToStartup = useCallback(() => {
+    setSessionToken(null);
+    setCurrentUser(null);
+    setCurrentCompany(null);
+    setCompanies([]);
+    setPermissions([]);
+    setUsers([]);
+    setActiveView('dashboard');
+    setAuthError(null);
+    try {
+      sessionStorage.removeItem(STARTUP_CONFIRMED_KEY);
+      sessionStorage.removeItem(STARTUP_SELECTION_KEY);
+    } catch (_) { /* ignore */ }
+    setStartupConfirmed(false);
+    setAuthState('startup');
+  }, []);
+
+  // Startup: once the user confirms a validated database or LAN host on the
+  // Startup Screen, decide between setup, sign-in, and the application.
   useEffect(() => {
+    if (!startupConfirmed) return undefined;
     let cancelled = false;
     async function init() {
       try {
@@ -101,7 +160,7 @@ export function AppProvider({ children }) {
     }
     init();
     return () => { cancelled = true; };
-  }, [signOutLocally]);
+  }, [startupConfirmed, signOutLocally]);
 
   // Refresh the company and, for administrators, the user list.
   useEffect(() => {
@@ -245,6 +304,9 @@ export function AppProvider({ children }) {
       value={{
         authState,
         authError,
+        startupSelection,
+        confirmStartup,
+        returnToStartup,
         login,
         logout,
         completeSetup,

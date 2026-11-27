@@ -106,10 +106,14 @@ class BackendProcess {
     const env = {
       ...process.env,
       ...this.opts.env,
-      GENESIS_HOST: LOOPBACK,
       GENESIS_PORT: String(port),
       NODE_ENV: 'production'
     };
+    // Let server/index.js honour network.json (127.0.0.1 by default, 0.0.0.0
+    // when an administrator explicitly enabled LAN host access).
+    if (!this.opts.env || this.opts.env.GENESIS_HOST === undefined) {
+      delete env.GENESIS_HOST;
+    }
     if (this.opts.runAsNode !== false) env.ELECTRON_RUN_AS_NODE = '1';
     if (this.opts.childLogPath) env.GENESIS_CHILD_LOG = this.opts.childLogPath;
 

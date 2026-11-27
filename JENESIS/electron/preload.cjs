@@ -53,5 +53,11 @@ contextBridge.exposeInMainWorld('genesisDesktop', {
   // till roll and the Admin's back-office printer keep their own settings.
   loadReceiptLayout: (appId) => ipcRenderer.invoke('genesis:load-receipt-layout', String(appId || '')),
   saveReceiptLayout: (appId, layout) =>
-    ipcRenderer.invoke('genesis:save-receipt-layout', String(appId || ''), layout || {})
+    ipcRenderer.invoke('genesis:save-receipt-layout', String(appId || ''), layout || {}),
+
+  // --- Startup database & backup location pickers -------------------------
+  // Narrow OS dialogs returning only the selected file or folder path (or null
+  // if cancelled). The backend validates every selection strictly read-only.
+  pickDatabaseFile: () => ipcRenderer.invoke('genesis:pick-database-file'),
+  pickBackupDirectory: () => ipcRenderer.invoke('genesis:pick-backup-directory')
 });

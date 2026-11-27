@@ -656,6 +656,34 @@ if (!gotLock) {
     return receiptPrinter.saveLayout(id, layout);
   });
 
+  // --- Startup database & backup location pickers -------------------------
+  // Narrow native OS dialogs returning only the selected path or null.
+  ipcMain.handle('genesis:pick-database-file', async (event) => {
+    const win = event && event.sender ? BrowserWindow.fromWebContents(event.sender) : mainWindow;
+    const result = await dialog.showOpenDialog(win || undefined, {
+      title: 'Select JENESIS Company Database',
+      defaultPath: app.getPath('userData'),
+      properties: ['openFile'],
+      filters: [
+        { name: 'JENESIS Database (*.db, *.sqlite)', extensions: ['db', 'sqlite', 'sqlite3'] },
+        { name: 'All Files', extensions: ['*'] }
+      ]
+    });
+    if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
+    return result.filePaths[0];
+  });
+
+  ipcMain.handle('genesis:pick-backup-directory', async (event) => {
+    const win = event && event.sender ? BrowserWindow.fromWebContents(event.sender) : mainWindow;
+    const result = await dialog.showOpenDialog(win || undefined, {
+      title: 'Select JENESIS Backup Storage Folder',
+      defaultPath: app.getPath('userData'),
+      properties: ['openDirectory', 'createDirectory']
+    });
+    if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
+    return result.filePaths[0];
+  });
+
   app.whenReady().then(async () => {
     // Deny every browser permission request (camera, geolocation, notifications, ...).
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(false));

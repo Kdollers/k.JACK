@@ -51,6 +51,7 @@ export default function MaintenanceView() {
   const [busy, setBusy] = useState('');
   const [serverAddress, setServerAddress] = useState(() => getServerUrl());
   const [testResult, setTestResult] = useState(null);
+  const [backupFolderInput, setBackupFolderInput] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -60,12 +61,29 @@ export default function MaintenanceView() {
         apiRequest('/api/system/computers')
       ]);
       setInfo(systemInfo);
+      if (systemInfo && systemInfo.backupDirectory) {
+        setBackupFolderInput(systemInfo.backupDirectory);
+      }
       setNetwork(networkInfo);
       setComputers(computerList.computers || []);
     } catch (err) {
       showToast(err.message || String(err), 'error');
     }
   }, [showToast]);
+
+  const updateBackupLocation = (targetPath, resetDefault = false) => guard(
+    apiRequest('/api/system/backup-location', {
+      method: 'PUT',
+      body: JSON.stringify(resetDefault ? { resetDefault: true } : { path: targetPath })
+    }).then((res) => {
+      if (res && res.backup && res.backup.effectivePath) {
+        setBackupFolderInput(res.backup.effectivePath);
+      }
+      showToast(resetDefault ? t('startup.backup_reset_ok') : t('startup.backup_saved_ok'), 'success');
+      load();
+    }),
+    'backup-location'
+  );
 
   useEffect(() => { load(); }, [load, refreshKey]);
 
@@ -416,6 +434,32 @@ export default function MaintenanceView() {
             <span>{t('maintenance.backups')}</span>
           </h2>
           <p className="text-xs text-[rgb(var(--j-ink-muted))] mb-3">{t('maintenance.backups_hint')}</p>
+          {info?.backupDirectory && (
+            <div className="mb-3 space-y-1.5">
+              <div className="text-[11px] font-semibold text-[rgb(var(--j-ink-muted))]">{t('startup.backup_title')}</div>
+              <div className="text-[11px] font-mono break-all px-2 py-1 rounded border border-line bg-canvas">
+                {info.backupDirectory}
+              </div>
+              {(hasPermission('backup:export') || hasPermission('company:manage')) && (
+                <div className="flex gap-1.5">
+                  <input
+                    value={backupFolderInput}
+                    onChange={(e) => setBackupFolderInput(e.target.value)}
+                    placeholder={t('startup.backup_path_placeholder')}
+                    className="flex-1 min-w-0 px-2 py-1 border border-line rounded bg-surface text-[11px] font-mono"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy === 'backup-location' || !backupFolderInput.trim()}
+                    onClick={() => updateBackupLocation(backupFolderInput.trim(), false)}
+                    className="px-2.5 py-1 rounded border border-line text-[11px] font-semibold hover:bg-surface-hover disabled:opacity-50"
+                  >
+                    {t('common.save')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={createBackup}

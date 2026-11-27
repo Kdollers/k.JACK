@@ -14,6 +14,11 @@ const TOKEN_KEY = 'genesis_session_token';
 const SERVER_URL_KEY = 'jenesis_server_url';
 
 import { currentAppId } from '../appIdentity';
+import {
+  reportConnectionFailure,
+  reportConnectionRestored,
+  generateIdempotencyKey
+} from './connectionMonitor';
 
 /**
  * The address of the JENESIS service, or '' for "the service on this computer".
@@ -104,14 +109,51 @@ export async function apiRequest(url, options = {}) {
   // request that belongs to another application, so hiding a menu entry is not
   // the only thing keeping them apart.
   const appId = currentAppId();
+  const method = String(options.method || 'GET').toUpperCase();
+  const extraHeaders = { ...(options.headers || {}) };
+
+  // Attach an idempotency key on mutating POST requests unless explicitly disabled,
+  // protecting against duplicate financial or stock operations after LAN hiccups.
+  if (
+    method === 'POST' &&
+    options.idempotencyKey !== false &&
+    !extraHeaders['X-Idempotency-Key'] &&
+    !extraHeaders['x-idempotency-key']
+  ) {
+    extraHeaders['X-Idempotency-Key'] = typeof options.idempotencyKey === 'string'
+      ? options.idempotencyKey
+      : generateIdempotencyKey();
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(appId ? { 'X-JENESIS-App': appId } : {}),
-    ...(options.headers || {})
+    ...extraHeaders
   };
 
-  const response = await fetch(apiUrl(url), { ...options, headers });
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 25000;
+  const controller = typeof AbortController !== 'undefined' && !options.signal ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  let response;
+  try {
+    response = await fetch(apiUrl(url), {
+      ...options,
+      headers,
+      signal: options.signal || (controller ? controller.signal : undefined)
+    });
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    const isTimeout = err && err.name === 'AbortError';
+    const code = isTimeout ? 'CONNECTION_TIMEOUT' : 'HOST_DISCONNECTED';
+    const message = isTimeout
+      ? 'The host computer did not respond in time. The transaction was not confirmed.'
+      : 'Connection to the JENESIS host computer was interrupted. The operation was not confirmed.';
+    reportConnectionFailure({ code, error: message });
+    throw new ApiError(message, { status: 0, code });
+  }
+  if (timer) clearTimeout(timer);
 
   const contentType = response.headers.get('content-type');
   let data;
@@ -125,12 +167,16 @@ export async function apiRequest(url, options = {}) {
     const code = data && typeof data === 'object' ? data.code : undefined;
     const details = data && typeof data === 'object' ? data.details : undefined;
     const message = (data && typeof data === 'object' && data.error) || (typeof data === 'string' && data) || 'API Request Failed';
+    if (response.status === 503 && (code === 'HOST_DISCONNECTED' || code === 'CONNECTION_TIMEOUT')) {
+      reportConnectionFailure({ code, error: message, host: data && data.host });
+    }
     if ((response.status === 401 || code === 'PASSWORD_CHANGE_REQUIRED') && unauthorizedHandler) {
       unauthorizedHandler({ status: response.status, code });
     }
     throw new ApiError(message, { status: response.status, code, details });
   }
 
+  reportConnectionRestored();
   return data;
 }
 

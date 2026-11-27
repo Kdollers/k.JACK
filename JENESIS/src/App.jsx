@@ -14,6 +14,8 @@ import Sidebar from './components/Sidebar';
 import Toast from './components/Toast';
 import AppOverlays from './components/AppOverlays';
 import { LoginScreen, SetupScreen, ChangePasswordScreen, BackendUnavailable } from './components/AuthScreens';
+import StartupScreen from './components/StartupScreen';
+import ConnectionBanner from './components/ConnectionBanner';
 
 import DashboardView from './views/DashboardView';
 import SellerDashboardView from './views/SellerDashboardView';
@@ -76,6 +78,7 @@ function AppContent() {
     }
   }, [authState]);
 
+  if (authState === 'startup') return <StartupScreen />;
   if (authState === 'setup') return <SetupScreen />;
   if (authState === 'login') return <LoginScreen />;
   if (authState === 'change-password') return <ChangePasswordScreen />;
@@ -125,6 +128,7 @@ function AppContent() {
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink antialiased font-sans">
       <Navbar />
+      <ConnectionBanner />
 
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />

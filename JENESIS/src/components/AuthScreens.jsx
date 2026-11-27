@@ -85,7 +85,7 @@ function Field({ label, children }) {
 }
 
 export function LoginScreen() {
-  const { login, authError } = useApp();
+  const { login, authError, startupSelection, returnToStartup } = useApp();
   const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -108,6 +108,28 @@ export function LoginScreen() {
 
   return (
     <Shell title={t('auth.login_title', 'Sign in')} intro={t('auth.login_intro', 'Enter your JENESIS username and password.')}>
+      {startupSelection && (
+        <div
+          data-testid="login-connection-summary"
+          className="text-xs rounded-md bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2"
+        >
+          <span className="truncate text-slate-700 font-medium">
+            {startupSelection.mode === 'client'
+              ? t('startup.login_banner_client', { address: `${startupSelection.hostAddress}:${startupSelection.hostPort}` })
+              : t('startup.login_banner_host', { company: startupSelection.companyName || 'JENESIS' })}
+          </span>
+          {typeof returnToStartup === 'function' && (
+            <button
+              type="button"
+              data-testid="login-change-db-btn"
+              onClick={returnToStartup}
+              className="text-blue-700 hover:underline font-semibold shrink-0"
+            >
+              {t('startup.change_btn')}
+            </button>
+          )}
+        </div>
+      )}
       <form onSubmit={submit} className="space-y-3">
         <ErrorBox message={error || authError} />
         <Field label={t('auth.username', 'Username')}>
@@ -120,6 +142,18 @@ export function LoginScreen() {
           {busy ? t('auth.signing_in', 'Signing in…') : t('auth.sign_in', 'Sign in')}
         </button>
       </form>
+      {!startupSelection && typeof returnToStartup === 'function' && (
+        <div className="pt-1 text-center">
+          <button
+            type="button"
+            data-testid="login-change-db-btn"
+            onClick={returnToStartup}
+            className="text-xs text-blue-700 hover:underline font-semibold"
+          >
+            {t('startup.change_db_connection')}
+          </button>
+        </div>
+      )}
     </Shell>
   );
 }
@@ -240,13 +274,25 @@ export function ChangePasswordScreen() {
 }
 
 export function BackendUnavailable({ message }) {
+  const { returnToStartup } = useApp();
   const { t } = useI18n();
   return (
     <Shell title={t('auth.unavailable_title', 'JENESIS cannot reach its local service')} intro={t('auth.unavailable_intro', 'The accounting service did not respond. Close JENESIS and start it again. If the problem continues, check the log file in your JENESIS data folder.')}>
       <ErrorBox message={message} />
-      <button type="button" onClick={() => window.location.reload()} className="w-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold py-2 rounded-md flex items-center justify-center gap-2">
-        <RefreshCw className="w-4 h-4" /> {t('auth.retry', 'Try again')}
-      </button>
+      <div className="space-y-2">
+        <button type="button" onClick={() => window.location.reload()} className="w-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold py-2 rounded-md flex items-center justify-center gap-2">
+          <RefreshCw className="w-4 h-4" /> {t('auth.retry', 'Try again')}
+        </button>
+        {typeof returnToStartup === 'function' && (
+          <button
+            type="button"
+            onClick={returnToStartup}
+            className="w-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold py-2 rounded-md"
+          >
+            {t('startup.change_db_connection')}
+          </button>
+        )}
+      </div>
     </Shell>
   );
 }

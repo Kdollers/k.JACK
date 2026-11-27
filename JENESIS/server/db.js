@@ -7,7 +7,36 @@ const { hashPassword } = require('./passwords');
 
 const DB_PATH = process.env.GENESIS_DB_PATH || path.join(__dirname, '..', 'genesis.db');
 
+let activeDbPath = DB_PATH;
 let db = null;
+const switchListeners = new Set();
+
+function getActiveDbPath() {
+  return activeDbPath;
+}
+
+function onDatabaseSwitch(fn) {
+  if (typeof fn === 'function') switchListeners.add(fn);
+  return () => switchListeners.delete(fn);
+}
+
+/**
+ * Returns the active backup directory: honours the user's configured backup
+ * destination from startup-config.json when valid and writable, falling back
+ * to <dbDir>/backups.
+ */
+function getBackupDir(dataDir = null) {
+  if (activeDbPath === ':memory:') return null;
+  try {
+    const startupConfig = require('./startupConfig');
+    const resolvedDataDir = dataDir || process.env.GENESIS_DATA_DIR || path.dirname(DB_PATH);
+    const resolved = startupConfig.resolveBackupDirectory(resolvedDataDir, activeDbPath);
+    if (resolved && resolved.effectivePath) return resolved.effectivePath;
+  } catch (_) {
+    // Fallback below
+  }
+  return path.join(path.dirname(activeDbPath), 'backups');
+}
 
 // Startup trace for the desktop shell (GENESIS_CHILD_LOG). No effect when unset.
 function trace(msg) {
@@ -15,33 +44,97 @@ function trace(msg) {
   try { fs.appendFileSync(process.env.GENESIS_CHILD_LOG, `${new Date().toISOString()} [db] ${msg}\n`); } catch (_) { /* ignore */ }
 }
 
+function openDatabaseAt(targetPath, { allowCreate = true, dataDir = null } = {}) {
+  const isMem = targetPath === ':memory:';
+  if (!isMem && allowCreate) {
+    trace(`mkdir ${path.dirname(targetPath)}`);
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  }
+  trace(`open ${targetPath}`);
+  const instance = isMem
+    ? new Database(targetPath)
+    : new Database(targetPath, allowCreate ? {} : { fileMustExist: true });
+  trace('opened; setting pragmas');
+  instance.pragma('journal_mode = WAL');
+  instance.pragma('foreign_keys = ON');
+  // Multi-client LAN concurrency: wait up to 10s on SQLite write lock before failing.
+  instance.pragma('busy_timeout = 10000');
+  instance.pragma('synchronous = NORMAL');
+  if (allowCreate) {
+    trace('initSchema');
+    initSchema(instance);
+  }
+  trace('backupBeforeMigrations');
+  backupBeforeMigrations(instance, targetPath, dataDir);
+  trace('runMigrations');
+  runMigrations(instance);
+  if (allowCreate) {
+    trace('seedDefaultData');
+    seedDefaultData(instance);
+  }
+  trace('database ready');
+  return instance;
+}
+
 function getDb() {
   if (!db) {
-    trace(`mkdir ${path.dirname(DB_PATH)}`);
-    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-    trace(`open ${DB_PATH}`);
-    db = new Database(DB_PATH);
-    trace('opened; setting journal_mode');
-    db.pragma('journal_mode = WAL');
-    trace('journal_mode set; setting foreign_keys');
-    db.pragma('foreign_keys = ON');
-    trace('initSchema');
-    initSchema(db);
-    trace('backupBeforeMigrations');
-    backupBeforeMigrations(db);
-    trace('runMigrations');
-    runMigrations(db);
-    trace('seedDefaultData');
-    seedDefaultData(db);
-    trace('database ready');
+    db = openDatabaseAt(activeDbPath, { allowCreate: true });
   }
   return db;
 }
 
+/**
+ * Validates and switches the active company database at startup.
+ *
+ * SAFETY:
+ *  - Inspects `targetPath` strictly read-only FIRST via startupConfig.inspectDatabase().
+ *  - NEVER creates an empty database if `targetPath` is missing, invalid, corrupted,
+ *    inaccessible, read-only, or an unsupported schema version.
+ *  - NEVER alters or closes the currently open database when validation fails.
+ *  - Takes a pre-migration backup before running any pending additive migrations.
+ */
+function switchDatabase(targetPath, { dataDir = null } = {}) {
+  const startupConfig = require('./startupConfig');
+  const inspection = startupConfig.inspectDatabase(targetPath);
+  if (!inspection.valid) {
+    const err = new Error(inspection.error || 'The selected database cannot be opened.');
+    err.code = inspection.code || 'DB_INVALID';
+    err.inspection = inspection;
+    throw err;
+  }
+
+  const resolvedTarget = inspection.path;
+  const previousPath = activeDbPath;
+
+  // If already open on this exact file, return fresh inspection cleanly.
+  if (db && previousPath !== ':memory:' && path.resolve(previousPath) === resolvedTarget) {
+    return { switched: false, path: resolvedTarget, inspection };
+  }
+
+  // Close current handle cleanly before opening the newly validated database.
+  closeDb();
+  try {
+    activeDbPath = resolvedTarget;
+    db = openDatabaseAt(resolvedTarget, { allowCreate: false, dataDir });
+  } catch (err) {
+    activeDbPath = previousPath;
+    db = null;
+    throw err;
+  }
+
+  for (const listener of switchListeners) {
+    try { listener(resolvedTarget); } catch (_) { /* ignore */ }
+  }
+
+  // Re-inspect read-only after any additive migrations so the caller sees updated schema version.
+  const updatedInspection = startupConfig.inspectDatabase(resolvedTarget);
+  return { switched: true, path: resolvedTarget, inspection: updatedInspection };
+}
+
 /** Takes a file copy of the database before pending migrations change it. */
-function backupBeforeMigrations(database) {
+function backupBeforeMigrations(database, targetPath = activeDbPath, dataDir = null) {
   const { MIGRATIONS } = require('./migrations');
-  if (DB_PATH === ':memory:' || !fs.existsSync(DB_PATH)) return null;
+  if (targetPath === ':memory:' || !fs.existsSync(targetPath)) return null;
   const applied = new Set(
     database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get()
       ? database.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version)
@@ -49,22 +142,22 @@ function backupBeforeMigrations(database) {
   );
   const pending = MIGRATIONS.filter((m) => !applied.has(m.version));
   if (pending.length === 0) return null;
-  const dir = path.join(path.dirname(DB_PATH), 'backups');
+  const dir = getBackupDir(dataDir) || path.join(path.dirname(targetPath), 'backups');
   fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, `pre-migration-v${pending[0].version}-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
   database.pragma('wal_checkpoint(TRUNCATE)');
-  fs.copyFileSync(DB_PATH, target, fs.constants.COPYFILE_EXCL);
+  fs.copyFileSync(targetPath, target, fs.constants.COPYFILE_EXCL);
   return target;
 }
 
-/** Copies the live database file (after a WAL checkpoint) to backups/ with a label. */
-function backupDatabaseFile(label) {
-  if (DB_PATH === ':memory:' || !fs.existsSync(DB_PATH) || !db) return null;
-  const dir = path.join(path.dirname(DB_PATH), 'backups');
+/** Copies the live database file (after a WAL checkpoint) to the active backup folder with a label. */
+function backupDatabaseFile(label, dataDir = null) {
+  if (activeDbPath === ':memory:' || !fs.existsSync(activeDbPath) || !db) return null;
+  const dir = getBackupDir(dataDir) || path.join(path.dirname(activeDbPath), 'backups');
   fs.mkdirSync(dir, { recursive: true });
   db.pragma('wal_checkpoint(TRUNCATE)');
   const target = path.join(dir, `${label}-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
-  fs.copyFileSync(DB_PATH, target, fs.constants.COPYFILE_EXCL);
+  fs.copyFileSync(activeDbPath, target, fs.constants.COPYFILE_EXCL);
   return target;
 }
 
@@ -954,5 +1047,9 @@ module.exports = {
   closeDb,
   backupDatabaseFile,
   hashPassword,
+  getActiveDbPath,
+  getBackupDir,
+  switchDatabase,
+  onDatabaseSwitch,
   DB_PATH
 };
