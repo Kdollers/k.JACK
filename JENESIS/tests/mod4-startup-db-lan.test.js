@@ -1324,6 +1324,415 @@ async function setupAndLogin(baseUrl, { companyName = 'Host Corp', username = 'a
       await hostSrv.stop();
     });
 
+    await test('E5 (CHECK 1). Real SIGKILL crash-window safety: crash AFTER business commit & BEFORE sidecar write recovers safely with ZERO duplicate invoices, bills, payments, journals, or stock movements; crash BEFORE commit rolls back cleanly', async () => {
+      const hostDataDir = path.join(rootTmp, 'e5-crash-window');
+      fs.mkdirSync(hostDataDir, { recursive: true });
+      const hostDb = createValidCompanyDb(rootTmp, path.join(hostDataDir, 'crash.db'), {
+        companyName: 'Crash Window Proof Ltd',
+        sku: 'CRW-0',
+        stock: 100,
+        price: 1000
+      });
+
+      const hostPort = await getFreePort();
+      let hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+      spawned.push(hostSrv);
+
+      const auth = await setupAndLogin(hostSrv.baseUrl, { companyName: 'Crash Window Proof Ltd' });
+      const custRes = await requestJson(hostSrv.baseUrl, 'POST', '/api/customers', {
+        headers: { Authorization: `Bearer ${auth.token}` },
+        body: { name: 'Crash Buyer', email: 'buyer@cw.rw' }
+      });
+      const suppRes = await requestJson(hostSrv.baseUrl, 'POST', '/api/suppliers', {
+        headers: { Authorization: `Bearer ${auth.token}` },
+        body: { name: 'Crash Supplier', email: 'supp@cw.rw' }
+      });
+      const prodRes = await requestJson(hostSrv.baseUrl, 'POST', '/api/products', {
+        headers: { Authorization: `Bearer ${auth.token}` },
+        body: {
+          sku: 'CRW-LIVE-1',
+          name: 'Crash Tracked Item',
+          category: 'General',
+          type: 'GOODS',
+          unit: 'pcs',
+          cost_price: 500,
+          selling_price: 1000,
+          current_stock: 100,
+          min_stock_level: 5
+        }
+      });
+      const whs = await requestJson(hostSrv.baseUrl, 'GET', '/api/inventory/warehouses', { headers: { Authorization: `Bearer ${auth.token}` } });
+      const banks = await requestJson(hostSrv.baseUrl, 'GET', '/api/payments/bank-accounts', { headers: { Authorization: `Bearer ${auth.token}` } });
+      assert.ok(custRes.status < 300 && suppRes.status < 300 && prodRes.status < 300 && banks.json.length > 0);
+
+      const custId = custRes.json.id;
+      const suppId = suppRes.json.id;
+      const prodId = prodRes.json.id;
+      const whId = whs.json[0].id;
+      const bankId = banks.json[0].id;
+      const today = new Date().toISOString().slice(0, 10);
+
+      const readCounts = () => {
+        const db = new Database(hostDb, { readonly: true });
+        try {
+          return {
+            sales: db.prepare('SELECT COUNT(*) AS c FROM sales_invoices').get().c,
+            bills: db.prepare('SELECT COUNT(*) AS c FROM purchase_invoices').get().c,
+            payments: db.prepare('SELECT COUNT(*) AS c FROM payments').get().c,
+            journals: db.prepare('SELECT COUNT(*) AS c FROM journal_entries').get().c,
+            movements: db.prepare('SELECT COUNT(*) AS c FROM inventory_movements').get().c,
+            stock: Number(db.prepare('SELECT current_stock FROM products WHERE id = ?').get(prodId).current_stock)
+          };
+        } finally {
+          db.close();
+        }
+      };
+
+      const sidecarDbPath = path.join(hostDataDir, 'idempotency.db');
+
+      // Helper: spawn Host with a specific crash-point, fire a request that triggers SIGKILL, wait for SIGKILL exit
+      const fireAndCrash = async (crashStage, method, urlPath, idemKey, body) => {
+        await hostSrv.stop();
+        hostSrv = await spawnServerProcess({
+          port: hostPort,
+          dbPath: hostDb,
+          dataDir: hostDataDir,
+          extraEnv: { GENESIS_TEST_CRASH_POINT: crashStage }
+        });
+        spawned.push(hostSrv);
+        const login = await requestJson(hostSrv.baseUrl, 'POST', '/api/auth/login', {
+          body: { username: 'admin', password: 'AdminPassword#2026' }
+        });
+        assert.strictEqual(login.status, 200);
+
+        const exitPromise = new Promise((resolve) => {
+          hostSrv.child.once('exit', (code, signal) => resolve({ code, signal }));
+        });
+
+        let reqFailed = false;
+        try {
+          await requestJson(hostSrv.baseUrl, method, urlPath, {
+            headers: {
+              Authorization: `Bearer ${login.json.token}`,
+              'X-Idempotency-Key': idemKey,
+              'x-jenesis-test-crash': crashStage
+            },
+            body
+          });
+        } catch (_) {
+          reqFailed = true;
+        }
+        const exitInfo = await exitPromise;
+        assert.strictEqual(reqFailed, true, `client request must fail when host is SIGKILLed at ${crashStage}`);
+        assert.strictEqual(exitInfo.signal, 'SIGKILL', `host must die via SIGKILL at ${crashStage}`);
+      };
+
+      const restartCleanAndLogin = async () => {
+        hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+        spawned.push(hostSrv);
+        const login = await requestJson(hostSrv.baseUrl, 'POST', '/api/auth/login', {
+          body: { username: 'admin', password: 'AdminPassword#2026' }
+        });
+        assert.strictEqual(login.status, 200);
+        return login.json.token;
+      };
+
+      const baseline = readCounts();
+
+      // -----------------------------------------------------------------------
+      // PART A: CRASH *BEFORE* BUSINESS TRANSACTION COMMITS
+      // -----------------------------------------------------------------------
+      const beforeCommitBody = {
+        customer_id: custId,
+        date: today,
+        due_date: today,
+        autoPost: true,
+        settle: true,
+        payment_method: 'CASH',
+        lines: [{ product_id: prodId, description: 'Crash Tracked Item', quantity: 4, unit_price: 1000 }]
+      };
+      await fireAndCrash('before_commit', 'POST', '/api/sales/invoices', 'cw-before-commit-1', beforeCommitBody);
+
+      // Verify ZERO business records were committed before the crash (100% SQLite rollback!)
+      const afterBeforeCrash = readCounts();
+      assert.deepStrictEqual(afterBeforeCrash, baseline, 'crash BEFORE commit must leave zero partial invoices, payments, journals, or stock changes');
+
+      // Restart Host and retry with exact same key -> executes cleanly ONCE!
+      let token = await restartCleanAndLogin();
+      const retryAfterBeforeCrash = await requestJson(hostSrv.baseUrl, 'POST', '/api/sales/invoices', {
+        headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'cw-before-commit-1' },
+        body: beforeCommitBody
+      });
+      assert.ok(retryAfterBeforeCrash.status < 300, `retry after before_commit crash failed: ${retryAfterBeforeCrash.text}`);
+      assert.notStrictEqual(retryAfterBeforeCrash.headers['x-idempotency-replayed'], 'true', 'first commit after rollback must execute fresh');
+
+      const afterFirstCleanCommit = readCounts();
+      assert.strictEqual(afterFirstCleanCommit.sales, baseline.sales + 1);
+      assert.strictEqual(afterFirstCleanCommit.stock, 96, 'stock must be 100 - 4 = 96');
+
+      // -----------------------------------------------------------------------
+      // PART B: CRASH *AFTER* BUSINESS COMMIT & *BEFORE* SIDECAR WRITE
+      // Proven across: (1) Sales Invoice, (2) Customer Payment, (3) Purchase Bill, (4) Inventory Adjustment
+      // -----------------------------------------------------------------------
+
+      // B1. Sales Invoice (creates invoice + journal + stock deduction)
+      const saleBody = {
+        customer_id: custId,
+        date: today,
+        due_date: today,
+        autoPost: true,
+        settle: false,
+        lines: [{ product_id: prodId, description: 'Crash Tracked Item', quantity: 6, unit_price: 1000 }]
+      };
+      await fireAndCrash('after_business_commit', 'POST', '/api/sales/invoices', 'cw-after-sale-1', saleBody);
+
+      // Confirm sidecar DB did NOT mark 'done' before SIGKILL (still in_flight!)
+      const sc1 = new Database(sidecarDbPath, { readonly: true });
+      const sc1Row = sc1.prepare("SELECT state FROM idempotency_entries WHERE idem_key = 'cw-after-sale-1'").get();
+      sc1.close();
+      assert.strictEqual(sc1Row && sc1Row.state, 'in_flight', 'sidecar DB must still be in_flight right after crash');
+      const countsAfterSaleCrash = readCounts();
+      assert.strictEqual(countsAfterSaleCrash.sales, afterFirstCleanCommit.sales + 1);
+      assert.strictEqual(countsAfterSaleCrash.stock, 90, 'stock committed atomically: 96 - 6 = 90');
+
+      // Restart Host -> retry exact same key -> MUST recover original invoice ID with ZERO duplicates!
+      token = await restartCleanAndLogin();
+      const recoveredSale = await requestJson(hostSrv.baseUrl, 'POST', '/api/sales/invoices', {
+        headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'cw-after-sale-1' },
+        body: saleBody
+      });
+      assert.ok(recoveredSale.status < 300, `sale recovery failed: ${recoveredSale.text}`);
+      assert.strictEqual(recoveredSale.headers['x-idempotency-replayed'], 'true', 'recovered sale must set X-Idempotency-Replayed: true');
+      assert.ok(recoveredSale.json && recoveredSale.json.id, 'recovered sale must return original invoice ID');
+      assert.deepStrictEqual(readCounts(), countsAfterSaleCrash, 'retried sale after crash-window MUST create ZERO duplicate invoices, journals, or stock movements');
+
+      // Confirm sidecar DB was automatically healed to 'done'
+      const sc1Healed = new Database(sidecarDbPath, { readonly: true });
+      const sc1HealedRow = sc1Healed.prepare("SELECT state FROM idempotency_entries WHERE idem_key = 'cw-after-sale-1'").get();
+      sc1Healed.close();
+      assert.strictEqual(sc1HealedRow && sc1HealedRow.state, 'done', 'sidecar DB must be healed to done after crash recovery');
+
+      // B2. Customer Payment / Receipt (creates payment + journal)
+      const payBody = {
+        paymentType: 'CUSTOMER_RECEIPT',
+        customerId: custId,
+        salesInvoiceId: recoveredSale.json.id,
+        amount: 2500,
+        date: today,
+        paymentMethod: 'CASH',
+        bankAccountId: bankId
+      };
+      await fireAndCrash('after_business_commit', 'POST', '/api/payments', 'cw-after-pay-1', payBody);
+      const countsAfterPayCrash = readCounts();
+      assert.strictEqual(countsAfterPayCrash.payments, countsAfterSaleCrash.payments + 1);
+
+      token = await restartCleanAndLogin();
+      const recoveredPay = await requestJson(hostSrv.baseUrl, 'POST', '/api/payments', {
+        headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'cw-after-pay-1' },
+        body: payBody
+      });
+      assert.ok(recoveredPay.status < 300, `payment recovery failed: ${recoveredPay.text}`);
+      assert.strictEqual(recoveredPay.headers['x-idempotency-replayed'], 'true');
+      const recPayId = recoveredPay.json && (recoveredPay.json.paymentId || recoveredPay.json.id);
+      assert.ok(recPayId, `recovered payment must carry original paymentId: ${recoveredPay.text}`);
+      assert.deepStrictEqual(readCounts(), countsAfterPayCrash, 'retried payment after crash-window MUST create ZERO duplicate payments or journals');
+
+      // B3. Purchase Bill (creates bill + journal + stock increase)
+      const billBody = {
+        supplier_id: suppId,
+        date: today,
+        due_date: today,
+        autoPost: true,
+        lines: [{ product_id: prodId, description: 'Crash Tracked Item', quantity: 10, unit_cost: 500 }]
+      };
+      await fireAndCrash('after_business_commit', 'POST', '/api/purchases/bills', 'cw-after-bill-1', billBody);
+      const countsAfterBillCrash = readCounts();
+      assert.strictEqual(countsAfterBillCrash.bills, countsAfterPayCrash.bills + 1);
+      assert.strictEqual(countsAfterBillCrash.stock, 100, 'stock committed atomically: 90 + 10 = 100');
+
+      token = await restartCleanAndLogin();
+      const recoveredBill = await requestJson(hostSrv.baseUrl, 'POST', '/api/purchases/bills', {
+        headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'cw-after-bill-1' },
+        body: billBody
+      });
+      assert.ok(recoveredBill.status < 300, `bill recovery failed: ${recoveredBill.text}`);
+      assert.strictEqual(recoveredBill.headers['x-idempotency-replayed'], 'true');
+      assert.ok(recoveredBill.json && recoveredBill.json.id);
+      assert.deepStrictEqual(readCounts(), countsAfterBillCrash, 'retried bill after crash-window MUST create ZERO duplicate bills, journals, or stock movements');
+
+      // B4. Inventory Adjustment (creates stock movement + journal)
+      const adjBody = {
+        date: today,
+        reason: 'Crash window count',
+        warehouseId: whId,
+        lines: [{ productId: prodId, quantityChange: 5 }]
+      };
+      await fireAndCrash('after_business_commit', 'POST', '/api/inventory/adjustments', 'cw-after-adj-1', adjBody);
+      const countsAfterAdjCrash = readCounts();
+      assert.strictEqual(countsAfterAdjCrash.stock, 105, 'stock committed atomically: 100 + 5 = 105');
+
+      token = await restartCleanAndLogin();
+      const recoveredAdj = await requestJson(hostSrv.baseUrl, 'POST', '/api/inventory/adjustments', {
+        headers: { Authorization: `Bearer ${token}`, 'X-Idempotency-Key': 'cw-after-adj-1' },
+        body: adjBody
+      });
+      assert.ok(recoveredAdj.status < 300, `adjustment recovery failed: ${recoveredAdj.text}`);
+      assert.strictEqual(recoveredAdj.headers['x-idempotency-replayed'], 'true');
+      assert.deepStrictEqual(readCounts(), countsAfterAdjCrash, 'retried adjustment after crash-window MUST create ZERO duplicate stock movements or journals');
+
+      // Verify full accounting integrity (balanced journals, reconciled stock) & untouched company schema
+      const integrity = await requestJson(hostSrv.baseUrl, 'POST', '/api/system/integrity', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      assert.strictEqual(integrity.status, 200);
+      assert.strictEqual(integrity.json.ok, true, `integrity failed: ${integrity.text}`);
+
+      await hostSrv.stop();
+    });
+
+    await test('E6 (CHECK 2). Exhaustive TLS First-Time Trust, MITM Interception Refusal, Replaced Host Certificate & Anti-Downgrade Proof', async () => {
+      const https = require('https');
+      const tlsManager = require('../server/tlsManager');
+
+      const hostDataDir = path.join(rootTmp, 'e6-host');
+      const clientDataDir = path.join(rootTmp, 'e6-client');
+      fs.mkdirSync(hostDataDir, { recursive: true });
+      fs.mkdirSync(clientDataDir, { recursive: true });
+
+      const hostDb = createValidCompanyDb(rootTmp, path.join(hostDataDir, 'e6.db'), { companyName: 'Verified TLS Host' });
+      const hostPort = await getFreePort();
+      const hostTlsPort = await getFreePort();
+      const clientPort = await getFreePort();
+      const mitmPort = await getFreePort();
+
+      // Spin up a rogue MITM HTTPS server with an independent certificate and count every HTTP request it receives
+      const mitmCert = tlsManager.generateSelfSignedCert({ commonName: 'Rogue MITM Proxy' });
+      let mitmHttpRequests = 0;
+      const mitmServer = https.createServer({
+        key: mitmCert.keyPem,
+        cert: mitmCert.certPem,
+        minVersion: 'TLSv1.2'
+      }, (req, res) => {
+        mitmHttpRequests++;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'healthy', appId: 'genesis-accounting', companyName: 'MITM Spoofed' }));
+      });
+      await new Promise((r) => mitmServer.listen(mitmPort, '127.0.0.1', r));
+
+      let hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+      const clientSrv = await spawnServerProcess({ port: clientPort, dbPath: path.join(clientDataDir, 'c.db'), dataDir: clientDataDir });
+      spawned.push(hostSrv, clientSrv);
+
+      try {
+        await setupAndLogin(hostSrv.baseUrl, { companyName: 'Verified TLS Host' });
+        const lanOn = await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', {
+          body: { allowLan: true, tlsPort: hostTlsPort }
+        });
+        assert.strictEqual(lanOn.status, 200);
+        const hostFp = lanOn.json.certificate.fingerprint256;
+
+        // 1) Admin obtains fingerprint directly from Host computer (/api/startup/state)
+        const hostState = await requestJson(hostSrv.baseUrl, 'GET', '/api/startup/state');
+        assert.strictEqual(hostState.status, 200);
+        assert.strictEqual(hostState.json.hostNetwork.certificate.fingerprint256, hostFp);
+
+        // 2) Untrusted first connection to legitimate Host is NEVER silently trusted
+        const firstUntrusted = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: hostTlsPort }
+        });
+        assert.strictEqual(firstUntrusted.status, 400);
+        assert.strictEqual(firstUntrusted.json.code, 'TLS_UNTRUSTED_CERT');
+        assert.strictEqual(firstUntrusted.json.requiresTrustConfirmation, true);
+        assert.strictEqual(firstUntrusted.json.certificate.fingerprint256, hostFp);
+
+        // 3) Intercepted first connection (MITM server):
+        //    (a) Without fingerprint -> NEVER silently trusted, displays MITM fingerprint (which differs from Host!) with 0 HTTP bytes sent
+        const mitmUntrusted = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: mitmPort }
+        });
+        assert.strictEqual(mitmUntrusted.status, 400);
+        assert.strictEqual(mitmUntrusted.json.code, 'TLS_UNTRUSTED_CERT');
+        assert.strictEqual(mitmUntrusted.json.certificate.fingerprint256, mitmCert.fingerprint256);
+        assert.notStrictEqual(mitmUntrusted.json.certificate.fingerprint256, hostFp);
+        assert.strictEqual(mitmHttpRequests, 0, 'MITM server must receive ZERO HTTP bytes on untrusted first connect');
+
+        //    (b) With Host's genuine fingerprint (incorrect for MITM) -> immediately refused with TLS_FINGERPRINT_MISMATCH & 0 HTTP bytes sent!
+        const mitmMismatch = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: mitmPort, expectedFingerprint: hostFp, trustCertificate: true }
+        });
+        assert.strictEqual(mitmMismatch.status, 400);
+        assert.strictEqual(mitmMismatch.json.code, 'TLS_FINGERPRINT_MISMATCH');
+        assert.strictEqual(mitmHttpRequests, 0, 'MITM server must receive ZERO HTTP bytes on fingerprint mismatch');
+
+        // 4) Correct fingerprint -> verified, pinned & authenticated login succeeds over HTTPS!
+        const goodConnect = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: hostTlsPort, expectedFingerprint: hostFp, trustCertificate: true }
+        });
+        assert.strictEqual(goodConnect.status, 200);
+        assert.strictEqual(goodConnect.json.encrypted, true);
+
+        const loginOk = await requestJson(clientSrv.baseUrl, 'POST', '/api/auth/login', {
+          body: { username: 'admin', password: 'AdminPassword#2026' }
+        });
+        assert.strictEqual(loginOk.status, 200);
+        const token = loginOk.json.token;
+
+        // 5) Attempted HTTP downgrade on a pinned HTTPS host -> unconditionally blocked with TLS_DOWNGRADE_BLOCKED!
+        await requestJson(hostSrv.baseUrl, 'POST', '/api/startup/host/network', {
+          body: { allowLan: true, allowInsecureHttpLan: true, tlsPort: hostTlsPort }
+        });
+        const downgradeRes = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: hostPort, protocol: 'http:', allowInsecureHttp: true }
+        });
+        assert.strictEqual(downgradeRes.status, 400);
+        assert.strictEqual(downgradeRes.json.code, 'TLS_DOWNGRADE_BLOCKED');
+
+        // 6) Replaced Host certificate on disk + Host restart (simulating replaced server / disk cert swap!)
+        await hostSrv.stop();
+        const replacedCert = tlsManager.generateSelfSignedCert({ commonName: 'Replaced Host Identity' });
+        const tlsDir = path.join(hostDataDir, 'tls');
+        fs.writeFileSync(path.join(tlsDir, 'host-cert.pem'), replacedCert.certPem, 'utf8');
+        fs.writeFileSync(path.join(tlsDir, 'host-key.pem'), replacedCert.keyPem, { encoding: 'utf8', mode: 0o600 });
+
+        hostSrv = await spawnServerProcess({ port: hostPort, dbPath: hostDb, dataDir: hostDataDir });
+        spawned.push(hostSrv);
+
+        // Authenticated API call through Client proxy is IMMEDIATELY refused with 503 TLS_CERT_CHANGED!
+        const proxyBlocked = await requestJson(clientSrv.baseUrl, 'GET', '/api/customers', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        assert.strictEqual(proxyBlocked.status, 503);
+        assert.strictEqual(proxyBlocked.json.code, 'TLS_CERT_CHANGED');
+        assert.strictEqual(proxyBlocked.json.pinnedFingerprint, hostFp);
+        assert.strictEqual(proxyBlocked.json.presentedFingerprint, replacedCert.fingerprint256);
+
+        // Reconnect attempt refuses silent trust and exposes both old & new fingerprints for admin verification
+        const reconnectChanged = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: { address: '127.0.0.1', port: hostTlsPort, trustCertificate: true }
+        });
+        assert.strictEqual(reconnectChanged.status, 400);
+        assert.strictEqual(reconnectChanged.json.code, 'TLS_CERT_CHANGED');
+        assert.strictEqual(reconnectChanged.json.pinnedFingerprint, hostFp);
+        assert.strictEqual(reconnectChanged.json.certificate.fingerprint256, replacedCert.fingerprint256);
+
+        // Explicit admin-confirmed approval of the replaced fingerprint succeeds cleanly
+        const approveReplaced = await requestJson(clientSrv.baseUrl, 'POST', '/api/startup/client/connect', {
+          body: {
+            address: '127.0.0.1',
+            port: hostTlsPort,
+            expectedFingerprint: replacedCert.fingerprint256,
+            trustChangedCertificate: true
+          }
+        });
+        assert.strictEqual(approveReplaced.status, 200);
+        assert.strictEqual(approveReplaced.json.connected, true);
+      } finally {
+        await new Promise((r) => mitmServer.close(r));
+        await clientSrv.stop();
+        await hostSrv.stop();
+      }
+    });
+
     await test('D3. Production JENESIS/genesis.db was never modified during Modification 4 tests', async () => {
       const prodDb = path.join(__dirname, '..', 'genesis.db');
       const sha256 = crypto.createHash('sha256').update(fs.readFileSync(prodDb)).digest('hex');

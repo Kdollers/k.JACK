@@ -114,7 +114,7 @@ function getIdempotencyStore() {
 router.use((req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
   if (!req.headers || !req.headers['x-idempotency-key']) return next();
-  return getIdempotencyStore().middleware(() => getActiveDbPath())(req, res, next);
+  return getIdempotencyStore().middleware(() => getActiveDbPath(), { getCompanyDb: () => getDb() })(req, res, next);
 });
 
 
