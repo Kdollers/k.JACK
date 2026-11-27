@@ -183,7 +183,7 @@ router.post('/auth/login', loginIpLimiter.middleware, loginLimiter.middleware, (
     return res.status(result.status).json({ error: result.error, code: result.code });
   }
   const db = getDb();
-  const company = db.prepare('SELECT * FROM companies WHERE id = ?').get(result.companyId);
+  const company = fx.hydrateCompanyCurrency(db, db.prepare('SELECT * FROM companies WHERE id = ?').get(result.companyId));
   const companies = companyManager.listAccessibleCompanies(db, result.user);
   logAudit(result.companyId, result.user.id, result.user.full_name, 'AUTH', 'LOGIN', result.user.id, `User ${result.user.username} logged in`);
   res.json({
@@ -199,7 +199,7 @@ router.get('/auth/me', (req, res) => {
   const { companyId, user } = getSessionContext(req);
   const db = getDb();
   const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
-  const company = db.prepare('SELECT * FROM companies WHERE id = ?').get(companyId);
+  const company = fx.hydrateCompanyCurrency(db, db.prepare('SELECT * FROM companies WHERE id = ?').get(companyId));
   const companies = companyManager.listAccessibleCompanies(db, fresh);
   res.json({ user: publicUser(fresh), company, companies, permissions: [...req.auth.permissions].sort() });
 });
@@ -570,7 +570,16 @@ router.get('/auth/users/:id/access', requirePermission('users:manage'), (req, re
 // 2. COMPANIES (Requirement 5 — Creation, Lifecycle & Multi-Company Isolation)
 // --------------------------------------------------------------------------
 function handleCompanyError(res, err) {
-  if (err && err.name === 'CompanyError') {
+  if (err && (err.name === 'CompanyError' || err.name === 'FxError')) {
+    const body = { error: err.message, code: err.code };
+    if (err.details) body.details = err.details;
+    return res.status(err.status || 400).json(body);
+  }
+  return res.status(400).json(asErrorResponse(err));
+}
+
+function handleFxError(res, err) {
+  if (err && err.name === 'FxError') {
     const body = { error: err.message, code: err.code };
     if (err.details) body.details = err.details;
     return res.status(err.status || 400).json(body);
@@ -589,7 +598,7 @@ router.get('/companies', (req, res) => {
 router.get('/companies/current', (req, res) => {
   const { companyId } = getSessionContext(req);
   const db = getDb();
-  const company = db.prepare('SELECT * FROM companies WHERE id = ?').get(companyId);
+  const company = fx.hydrateCompanyCurrency(db, db.prepare('SELECT * FROM companies WHERE id = ?').get(companyId));
   res.json(company || null);
 });
 
@@ -2085,12 +2094,30 @@ router.get('/payments/bank-accounts', requirePermission('banking:read'), (req, r
 
 router.post('/payments/bank-accounts', requirePermission('banking:write'), (req, res) => {
   const { companyId, user } = getSessionContext(req);
-  const { bank_name, account_number, account_type = 'BANK', currency = 'USD', opening_balance = 0, gl_code } = req.body;
+  const db = getDb();
+  const company = db.prepare('SELECT currency_code FROM companies WHERE id = ?').get(companyId);
+  const baseCode = String(company?.currency_code || 'USD').toUpperCase();
+  const {
+    bank_name,
+    account_number,
+    account_type = 'BANK',
+    currency = baseCode,
+    opening_balance = 0,
+    gl_code
+  } = req.body;
   if (!bank_name || !account_number) {
     return res.status(400).json({ error: 'Bank Name and Account Number are required' });
   }
 
-  const db = getDb();
+  const curCode = String(currency || baseCode).trim().toUpperCase();
+  const curRow = fx.currencyInfo(db, companyId, curCode);
+  if (!curRow) {
+    return res.status(400).json({ error: `Currency ${curCode} is not configured for this company.`, code: 'CURRENCY_NOT_CONFIGURED' });
+  }
+  if (curRow.active === 0) {
+    return res.status(400).json({ error: `Currency ${curCode} is inactive.`, code: 'CURRENCY_INACTIVE' });
+  }
+
   const id = generateId('bank');
 
   try {
@@ -2103,10 +2130,10 @@ router.post('/payments/bank-accounts', requirePermission('banking:write'), (req,
     db.prepare(`
       INSERT INTO bank_accounts (id, company_id, account_id, bank_name, account_number, account_type, currency, current_balance, active)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-    `).run(id, companyId, glAccount.id, bank_name, account_number, account_type, currency, Number(opening_balance) || 0);
+    `).run(id, companyId, glAccount.id, bank_name, account_number, account_type, curCode, Number(opening_balance) || 0);
 
-    logAudit(companyId, user.id, user.full_name, 'BANKING', 'CREATE', id, `Added ${account_type} account ${bank_name}`);
-    res.json({ id, bank_name, account_number });
+    logAudit(companyId, user.id, user.full_name, 'BANKING', 'CREATE', id, `Added ${account_type} account ${bank_name} (${curCode})`);
+    res.json({ id, bank_name, account_number, currency: curCode });
   } catch (err) {
     res.status(400).json(asErrorResponse(err));
   }
@@ -2193,10 +2220,35 @@ router.post('/banking/cash-sessions/:id/approve', requirePermission('cash:approv
   }
 });
 
-// --- Multi-currency: currencies & exchange rates ---
+// --- Multi-currency: ISO catalog, base currency, currencies & exchange rates ---
+router.get('/fx/catalog', requirePermission('fx:read'), (req, res) => {
+  res.json(fx.getCurrencyCatalog());
+});
+
+router.get('/fx/base-currency/status', requirePermission('fx:read'), (req, res) => {
+  const { companyId } = getSessionContext(req);
+  try {
+    res.json(fx.getBaseCurrencyChangeStatus(companyId));
+  } catch (err) {
+    handleFxError(res, err);
+  }
+});
+
+router.post('/fx/base-currency', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    res.json(fx.setBaseCurrency(companyId, req.body || {}, user));
+  } catch (err) {
+    handleFxError(res, err);
+  }
+});
+
 router.get('/fx/currencies', requirePermission('fx:read'), (req, res) => {
   const { companyId } = getSessionContext(req);
-  res.json(fx.listCurrencies(companyId, { includeInactive: req.query.include_inactive === '1' }));
+  res.json(fx.listCurrencies(companyId, {
+    includeInactive: req.query.include_inactive === '1',
+    search: typeof req.query.search === 'string' ? req.query.search : ''
+  }));
 });
 
 router.post('/fx/currencies', requirePermission('fx:write'), (req, res) => {
@@ -2204,7 +2256,7 @@ router.post('/fx/currencies', requirePermission('fx:write'), (req, res) => {
   try {
     res.json(fx.createCurrency(companyId, req.body, user));
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleFxError(res, err);
   }
 });
 
@@ -2213,13 +2265,17 @@ router.put('/fx/currencies/:id', requirePermission('fx:write'), (req, res) => {
   try {
     res.json(fx.updateCurrency(companyId, req.params.id, req.body, user));
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleFxError(res, err);
   }
 });
 
 router.get('/fx/rates', requirePermission('fx:read'), (req, res) => {
   const { companyId } = getSessionContext(req);
-  res.json(fx.listRates(companyId, { from: req.query.from || null, to: req.query.to || null }));
+  res.json(fx.listRates(companyId, {
+    from: req.query.from || null,
+    to: req.query.to || null,
+    includeInactive: req.query.include_inactive === '1'
+  }));
 });
 
 router.post('/fx/rates', requirePermission('fx:write'), (req, res) => {
@@ -2227,7 +2283,34 @@ router.post('/fx/rates', requirePermission('fx:write'), (req, res) => {
   try {
     res.json(fx.setRate(companyId, req.body, user));
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleFxError(res, err);
+  }
+});
+
+router.put('/fx/rates/:id', requirePermission('fx:write'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    res.json(fx.updateRate(companyId, req.params.id, req.body || {}, user));
+  } catch (err) {
+    handleFxError(res, err);
+  }
+});
+
+router.post('/fx/rates/:id/deactivate', requirePermission('fx:write'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    res.json(fx.deactivateRate(companyId, req.params.id, user));
+  } catch (err) {
+    handleFxError(res, err);
+  }
+});
+
+router.post('/fx/rates/:id/reactivate', requirePermission('fx:write'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    res.json(fx.reactivateRate(companyId, req.params.id, user));
+  } catch (err) {
+    handleFxError(res, err);
   }
 });
 
@@ -2238,7 +2321,7 @@ router.get('/fx/convert', requirePermission('fx:read'), (req, res) => {
     const result = fx.convertAmount(companyId, amount, req.query.from, req.query.to, req.query.date || undefined);
     res.json({ amount, from: req.query.from, to: req.query.to, ...result });
   } catch (err) {
-    res.status(400).json(asErrorResponse(err));
+    handleFxError(res, err);
   }
 });
 
@@ -2303,7 +2386,7 @@ router.get('/journal-entries/:id', requirePermission('accounting:read'), (req, r
 
 router.post('/journal-entries', requirePermission('journal:post'), (req, res) => {
   const { companyId, user } = getSessionContext(req);
-  const { date, reference, description, lines } = req.body;
+  const { date, reference, description, lines, currency_code, currencyCode, exchange_rate, exchangeRate } = req.body;
   if (!description || !lines || lines.length < 2) {
     return res.status(400).json({ error: 'Description and at least two balanced lines are required' });
   }
@@ -2316,7 +2399,9 @@ router.post('/journal-entries', requirePermission('journal:post'), (req, res) =>
       description,
       sourceType: 'MANUAL',
       lines,
-      user
+      user,
+      currencyCode: currencyCode || currency_code || null,
+      exchangeRate: exchangeRate !== undefined ? exchangeRate : (exchange_rate !== undefined ? exchange_rate : null)
     });
     res.json(result);
   } catch (err) {

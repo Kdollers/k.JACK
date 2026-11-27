@@ -46,7 +46,12 @@ function resolveCompany(company = {}, override = {}) {
     phone: (ov.phone && ov.phone.trim()) || company.phone || '',
     email: (ov.email && ov.email.trim()) || company.email || '',
     taxId: (ov.taxId && ov.taxId.trim()) || company.taxId || '',
-    currencyCode: company.currencyCode || ''
+    currencyCode: company.currencyCode || '',
+    currencySymbol: company.currencySymbol || company.currencyCode || '',
+    currencyDecimals: company.currencyDecimals,
+    currencySymbolPlacement: company.currencySymbolPlacement,
+    currencyThousandsSeparator: company.currencyThousandsSeparator,
+    currencyDecimalSeparator: company.currencyDecimalSeparator
   };
 }
 
@@ -78,15 +83,40 @@ export function buildDocumentHtml(doc = {}, company = {}, configIn = {}, options
   const stack = FONT_STACKS[cfg.fontFamily] || FONT_STACKS.sans;
   const gapMm = cfg.sectionSpacingMm || (roll ? 2 : 4);
 
-  const currency = doc.currency || co.currencyCode || '';
+  const currencyCode = doc.currency || co.currencyCode || '';
+  const currencySymbol = doc.currencySymbol || co.currencySymbol || currencyCode;
+  const rawDecimals = doc.currencyDecimals !== undefined
+    ? doc.currencyDecimals
+    : (co.currencyDecimals !== undefined ? co.currencyDecimals : 2);
+  const decimals = Math.max(0, Math.min(6, Number.isFinite(Number(rawDecimals)) ? Math.trunc(Number(rawDecimals)) : 2));
+  const placement = doc.currencySymbolPlacement || co.currencySymbolPlacement || null;
+  const thousandsSep = doc.currencyThousandsSeparator !== undefined
+    ? doc.currencyThousandsSeparator
+    : (co.currencyThousandsSeparator !== undefined ? co.currencyThousandsSeparator : ',');
+  const decimalSep = doc.currencyDecimalSeparator !== undefined
+    ? doc.currencyDecimalSeparator
+    : (co.currencyDecimalSeparator !== undefined ? co.currencyDecimalSeparator : '.');
+
   const money = (value) => {
     const n = Number(value);
-    if (!Number.isFinite(n)) return '0.00';
-    const text = Math.abs(n).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-    return (n < 0 ? '-' : '') + text + (currency ? ' ' + escapeHtml(currency) : '');
+    const safe = Number.isFinite(n) ? n : 0;
+    const fixed = Math.abs(safe).toFixed(decimals);
+    const parts = fixed.split('.');
+    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, String(thousandsSep));
+    const text = parts.length > 1 ? `${intPart}${String(decimalSep)}${parts[1]}` : intPart;
+    const sign = safe < 0 && /[1-9]/.test(text) ? '-' : '';
+    const token = String(currencySymbol || '').trim();
+    if (!token) return `${sign}${text}`;
+    const graphic = !/[A-Za-z0-9]/.test(token);
+    const normPlace = String(placement || '').trim().toLowerCase();
+    const place = (normPlace === 'before' || normPlace === 'after')
+      ? normPlace
+      : (graphic ? 'before' : 'after');
+    const safeToken = escapeHtml(token);
+    if (place === 'before') {
+      return `${sign}${safeToken}${graphic ? '' : ' '}${text}`;
+    }
+    return `${sign}${text} ${safeToken}`;
   };
 
   const logoMargin =

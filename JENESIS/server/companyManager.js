@@ -25,6 +25,8 @@ const { generateId } = require('./utils');
 const { logAudit } = require('./accountingEngine');
 const { verifyPassword } = require('./passwords');
 const { buildBackup, validateBackup, verifiedCopy } = require('./backup');
+const { lookupIsoCurrency, isValidIsoCurrency } = require('./isoCurrencies');
+const fx = require('./fx');
 const accessPoint = require('./accessPoint');
 
 const VALID_STATUSES = new Set(['ACTIVE', 'DEACTIVATED', 'ARCHIVED']);
@@ -153,17 +155,24 @@ function validateCompanyInput(raw, { isCreate = false, existing = null } = {}) {
   );
   const currency_code = (rawCurrency || 'USD').toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency_code)) {
-    throw new CompanyError(400, 'INVALID_CURRENCY_CODE', 'Currency code must be a valid 3-letter ISO code (e.g., USD, EUR, RWF, XAF).');
+    throw new CompanyError(400, 'INVALID_CURRENCY_CODE', 'Currency code must be a valid 3-letter ISO 4217 code (e.g., XAF, XOF, RWF, USD, EUR, GBP).');
+  }
+  const currencyChanged = !existing || String(existing.currency_code || '').toUpperCase() !== currency_code;
+  const isoInfo = lookupIsoCurrency(currency_code);
+  if ((isCreate || currencyChanged) && !isoInfo) {
+    throw new CompanyError(400, 'INVALID_ISO_CURRENCY', `Currency code "${currency_code}" is not a recognized official ISO 4217 currency code.`);
   }
 
   const rawSymbol = body.currency_symbol !== undefined
     ? cleanStr(body.currency_symbol, 10)
-    : (existing ? existing.currency_symbol : null);
-  const currency_symbol = rawSymbol || DEFAULT_CURRENCY_SYMBOLS[currency_code] || currency_code;
+    : (existing && !currencyChanged ? existing.currency_symbol : null);
+  const currency_symbol = rawSymbol || (isoInfo && isoInfo.symbol) || DEFAULT_CURRENCY_SYMBOLS[currency_code] || currency_code;
 
   const rawDecimals = body.currency_decimals !== undefined
     ? body.currency_decimals
-    : (existing && existing.currency_decimals !== undefined ? existing.currency_decimals : 2);
+    : (existing && !currencyChanged && existing.currency_decimals !== undefined
+      ? existing.currency_decimals
+      : (isoInfo ? isoInfo.decimals : 2));
   const currency_decimals = Number(rawDecimals);
   if (!Number.isInteger(currency_decimals) || currency_decimals < 0 || currency_decimals > 4) {
     throw new CompanyError(400, 'INVALID_CURRENCY_DECIMALS', 'Currency decimal places must be a whole number between 0 and 4.');
@@ -325,8 +334,9 @@ function enrichCompany(db, row, { activeCompanyId, totalCount, activeCount, acto
   else if (isActiveSession) archiveBlockedReason = 'CANNOT_ARCHIVE_ACTIVE_COMPANY';
   else if (isLastActive) archiveBlockedReason = 'LAST_ACTIVE_COMPANY';
 
+  const hydrated = fx.hydrateCompanyCurrency(db, row);
   return {
-    ...row,
+    ...hydrated,
     status,
     is_active_session: isActiveSession,
     stats,
@@ -356,12 +366,12 @@ function listAccessibleCompanies(db, user) {
       SELECT * FROM companies
       WHERE COALESCE(status, 'ACTIVE') = 'ACTIVE'
       ORDER BY created_at ASC, name ASC
-    `).all();
+    `).all().map((row) => fx.hydrateCompanyCurrency(db, row));
   }
   return db.prepare(`
     SELECT * FROM companies
     WHERE id = ? AND COALESCE(status, 'ACTIVE') = 'ACTIVE'
-  `).all(user.company_id);
+  `).all(user.company_id).map((row) => fx.hydrateCompanyCurrency(db, row));
 }
 
 /**
@@ -516,12 +526,20 @@ function createCompany(db, payload, actor, { activeCompanyId = null } = {}) {
     `).run(`wh-main-${id}`, id, data.address, now);
 
     // 5. Base Currency row (required for FX & multi-currency operations)
+    const baseIso = lookupIsoCurrency(data.currency_code);
     db.prepare(`
-      INSERT INTO currencies (id, company_id, code, name, symbol, decimals, is_base, active, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?)
+      INSERT INTO currencies (
+        id, company_id, code, name, symbol, decimals,
+        symbol_placement, thousands_separator, decimal_separator,
+        is_base, active, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ',', '.', 1, 1, ?)
     `).run(
-      `cur-base-${id}`, id, data.currency_code, data.currency_code,
-      data.currency_symbol, data.currency_decimals, now
+      `cur-base-${id}`, id, data.currency_code,
+      (baseIso && baseIso.name) || data.currency_code,
+      data.currency_symbol, data.currency_decimals,
+      (baseIso && baseIso.symbol_placement) || 'AUTO',
+      now
     );
 
     // 6. Structural Walk-in Customer (required for retail cash sales)
@@ -560,6 +578,9 @@ function updateCompany(db, companyId, payload, actor, { activeCompanyId = null }
 
   const data = validateCompanyInput(payload, { isCreate: false, existing });
 
+  // Protect historical accounting records against silent base currency changes
+  const baseCheck = fx.assertBaseCurrencyChangeAllowed(db, companyId, data.currency_code);
+
   // Prevent duplicate code or name with another company
   const dupCode = db.prepare('SELECT id FROM companies WHERE LOWER(code) = LOWER(?) AND id <> ?').get(data.code, companyId);
   if (dupCode) {
@@ -589,6 +610,36 @@ function updateCompany(db, companyId, payload, actor, { activeCompanyId = null }
       data.tax_inclusive_pricing, data.inventory_valuation_method, data.require_goods_receipt,
       now, companyId
     );
+
+    // Keep base currency table row aligned with company profile
+    if (baseCheck.changed) {
+      db.prepare('UPDATE currencies SET is_base = 0 WHERE company_id = ?').run(companyId);
+      const targetRow = db.prepare('SELECT id FROM currencies WHERE company_id = ? AND UPPER(code) = ?').get(companyId, data.currency_code);
+      const iso = lookupIsoCurrency(data.currency_code);
+      if (targetRow) {
+        db.prepare('UPDATE currencies SET is_base = 1, active = 1, symbol = ?, decimals = ? WHERE id = ?')
+          .run(data.currency_symbol, data.currency_decimals, targetRow.id);
+      } else {
+        db.prepare(`
+          INSERT INTO currencies (id, company_id, code, name, symbol, decimals, symbol_placement, thousands_separator, decimal_separator, is_base, active, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ',', '.', 1, 1, ?)
+        `).run(
+          generateId('cur'), companyId, data.currency_code,
+          (iso && iso.name) || data.currency_code,
+          data.currency_symbol, data.currency_decimals,
+          (iso && iso.symbol_placement) || 'AUTO', now
+        );
+      }
+      db.prepare(`
+        UPDATE bank_accounts SET currency = ?
+        WHERE company_id = ? AND UPPER(currency) = ? AND ABS(COALESCE(current_balance, 0)) < 0.0001
+      `).run(data.currency_code, companyId, baseCheck.currentCode);
+    } else {
+      db.prepare(`
+        UPDATE currencies SET symbol = ?, decimals = ?
+        WHERE company_id = ? AND (is_base = 1 OR UPPER(code) = UPPER(?))
+      `).run(data.currency_symbol, data.currency_decimals, companyId, data.currency_code);
+    }
 
     logAudit(
       companyId,
@@ -808,7 +859,7 @@ function switchSessionCompany(db, { sessionId, user, targetCompanyId }) {
   );
 
   return {
-    company: target,
+    company: fx.hydrateCompanyCurrency(db, target),
     companies: listAccessibleCompanies(db, user)
   };
 }

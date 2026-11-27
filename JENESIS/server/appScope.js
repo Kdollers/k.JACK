@@ -43,6 +43,7 @@ const APP_FORBIDDEN = {
     'purchases:read', 'purchases:write', 'purchases:post',
     'banking:read', 'banking:write', 'cash:count', 'cash:approve',
     'users:manage', 'company:manage', 'stores:manage',
+    'fx:write', 'fx:revalue',
     'network:manage', 'logs:read',
     'backup:export', 'backup:restore', 'demo:reset',
     'settings:access',

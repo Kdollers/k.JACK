@@ -30,6 +30,7 @@ import { useRecordMenu } from '../contextmenu/useRecordMenu';
 import UsersPanel from '../components/settings/UsersPanel';
 import TaxesPanel from '../components/settings/TaxesPanel';
 import CompanyManagementPanel from '../components/CompanyManagementPanel';
+import CurrencyManagementPanel from '../components/CurrencyManagementPanel';
 import ReceiptPrintSettings from '../components/ReceiptPrintSettings.jsx';
 import DocumentCustomizationStudio from '../components/DocumentCustomizationStudio.jsx';
 import { PRINTING_PROFILE_IDS, PRINTING_PROFILES } from '../receipt/receiptLayout.js';
@@ -414,6 +415,7 @@ export default function SettingsView() {
           {t('settings.tab_audit')}
         </button>
         <button
+          data-testid="settings-tab-currencies"
           onClick={() => setActiveTab('currencies')}
           className={`px-3 py-1.5 rounded-md transition ${
             activeTab === 'currencies' ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
@@ -605,7 +607,12 @@ export default function SettingsView() {
                 phone: currentCompany?.phone,
                 email: currentCompany?.email,
                 taxId: currentCompany?.tax_id,
-                currencyCode: currentCompany?.currency_code
+                currencyCode: currentCompany?.currency_code,
+                currencySymbol: currentCompany?.currency_symbol,
+                currencyDecimals: currentCompany?.currency_decimals,
+                currencySymbolPlacement: currentCompany?.currency_symbol_placement,
+                currencyThousandsSeparator: currentCompany?.currency_thousands_separator,
+                currencyDecimalSeparator: currentCompany?.currency_decimal_separator
               }}
               sampleDocument={SAMPLE_RECEIPT}
             />
@@ -623,7 +630,12 @@ export default function SettingsView() {
                 phone: currentCompany?.phone,
                 email: currentCompany?.email,
                 taxId: currentCompany?.tax_id,
-                currencyCode: currentCompany?.currency_code
+                currencyCode: currentCompany?.currency_code,
+                currencySymbol: currentCompany?.currency_symbol,
+                currencyDecimals: currentCompany?.currency_decimals,
+                currencySymbolPlacement: currentCompany?.currency_symbol_placement,
+                currencyThousandsSeparator: currentCompany?.currency_thousands_separator,
+                currencyDecimalSeparator: currentCompany?.currency_decimal_separator
               }}
             />
           )}
@@ -807,160 +819,7 @@ export default function SettingsView() {
       {/* 2b. Currencies & Exchange Rates Tab */}
       {activeTab === 'currencies' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-slate-800">{t('settings.tab_currencies')}</h2>
-                <p className="text-[11px] text-slate-500">{t('settings.base_currency')}: {currentCompany?.currency_code}</p>
-              </div>
-              <button onClick={() => setShowCurrencyModal(true)}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow">
-                <span>{t('settings.add_currency')}</span>
-              </button>
-            </div>
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-2.5 px-4">{t('settings.currency_code')}</th>
-                  <th className="py-2.5 px-4">{t('settings.currency_name')}</th>
-                  <th className="py-2.5 px-4">{t('settings.currency_symbol')}</th>
-                  <th className="py-2.5 px-4 text-center">{t('settings.currency_decimals')}</th>
-                  <th className="py-2.5 px-4 text-center">{t('common.status')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {currencies.map((c) => (
-                  <tr
-                    key={c.id}
-                    className="hover:bg-slate-50"
-                    onContextMenu={(event) => recordMenu.openRecord(event, {
-                      type: 'currencies',
-                      record: c,
-                      nameField: 'code',
-                      kindLabel: t('settings.currency'),
-                      editPermission: 'fx:write',
-                      fields: ['code', 'name', 'symbol', 'decimal_places']
-                    })}
-                  >
-                    <td className="py-2.5 px-4 font-mono font-bold text-slate-800">{c.code}</td>
-                    <td className="py-2.5 px-4 text-slate-600">{c.name}</td>
-                    <td className="py-2.5 px-4">{c.symbol || '—'}</td>
-                    <td className="py-2.5 px-4 text-center font-mono">{c.decimals}</td>
-                    <td className="py-2.5 px-4 text-center">
-                      {c.is_base ? (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-indigo-100 text-indigo-800" title={t('settings.base_locked')}>{t('settings.is_base')}</span>
-                      ) : (
-                        <button onClick={() => handleToggleCurrency(c)}
-                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                          {c.active ? t('settings.currency_active') : t('settings.currency_inactive')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Rates */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 bg-slate-50">
-                <h2 className="text-sm font-bold text-slate-800">{t('settings.exchange_rates')}</h2>
-              </div>
-              <form onSubmit={handleAddRate} className="p-4 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.from_currency')}</label>
-                  <select required value={rateForm.baseCode}
-                    onChange={(e) => { const nf = { ...rateForm, baseCode: e.target.value }; setRateForm(nf); fetchRates(e.target.value); }}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md bg-white">
-                    <option value="">—</option>
-                    {currencies.filter((c) => c.active).map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.to_currency')}</label>
-                  <select required value={rateForm.quoteCode}
-                    onChange={(e) => setRateForm({ ...rateForm, quoteCode: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md bg-white">
-                    <option value="">—</option>
-                    {currencies.filter((c) => c.active && c.code !== rateForm.baseCode).map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.rate_value')}</label>
-                  <input type="number" step="any" min="0" required value={rateForm.rate}
-                    onChange={(e) => setRateForm({ ...rateForm, rate: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md font-mono" />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.effective_date')}</label>
-                  <input type="date" required value={rateForm.effectiveDate}
-                    onChange={(e) => setRateForm({ ...rateForm, effectiveDate: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md" />
-                </div>
-                <div className="col-span-2 flex justify-end">
-                  <button type="submit" className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-md font-semibold">{t('settings.add_rate')}</button>
-                </div>
-              </form>
-              <div className="max-h-64 overflow-y-auto border-t border-slate-200">
-                <table className="w-full text-left text-xs">
-                  <tbody className="divide-y divide-slate-100">
-                    {rates.length > 0 ? rates.map((r) => (
-                      <tr key={r.id}>
-                        <td className="py-2 px-4 font-mono">{r.from_code} → {r.to_code}</td>
-                        <td className="py-2 px-4 font-mono font-bold">{r.rate}</td>
-                        <td className="py-2 px-4 text-slate-500">{r.effective_date}</td>
-                      </tr>
-                    )) : (
-                      <tr><td className="py-4 px-4 text-center text-slate-400">{t('settings.no_rates_yet')}</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Conversion tester */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden h-fit">
-              <div className="p-4 border-b border-slate-200 bg-slate-50">
-                <h2 className="text-sm font-bold text-slate-800">{t('settings.conversion_tester')}</h2>
-              </div>
-              <form onSubmit={handleConvert} className="p-4 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('settings.amount_to_convert')}</label>
-                  <input type="number" step="any" required value={convForm.amount}
-                    onChange={(e) => setConvForm({ ...convForm, amount: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-md font-mono" />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('settings.from_currency')}</label>
-                    <select required value={convForm.from} onChange={(e) => setConvForm({ ...convForm, from: e.target.value })}
-                      className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white">
-                      <option value="">—</option>
-                      {currencies.filter((c) => c.active).map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('settings.to_currency')}</label>
-                    <select required value={convForm.to} onChange={(e) => setConvForm({ ...convForm, to: e.target.value })}
-                      className="w-full px-2 py-1.5 border border-slate-300 rounded-md bg-white">
-                      <option value="">—</option>
-                      {currencies.filter((c) => c.active).map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="col-span-2 flex items-center justify-between">
-                  <button type="submit" className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-md font-semibold">{t('settings.convert')}</button>
-                  {convResult && (
-                    <div className="text-sm font-bold font-mono text-emerald-700">
-                      {convResult.amount} {convResult.from} → {convResult.converted} {convResult.to} @ {convResult.rate}
-                    </div>
-                  )}
-                </div>
-              </form>
-            </div>
-          </div>
+          <CurrencyManagementPanel />
 
           {/* Period-end FX revaluation */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

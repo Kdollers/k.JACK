@@ -223,7 +223,12 @@ export default function ReportsView() {
         phone: currentCompany?.phone,
         email: currentCompany?.email,
         taxId: currentCompany?.tax_id,
-        currencyCode: currentCompany?.currency_code
+        currencyCode: currentCompany?.currency_code,
+        currencySymbol: currentCompany?.currency_symbol,
+        currencyDecimals: currentCompany?.currency_decimals,
+        currencySymbolPlacement: currentCompany?.currency_symbol_placement,
+        currencyThousandsSeparator: currentCompany?.currency_thousands_separator,
+        currencyDecimalSeparator: currentCompany?.currency_decimal_separator
       },
       {
         'printing.phone': t('common.tel'),

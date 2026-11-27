@@ -73,22 +73,89 @@ function logAudit(companyId, userId, userName, moduleName, action, recordId, des
 }
 
 /**
- * Creates and posts a Double-Entry Journal Entry.
- * Strictly verifies that Total Debits === Total Credits.
+ * Helper: looks up active effective exchange rate on or before `date`
+ * using the single JENESIS convention: 1 fromCode = X toCode.
  */
-function createJournalEntry({ companyId, date, reference, description, sourceType = 'MANUAL', sourceId = null, lines, user }) {
+function lookupEffectiveRate(db, companyId, fromCode, toCode, date) {
+  const from = String(fromCode || '').trim().toUpperCase();
+  const to = String(toCode || '').trim().toUpperCase();
+  if (!from || !to) throw new Error('Both currencies are required.');
+  if (from === to) return 1;
+  const direct = db.prepare(`
+    SELECT rate FROM exchange_rates
+    WHERE company_id = ? AND from_code = ? AND to_code = ?
+      AND COALESCE(active, 1) = 1 AND effective_date <= ?
+    ORDER BY effective_date DESC, created_at DESC LIMIT 1
+  `).get(companyId, from, to, date);
+  if (direct && direct.rate > 0) return direct.rate;
+  const inverse = db.prepare(`
+    SELECT rate FROM exchange_rates
+    WHERE company_id = ? AND from_code = ? AND to_code = ?
+      AND COALESCE(active, 1) = 1 AND effective_date <= ?
+    ORDER BY effective_date DESC, created_at DESC LIMIT 1
+  `).get(companyId, to, from, date);
+  if (inverse && inverse.rate > 0) return roundTo(1 / inverse.rate, 8);
+  throw new Error(`No active exchange rate configured for ${from} → ${to} on or before ${date}.`);
+}
+
+/**
+ * Creates and posts a Double-Entry Journal Entry.
+ * Strictly verifies that Total Debits === Total Credits in base currency.
+ * Supports optional foreign-currency entries (`currencyCode`, `exchangeRate`),
+ * preserving original foreign amounts and the transaction-date rate forever.
+ */
+function createJournalEntry({
+  companyId,
+  date,
+  reference,
+  description,
+  sourceType = 'MANUAL',
+  sourceId = null,
+  lines,
+  user,
+  currencyCode = null,
+  exchangeRate = null
+}) {
   const db = getDb();
 
   if (!lines || lines.length < 2) {
     throw new Error('Journal Entry must contain at least two lines');
   }
 
+  const entryDate = date || new Date().toISOString().split('T')[0];
+  const company = db.prepare('SELECT currency_code, currency_decimals FROM companies WHERE id = ?').get(companyId);
+  const baseCode = String(company?.currency_code || 'USD').toUpperCase();
+  const baseDecimals = company?.currency_decimals == null ? 2 : company.currency_decimals;
+  const entryCurrency = currencyCode ? String(currencyCode).trim().toUpperCase() : baseCode;
+  const isForeign = entryCurrency !== baseCode;
+
+  let effectiveRate = 1;
+  let foreignDecimals = baseDecimals;
+  if (isForeign) {
+    const curRow = db.prepare('SELECT * FROM currencies WHERE company_id = ? AND UPPER(code) = ?').get(companyId, entryCurrency);
+    if (!curRow) throw new Error(`Currency ${entryCurrency} is not configured for this company.`);
+    if (curRow.active === 0) throw new Error(`Currency ${entryCurrency} is inactive.`);
+    foreignDecimals = curRow.decimals == null ? 2 : curRow.decimals;
+    if (exchangeRate != null && exchangeRate !== '') {
+      const parsed = Number(exchangeRate);
+      if (!Number.isFinite(parsed) || !(parsed > 0)) {
+        throw new Error(`Exchange rate must be greater than zero for ${entryCurrency}.`);
+      }
+      effectiveRate = parsed;
+    } else {
+      effectiveRate = lookupEffectiveRate(db, companyId, entryCurrency, baseCode, entryDate);
+    }
+  }
+
   let totalDebit = 0;
   let totalCredit = 0;
+  let totalForeignDebit = 0;
+  let totalForeignCredit = 0;
+  const normalizedLines = [];
 
   for (const line of lines) {
-    let debit = roundTo(Number(line.debit) || 0, 2);
-    let credit = roundTo(Number(line.credit) || 0, 2);
+    let rawDebit = roundTo(Number(line.debit) || 0, isForeign ? foreignDecimals : 2);
+    let rawCredit = roundTo(Number(line.credit) || 0, isForeign ? foreignDecimals : 2);
 
     /**
      * A NEGATIVE amount is an accountant's shorthand for a correction: reduce
@@ -99,31 +166,50 @@ function createJournalEntry({ companyId, date, reference, description, sourceTyp
      * which is the same entry and keeps every report, total and balance
      * meaningful. Without this, a correcting entry could not be posted at all.
      */
-    if (debit < 0 && credit < 0) {
-      // Both sides negative: flip the whole line rather than silently guessing.
-      debit = Math.abs(debit);
-      credit = Math.abs(credit);
+    if (rawDebit < 0 && rawCredit < 0) {
+      rawDebit = Math.abs(rawDebit);
+      rawCredit = Math.abs(rawCredit);
     }
-    if (debit < 0) {
-      credit = roundTo(credit + Math.abs(debit), 2);
-      debit = 0;
-    } else if (credit < 0) {
-      debit = roundTo(debit + Math.abs(credit), 2);
-      credit = 0;
+    if (rawDebit < 0) {
+      rawCredit = roundTo(rawCredit + Math.abs(rawDebit), isForeign ? foreignDecimals : 2);
+      rawDebit = 0;
+    } else if (rawCredit < 0) {
+      rawDebit = roundTo(rawDebit + Math.abs(rawCredit), isForeign ? foreignDecimals : 2);
+      rawCredit = 0;
     }
 
-    if (debit > 0 && credit > 0) {
+    if (rawDebit > 0 && rawCredit > 0) {
       throw new Error('A single line cannot have both debit and credit amounts');
     }
-    if (debit === 0 && credit === 0) {
+    if (rawDebit === 0 && rawCredit === 0) {
       throw new Error('A journal line cannot have zero debit and zero credit');
     }
-    // Remember the corrected side, so what is written is what was validated.
-    line.debit = debit;
-    line.credit = credit;
 
-    totalDebit = roundTo(totalDebit + debit, 2);
-    totalCredit = roundTo(totalCredit + credit, 2);
+    const baseDebit = isForeign ? roundTo(rawDebit * effectiveRate, baseDecimals) : rawDebit;
+    const baseCredit = isForeign ? roundTo(rawCredit * effectiveRate, baseDecimals) : rawCredit;
+
+    line.debit = baseDebit;
+    line.credit = baseCredit;
+    normalizedLines.push({
+      accountId: line.accountId,
+      description: line.description || description,
+      debit: baseDebit,
+      credit: baseCredit,
+      foreignDebit: rawDebit,
+      foreignCredit: rawCredit
+    });
+
+    totalForeignDebit = roundTo(totalForeignDebit + rawDebit, isForeign ? foreignDecimals : 2);
+    totalForeignCredit = roundTo(totalForeignCredit + rawCredit, isForeign ? foreignDecimals : 2);
+    totalDebit = roundTo(totalDebit + baseDebit, isForeign ? baseDecimals : 2);
+    totalCredit = roundTo(totalCredit + baseCredit, isForeign ? baseDecimals : 2);
+  }
+
+  if (isForeign) {
+    const fDiff = Math.abs(totalForeignDebit - totalForeignCredit);
+    if (fDiff > 0.001) {
+      throw new Error(`Unbalanced Foreign-Currency Journal Entry (${entryCurrency}): Total Debits (${totalForeignDebit}) must equal Total Credits (${totalForeignCredit}).`);
+    }
   }
 
   const diff = Math.abs(totalDebit - totalCredit);
@@ -132,7 +218,7 @@ function createJournalEntry({ companyId, date, reference, description, sourceTyp
   }
 
   // Verify accounts belong to company
-  const accIds = lines.map(l => l.accountId);
+  const accIds = normalizedLines.map(l => l.accountId);
   const placeholders = accIds.map(() => '?').join(',');
   const validAccs = db.prepare(`SELECT id FROM accounts WHERE company_id = ? AND id IN (${placeholders})`).all(companyId, ...accIds);
   if (validAccs.length !== new Set(accIds).size) {
@@ -141,35 +227,60 @@ function createJournalEntry({ companyId, date, reference, description, sourceTyp
 
   const jeId = generateId('je');
   const entryNumber = nextSequenceNumber(companyId, 'JOURNAL', 'JE');
-  const entryDate = date || new Date().toISOString().split('T')[0];
 
   const insertJE = db.prepare(`
-    INSERT INTO journal_entries (id, company_id, entry_number, date, reference, description, source_type, source_id, total_debit, total_credit, status, created_by, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, datetime('now'))
+    INSERT INTO journal_entries (
+      id, company_id, entry_number, date, reference, description, source_type, source_id,
+      total_debit, total_credit, currency_code, exchange_rate, foreign_total,
+      status, created_by, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, datetime('now'))
   `);
 
   const insertLine = db.prepare(`
-    INSERT INTO journal_entry_lines (id, journal_entry_id, account_id, line_number, description, debit, credit)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO journal_entry_lines (
+      id, journal_entry_id, account_id, line_number, description,
+      debit, credit, foreign_debit, foreign_credit
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  insertJE.run(jeId, companyId, entryNumber, entryDate, reference || null, description, sourceType, sourceId, totalDebit, totalCredit, user?.id || 'system');
+  insertJE.run(
+    jeId, companyId, entryNumber, entryDate, reference || null, description, sourceType, sourceId,
+    totalDebit, totalCredit, entryCurrency, effectiveRate, totalForeignDebit,
+    user?.id || 'system'
+  );
 
-  lines.forEach((line, idx) => {
+  normalizedLines.forEach((line, idx) => {
     insertLine.run(
       generateId('jel'),
       jeId,
       line.accountId,
       idx + 1,
-      line.description || description,
-      roundTo(Number(line.debit) || 0, 2),
-      roundTo(Number(line.credit) || 0, 2)
+      line.description,
+      line.debit,
+      line.credit,
+      line.foreignDebit,
+      line.foreignCredit
     );
   });
 
-  logAudit(companyId, user?.id, user?.full_name, 'ACCOUNTING', 'POST', jeId, `Posted Journal Entry ${entryNumber} (${description}) for amount ${totalDebit.toFixed(2)}`);
+  logAudit(
+    companyId, user?.id, user?.full_name, 'ACCOUNTING', 'POST', jeId,
+    isForeign
+      ? `Posted Journal Entry ${entryNumber} (${description}) for ${totalForeignDebit} ${entryCurrency} @ ${effectiveRate} = ${totalDebit} ${baseCode}`
+      : `Posted Journal Entry ${entryNumber} (${description}) for amount ${totalDebit.toFixed(2)}`
+  );
 
-  return { id: jeId, entryNumber, totalDebit, totalCredit };
+  return {
+    id: jeId,
+    entryNumber,
+    totalDebit,
+    totalCredit,
+    currencyCode: entryCurrency,
+    exchangeRate: effectiveRate,
+    foreignTotal: totalForeignDebit
+  };
 }
 
 /**
@@ -615,39 +726,39 @@ function recordPayment(companyId, paymentData, user) {
       settleWithFxDifference = false
     } = paymentData;
 
-    const payAmount = roundTo(Number(amount), 2);
+    // Multi-currency bookkeeping: `amount` is ALWAYS the base-currency value.
+    // The transaction currency, its rate and the original foreign amount are
+    // preserved for history; they never overwrite the base amounts.
+    const company = db.prepare(`SELECT currency_code, currency_decimals FROM companies WHERE id = ?`).get(companyId);
+    const baseCode = String(company?.currency_code || 'USD').toUpperCase();
+    const baseDecimals = company?.currency_decimals == null ? 2 : company.currency_decimals;
+    const payCurrency = String(currencyCode || baseCode).trim().toUpperCase();
+
+    let payRate = 1;
+    if (payCurrency !== baseCode) {
+      if (exchangeRate !== null && exchangeRate !== undefined && exchangeRate !== '') {
+        payRate = Number(exchangeRate);
+        if (!Number.isFinite(payRate) || !(payRate > 0)) {
+          throw new Error(`An exchange rate is required to record a payment in ${payCurrency}.`);
+        }
+      } else {
+        // Auto-resolve effective active rate for the payment's transaction date
+        payRate = lookupEffectiveRate(db, companyId, payCurrency, baseCode, date);
+      }
+    }
+
+    const rawBaseAmount = (amount === null || amount === undefined || amount === '') && foreignAmount != null && payCurrency !== baseCode
+      ? Number(foreignAmount) * payRate
+      : Number(amount);
+    const payAmount = roundTo(rawBaseAmount, baseDecimals);
     if (!Number.isFinite(payAmount)) throw new Error('Payment amount must be a number');
     if (payAmount === 0) throw new Error('Payment amount cannot be zero');
 
-    /**
-     * A NEGATIVE amount is a refund: the money goes back out to the customer,
-     * or back in from the supplier.
-     *
-     * Every figure below is written as a signed addition or subtraction of
-     * payAmount, so a negative runs the whole posting in reverse on its own:
-     * the bank balance falls instead of rising, the invoice is marked less
-     * paid instead of more, and the customer owes more instead of less.
-     *
-     * The journal entry reverses too. Debiting the bank a negative amount is
-     * recorded as a credit to the bank, which is what a refund is.
-     */
     const isRefund = payAmount < 0;
 
     const bankAcc = db.prepare(`SELECT * FROM bank_accounts WHERE id = ? AND company_id = ?`).get(bankAccountId, companyId);
     if (!bankAcc) throw new Error('Bank/Cash account not found');
 
-    // Multi-currency bookkeeping: `amount` is ALWAYS the base-currency value.
-    // The transaction currency, its rate and the original foreign amount are
-    // preserved for history; they never overwrite the base amounts.
-    const company = db.prepare(`SELECT currency_code FROM companies WHERE id = ?`).get(companyId);
-    const baseCode = company?.currency_code || 'USD';
-    const payCurrency = currencyCode || baseCode;
-    let payRate = exchangeRate == null ? 1 : Number(exchangeRate);
-    if (payCurrency !== baseCode) {
-      if (!(payRate > 0)) throw new Error(`An exchange rate is required to record a payment in ${payCurrency}.`);
-    } else {
-      payRate = 1;
-    }
     const payForeign = foreignAmount == null
       ? roundTo(payAmount / payRate, 4)
       : roundTo(Number(foreignAmount), 4);

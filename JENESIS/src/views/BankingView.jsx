@@ -95,7 +95,12 @@ export default function BankingView() {
         phone: currentCompany?.phone,
         email: currentCompany?.email,
         taxId: currentCompany?.tax_id,
-        currencyCode: currentCompany?.currency_code
+        currencyCode: currentCompany?.currency_code,
+        currencySymbol: currentCompany?.currency_symbol,
+        currencyDecimals: currentCompany?.currency_decimals,
+        currencySymbolPlacement: currentCompany?.currency_symbol_placement,
+        currencyThousandsSeparator: currentCompany?.currency_thousands_separator,
+        currencyDecimalSeparator: currentCompany?.currency_decimal_separator
       },
       {
         'printing.phone': t('common.tel'),
@@ -147,7 +152,7 @@ export default function BankingView() {
     bank_name: '',
     account_number: '',
     account_type: 'BANK',
-    currency: 'USD',
+    currency: currentCompany?.currency_code || 'USD',
     opening_balance: 0
   });
 
@@ -213,7 +218,10 @@ export default function BankingView() {
 
   useEffect(() => {
     fetchData();
-  }, [currentCompany?.id, activeTab, refreshKey]);
+    if (currentCompany?.currency_code) {
+      setBankForm((prev) => ({ ...prev, currency: currentCompany.currency_code }));
+    }
+  }, [currentCompany?.id, currentCompany?.currency_code, activeTab, refreshKey]);
 
   const handleAddBank = async (e) => {
     e.preventDefault();
@@ -224,7 +232,13 @@ export default function BankingView() {
       });
       showToast(t('common.success', 'Saved'), 'success');
       setShowAddBankModal(false);
-      setBankForm({ bank_name: '', account_number: '', account_type: 'BANK', currency: 'USD', opening_balance: 0 });
+      setBankForm({
+        bank_name: '',
+        account_number: '',
+        account_type: 'BANK',
+        currency: currentCompany?.currency_code || 'USD',
+        opening_balance: 0
+      });
       fetchData();
     } catch (err) {
       showToast(translateError(t, err), 'error');
@@ -798,12 +812,23 @@ export default function BankingView() {
                 </div>
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">{t('common.currency')}</label>
-                  <input
-                    type="text"
+                  <select
                     value={bankForm.currency}
                     onChange={(e) => setBankForm({ ...bankForm, currency: e.target.value })}
                     className="w-full px-3 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                  />
+                  >
+                    {currencies.length > 0 ? (
+                      currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} — {c.name}{c.is_base ? ` (${t('currencies.base_badge')})` : ''}
+                        </option>
+                      ))
+                    ) : (
+                      <option value={currentCompany?.currency_code || 'USD'}>
+                        {currentCompany?.currency_code || 'USD'}
+                      </option>
+                    )}
+                  </select>
                 </div>
               </div>
 

@@ -87,13 +87,43 @@ export function buildReceiptHtml(doc = {}, company = {}, layout, options = {}) {
 
   const show = l.show || {};
 
-  const currency = doc.currency || company.currencyCode || '';
+  const currencyCode = doc.currency || company.currencyCode || '';
+  const currencySymbol = doc.currencySymbol || company.currencySymbol || currencyCode;
+  const rawDecimals = doc.currencyDecimals !== undefined
+    ? doc.currencyDecimals
+    : (company.currencyDecimals !== undefined ? company.currencyDecimals : 2);
+  const decimals = Math.max(0, Math.min(6, Number.isFinite(Number(rawDecimals)) ? Math.trunc(Number(rawDecimals)) : 2));
+  const placement = doc.currencySymbolPlacement || company.currencySymbolPlacement || null;
+  const thousandsSep = doc.currencyThousandsSeparator !== undefined
+    ? doc.currencyThousandsSeparator
+    : company.currencyThousandsSeparator;
+  const decimalSep = doc.currencyDecimalSeparator !== undefined
+    ? doc.currencyDecimalSeparator
+    : company.currencyDecimalSeparator;
+
   const money = (value) => {
     const n = Number(value);
-    if (!Number.isFinite(n)) return '0.00';
-    // A negative amount keeps its minus: a refund reads as a refund.
-    const text = Math.abs(n).toFixed(2);
-    return (n < 0 ? '-' : '') + text + (currency ? ' ' + escapeHtml(currency) : '');
+    const safe = Number.isFinite(n) ? n : 0;
+    const fixed = Math.abs(safe).toFixed(decimals);
+    const parts = fixed.split('.');
+    const intPart = thousandsSep !== undefined && thousandsSep !== null
+      ? parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, String(thousandsSep))
+      : parts[0];
+    const dSep = decimalSep !== undefined && decimalSep !== null ? String(decimalSep) : '.';
+    const text = parts.length > 1 ? `${intPart}${dSep}${parts[1]}` : intPart;
+    const sign = safe < 0 && /[1-9]/.test(text) ? '-' : '';
+    const token = String(currencySymbol || '').trim();
+    if (!token) return `${sign}${text}`;
+    const graphic = !/[A-Za-z0-9]/.test(token);
+    const normPlace = String(placement || '').trim().toLowerCase();
+    const place = (normPlace === 'before' || normPlace === 'after')
+      ? normPlace
+      : (graphic ? 'before' : 'after');
+    const safeToken = escapeHtml(token);
+    if (place === 'before') {
+      return `${sign}${safeToken}${graphic ? '' : ' '}${text}`;
+    }
+    return `${sign}${text} ${safeToken}`;
   };
 
   const lines = Array.isArray(doc.lines) ? doc.lines : [];

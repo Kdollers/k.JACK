@@ -323,17 +323,33 @@ export function AppProvider({ children }) {
     return true;
   };
 
+  const refreshCompanyContext = useCallback(async () => {
+    try {
+      const me = await apiRequest('/api/auth/me');
+      if (me && me.company) setCurrentCompany(me.company);
+      if (me && Array.isArray(me.companies)) setCompanies(me.companies);
+      if (me && Array.isArray(me.permissions)) setPermissions(me.permissions);
+      triggerRefresh();
+      return me?.company || null;
+    } catch (_) {
+      return null;
+    }
+  }, []);
+
   /**
    * Every amount in JENESIS is printed through src/money.js, so the currency
-   * sits beside the figure with a space — "1,400.00 XFA", not "XFA1,400.00" —
-   * and a code goes behind the amount while a sign such as $ stays in front.
-   * Display only: the number, its decimals and every stored value are exactly
-   * what the company configured.
+   * sits beside the figure with a space — "1,400 XAF", not "XAF1,400" —
+   * and respects the active company's decimal precision, symbol placement,
+   * and thousands/decimal separators. Display only: stored values and
+   * accounting balances are never altered.
    */
   const formatCurrency = (val) => formatMoney(val, {
     symbol: currentCompany?.currency_symbol,
     code: currentCompany?.currency_code,
-    decimals: currentCompany?.currency_decimals === undefined ? 2 : currentCompany.currency_decimals
+    decimals: currentCompany?.currency_decimals === undefined ? 2 : currentCompany.currency_decimals,
+    symbolPlacement: currentCompany?.currency_symbol_placement,
+    thousandsSeparator: currentCompany?.currency_thousands_separator,
+    decimalSeparator: currentCompany?.currency_decimal_separator
   });
 
   const formatDate = (dateStr) => {
@@ -362,6 +378,7 @@ export function AppProvider({ children }) {
         permissions,
         currentCompany,
         setCurrentCompany,
+        refreshCompanyContext,
         companies,
         switchCompany,
         currentUser,

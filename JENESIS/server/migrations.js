@@ -526,6 +526,36 @@ const MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_companies_status ON companies(status);
       `);
     }
+  },
+  {
+    version: 10,
+    name: 'currency management: formatting options, exchange-rate source/lifecycle, foreign-currency journals',
+    up(db) {
+      // Purely additive columns — never rewrites historical transactions,
+      // balances, posted journal entries, or existing company records.
+      addColumn(db, 'currencies', 'symbol_placement', "TEXT DEFAULT 'AUTO'");
+      addColumn(db, 'currencies', 'thousands_separator', "TEXT DEFAULT ','");
+      addColumn(db, 'currencies', 'decimal_separator', "TEXT DEFAULT '.'");
+
+      addColumn(db, 'exchange_rates', 'source', 'TEXT');
+      addColumn(db, 'exchange_rates', 'active', 'INTEGER DEFAULT 1');
+      addColumn(db, 'exchange_rates', 'deactivated_at', 'TEXT');
+      addColumn(db, 'exchange_rates', 'deactivated_by', 'TEXT');
+      addColumn(db, 'exchange_rates', 'updated_at', 'TEXT');
+
+      addColumn(db, 'journal_entries', 'currency_code', 'TEXT');
+      addColumn(db, 'journal_entries', 'exchange_rate', 'REAL DEFAULT 1');
+      addColumn(db, 'journal_entries', 'foreign_total', 'REAL');
+
+      addColumn(db, 'journal_entry_lines', 'foreign_debit', 'REAL DEFAULT 0');
+      addColumn(db, 'journal_entry_lines', 'foreign_credit', 'REAL DEFAULT 0');
+
+      db.exec(`
+        UPDATE exchange_rates SET active = 1 WHERE active IS NULL;
+        CREATE INDEX IF NOT EXISTS idx_exchange_rates_lookup
+          ON exchange_rates(company_id, from_code, to_code, active, effective_date DESC);
+      `);
+    }
   }
 ];
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import { useRecordMenu } from '../contextmenu/useRecordMenu';
+import { formatForeignMoney } from '../money';
 
 export default function AccountingView() {
   const { currentCompany, formatCurrency, formatDate, showToast, refreshKey } = useApp();
@@ -56,10 +57,13 @@ export default function AccountingView() {
   const [ledgerLoading, setLedgerLoading] = useState(false);
 
   // New Journal Entry Form State
+  const [currencies, setCurrencies] = useState([]);
   const [entryForm, setEntryForm] = useState({
     date: new Date().toISOString().split('T')[0],
     reference: '',
     description: '',
+    currencyCode: '',
+    exchangeRate: '',
     lines: [
       { accountId: '', description: '', debit: 0, credit: 0 },
       { accountId: '', description: '', debit: 0, credit: 0 }
@@ -81,6 +85,7 @@ export default function AccountingView() {
     try {
       const accData = await apiRequest('/api/accounts');
       setAccounts(accData);
+      apiRequest('/api/fx/currencies').then(setCurrencies).catch(() => setCurrencies([]));
       if (accData.length > 0 && !ledgerAccountId) {
         setLedgerAccountId(accData[0].id);
       }
@@ -141,21 +146,57 @@ export default function AccountingView() {
     setEntryForm({ ...entryForm, lines });
   };
 
+  const baseCurrencyCode = String(currentCompany?.currency_code || 'USD').toUpperCase();
+  const activeEntryCurrencyCode = String(entryForm.currencyCode || baseCurrencyCode).toUpperCase();
+  const isForeignEntry = activeEntryCurrencyCode !== baseCurrencyCode;
+  const activeEntryCurrencyObj = currencies.find((c) => c.code === activeEntryCurrencyCode) || null;
+  const parsedEntryRate = isForeignEntry ? Number(entryForm.exchangeRate) : 1;
+
+  const handleEntryCurrencyChange = async (newCode, dateOverride) => {
+    const code = String(newCode || baseCurrencyCode).toUpperCase();
+    const targetDate = dateOverride || entryForm.date;
+    if (code === baseCurrencyCode) {
+      setEntryForm((prev) => ({ ...prev, currencyCode: '', exchangeRate: '' }));
+      return;
+    }
+    setEntryForm((prev) => ({ ...prev, currencyCode: code, exchangeRate: '' }));
+    try {
+      const conv = await apiRequest(
+        `/api/fx/convert?amount=1&from=${encodeURIComponent(code)}&to=${encodeURIComponent(baseCurrencyCode)}&date=${encodeURIComponent(targetDate)}`
+      );
+      if (conv && Number(conv.rate) > 0) {
+        setEntryForm((prev) => (prev.currencyCode === code ? { ...prev, exchangeRate: String(conv.rate) } : prev));
+      }
+    } catch (_) { /* user may enter or configure rate */ }
+  };
+
+  const formatEntryValue = (val) => {
+    if (!isForeignEntry) return formatCurrency(val);
+    return formatForeignMoney(val, activeEntryCurrencyObj || { code: activeEntryCurrencyCode, decimals: 2 });
+  };
+
   const sumDebits = entryForm.lines.reduce((acc, l) => acc + (Number(l.debit) || 0), 0);
   const sumCredits = entryForm.lines.reduce((acc, l) => acc + (Number(l.credit) || 0), 0);
   const balanceDiff = Math.abs(sumDebits - sumCredits);
-  const isBalanced = balanceDiff < 0.001 && sumDebits > 0;
+  const isBalanced = balanceDiff < 0.001 && sumDebits > 0 && (!isForeignEntry || (Number.isFinite(parsedEntryRate) && parsedEntryRate > 0));
 
   const handlePostJournalEntry = async (e) => {
     e.preventDefault();
     if (!isBalanced) {
-      return showToast(t('accounting.unbalanced_toast', { amount: formatCurrency(balanceDiff) }), 'error');
+      return showToast(t('accounting.unbalanced_toast', { amount: formatEntryValue(balanceDiff) }), 'error');
     }
 
     try {
+      const payload = {
+        date: entryForm.date,
+        reference: entryForm.reference,
+        description: entryForm.description,
+        lines: entryForm.lines,
+        ...(isForeignEntry ? { currencyCode: activeEntryCurrencyCode, exchangeRate: parsedEntryRate } : {})
+      };
       const res = await apiRequest('/api/journal-entries', {
         method: 'POST',
-        body: JSON.stringify(entryForm)
+        body: JSON.stringify(payload)
       });
       showToast(t('accounting.posted_toast', { number: res.entryNumber }), 'success');
       setShowNewEntryModal(false);
@@ -163,6 +204,8 @@ export default function AccountingView() {
         date: new Date().toISOString().split('T')[0],
         reference: '',
         description: '',
+        currencyCode: '',
+        exchangeRate: '',
         lines: [
           { accountId: '', description: '', debit: 0, credit: 0 },
           { accountId: '', description: '', debit: 0, credit: 0 }
@@ -556,7 +599,11 @@ export default function AccountingView() {
                     type="date"
                     required
                     value={entryForm.date}
-                    onChange={(e) => setEntryForm({ ...entryForm, date: e.target.value })}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setEntryForm({ ...entryForm, date: nextDate });
+                      if (isForeignEntry) handleEntryCurrencyChange(activeEntryCurrencyCode, nextDate);
+                    }}
                     className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
@@ -583,6 +630,53 @@ export default function AccountingView() {
                 </div>
               </div>
 
+              {/* Optional Transaction Currency & Effective Exchange Rate */}
+              {currencies.length > 1 && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-blue-50 p-3.5 rounded-lg border border-blue-200">
+                  <div>
+                    <label className="block text-slate-700 font-semibold mb-1">{t('common.currency')}</label>
+                    <select
+                      value={activeEntryCurrencyCode}
+                      onChange={(e) => handleEntryCurrencyChange(e.target.value)}
+                      className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                    >
+                      {currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} — {c.name}{c.is_base ? ` (${t('currencies.base_badge')})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {isForeignEntry && (
+                    <>
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">
+                          {t('currencies.exchange_rate')} (1 {activeEntryCurrencyCode} = ? {baseCurrencyCode}) *
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          required
+                          value={entryForm.exchangeRate}
+                          onChange={(e) => setEntryForm({ ...entryForm, exchangeRate: e.target.value })}
+                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                          placeholder={'0.0000'}
+                        />
+                      </div>
+                      <div className="flex flex-col justify-center text-slate-700">
+                        <span className="text-[11px] font-semibold text-slate-500">{t('currencies.base_equivalent')}</span>
+                        <span className="font-mono font-bold text-slate-900">
+                          {Number.isFinite(parsedEntryRate) && parsedEntryRate > 0
+                            ? formatCurrency(sumDebits * parsedEntryRate)
+                            : '—'}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
               {/* Journal Lines Table */}
               <div>
                 <div className="flex justify-between items-center mb-2">
@@ -603,8 +697,8 @@ export default function AccountingView() {
                       <tr>
                         <th className="py-2 px-3 w-5/12">{t('accounting.select_account')} *</th>
                         <th className="py-2 px-3 w-3/12">{t('common.description')}</th>
-                        <th className="py-2 px-3 text-right w-2/12">{t('accounting.debit')} ($)</th>
-                        <th className="py-2 px-3 text-right w-2/12">{t('accounting.credit')} ($)</th>
+                        <th className="py-2 px-3 text-right w-2/12">{t('accounting.debit')} ({activeEntryCurrencyCode})</th>
+                        <th className="py-2 px-3 text-right w-2/12">{t('accounting.credit')} ({activeEntryCurrencyCode})</th>
                         <th className="py-2 px-2 w-8"></th>
                       </tr>
                     </thead>
@@ -677,10 +771,10 @@ export default function AccountingView() {
                           Totals:
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-900">
-                          {formatCurrency(sumDebits)}
+                          {formatEntryValue(sumDebits)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-900">
-                          {formatCurrency(sumCredits)}
+                          {formatEntryValue(sumCredits)}
                         </td>
                         <td></td>
                       </tr>
