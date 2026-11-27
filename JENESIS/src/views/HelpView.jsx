@@ -6,6 +6,7 @@ import { SHORTCUTS, formatCombo, normalizeCombo } from '../shortcuts';
 import { HELP, HELP_ORDER } from './helpContent';
 import { APP_HELP, APP_HELP_ORDER } from './appHelpContent';
 import { useAppMode } from '../context/AppModeContext';
+import { canUseCalculator, canUseMessenger } from '../appIdentity';
 
 /**
  * "How to use JENESIS" — the user guide (F1).
@@ -55,16 +56,20 @@ export default function HelpView() {
   }, [content, order, query]);
 
   const shortcutRows = useMemo(() => {
+    const calculatorAllowed = !appId || canUseCalculator(appId);
+    const messengerAllowed = !appId || canUseMessenger(appId);
     const seen = new Set();
     const rows = [];
     for (const item of SHORTCUTS) {
+      if (item.id === 'calculator' && !calculatorAllowed) continue;
+      if (item.id === 'messenger' && !messengerAllowed) continue;
       const combo = normalizeCombo(item.combo);
       if (seen.has(combo)) continue;
       seen.add(combo);
       rows.push({ combo, label: t(`shortcuts.${item.key}`) });
     }
     return rows;
-  }, [t]);
+  }, [t, appId]);
 
   const calculatorKeys = [
     { keys: '0 – 9', label: t('help.calc_digits') },
@@ -194,25 +199,27 @@ export default function HelpView() {
                   </table>
                 </div>
 
-                <div>
-                  <h3 className="text-xs font-bold text-slate-700 mb-2">{t('help.calculator_keys')}</h3>
-                  <div className="overflow-hidden border border-slate-200 rounded-md">
-                    <table className="w-full text-xs">
-                      <tbody className="divide-y divide-slate-100">
-                        {calculatorKeys.map((row) => (
-                          <tr key={row.keys}>
-                            <td className="py-1.5 px-3 w-40">
-                              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-mono font-semibold text-slate-700">
-                                {row.keys}
-                              </kbd>
-                            </td>
-                            <td className="py-1.5 px-3 text-slate-700">{row.label}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                {(!appId || canUseCalculator(appId)) && (
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-700 mb-2">{t('help.calculator_keys')}</h3>
+                    <div className="overflow-hidden border border-slate-200 rounded-md">
+                      <table className="w-full text-xs">
+                        <tbody className="divide-y divide-slate-100">
+                          {calculatorKeys.map((row) => (
+                            <tr key={row.keys}>
+                              <td className="py-1.5 px-3 w-40">
+                                <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-mono font-semibold text-slate-700">
+                                  {row.keys}
+                                </kbd>
+                              </td>
+                              <td className="py-1.5 px-3 text-slate-700">{row.label}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
           </section>

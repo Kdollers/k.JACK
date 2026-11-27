@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useEscapeLayer } from '../context/ShortcutsContext';
+import { currentAppId, canUseCalculator } from '../appIdentity';
 import { X, Calculator, Delete, Minus, GripHorizontal } from 'lucide-react';
 
 /**
@@ -34,6 +35,8 @@ function formatResult(n) {
 
 export default function CalculatorModal({ onClose }) {
   const { t } = useI18n();
+  const activeAppId = currentAppId();
+  const calculatorAllowed = !activeAppId || canUseCalculator(activeAppId);
   const [display, setDisplay] = useState('0');
   const [accumulator, setAccumulator] = useState(null); // { value, op }
   const [freshEntry, setFreshEntry] = useState(true);
@@ -142,6 +145,7 @@ export default function CalculatorModal({ onClose }) {
   useEscapeLayer({
     id: 'calculator',
     priority: 90,
+    active: calculatorAllowed,
     captureKeys: true,
     onEscape: () => { onClose(); return true; },
     onKey: (event) => {
@@ -206,6 +210,8 @@ export default function CalculatorModal({ onClose }) {
   const shellStyle = position
     ? { position: 'fixed', left: `${position.x}px`, top: `${position.y}px`, margin: 0 }
     : undefined;
+
+  if (!calculatorAllowed) return null;
 
   if (minimised) {
     return (

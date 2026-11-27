@@ -3,7 +3,8 @@ import { MessageSquare, Send, X, Minus, Wifi, WifiOff, Check, CheckCheck, Search
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { useShortcuts, useEscapeLayer } from '../context/ShortcutsContext';
-import { apiRequest, getSessionToken } from '../services/api';
+import { apiRequest, getServerUrl, getSessionToken } from '../services/api';
+import { currentAppId, canUseMessenger } from '../appIdentity';
 import ConfirmDialog from './ConfirmDialog';
 
 /**
@@ -21,6 +22,9 @@ export default function MessengerPanel() {
   const { currentUser, showToast } = useApp();
   const { t } = useI18n();
   const { messengerOpen, closeMessenger, messengerUnread, setMessengerUnread } = useShortcuts();
+  const activeAppId = currentAppId();
+  const messengerAllowed = !activeAppId || canUseMessenger(activeAppId);
+  const effectiveOpen = messengerAllowed && messengerOpen;
 
   const [peers, setPeers] = useState([]);
   const [conversations, setConversations] = useState([]);
@@ -66,19 +70,19 @@ export default function MessengerPanel() {
 
   // Initial load + polling fallback (also covers users without SSE support).
   useEffect(() => {
-    if (!messengerOpen) return undefined;
+    if (!effectiveOpen) return undefined;
     loadConversations();
     const id = setInterval(loadConversations, 20000);
     return () => clearInterval(id);
-  }, [messengerOpen, loadConversations]);
+  }, [effectiveOpen, loadConversations]);
 
   useEffect(() => {
-    if (messengerOpen && activePeerId) loadThread(activePeerId);
-  }, [messengerOpen, activePeerId, loadThread]);
+    if (effectiveOpen && activePeerId) loadThread(activePeerId);
+  }, [effectiveOpen, activePeerId, loadThread]);
 
   // --- live updates (SSE with automatic reconnect) --------------------------
   useEffect(() => {
-    if (!messengerOpen) return undefined;
+    if (!effectiveOpen) return undefined;
     let stopped = false;
     let reconnectTimer = null;
 
@@ -87,10 +91,14 @@ export default function MessengerPanel() {
       const controller = new AbortController();
       streamAbortRef.current = controller;
       try {
-        const res = await fetch('/api/messenger/stream', {
+        const appId = currentAppId();
+        const base = getServerUrl();
+        const streamUrl = base ? `${base}/api/messenger/stream` : '/api/messenger/stream';
+        const res = await fetch(streamUrl, {
           headers: {
             Accept: 'text/event-stream',
-            ...(getSessionToken() ? { Authorization: `Bearer ${getSessionToken()}` } : {})
+            ...(getSessionToken() ? { Authorization: `Bearer ${getSessionToken()}` } : {}),
+            ...(appId ? { 'X-JENESIS-App': appId } : {})
           },
           signal: controller.signal
         });
@@ -140,13 +148,13 @@ export default function MessengerPanel() {
       streamAbortRef.current?.abort();
       setConnected(false);
     };
-  }, [messengerOpen, activePeerId, currentUser?.id, loadConversations, setMessengerUnread]);
+  }, [effectiveOpen, activePeerId, currentUser?.id, loadConversations, setMessengerUnread]);
 
   // --- Escape: close the panel (confirm first if a draft would be lost) -----
   useEscapeLayer({
     id: 'messenger',
     priority: 80,
-    active: messengerOpen,
+    active: effectiveOpen,
     onEscape: () => {
       if (draft.trim()) {
         setConfirmClose(true);
@@ -205,7 +213,7 @@ export default function MessengerPanel() {
     return [...extra].filter((p) => `${p.full_name} ${p.username}`.toLowerCase().includes(q));
   }, [peers, conversations, search]);
 
-  if (!messengerOpen) return null;
+  if (!effectiveOpen) return null;
 
   const activePeer = conversations.find((c) => c.peer.id === activePeerId)?.peer
     || peers.find((p) => p.id === activePeerId)

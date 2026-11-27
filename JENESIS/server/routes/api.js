@@ -54,6 +54,7 @@ const records = require('../records');
 const taxRates = require('../taxRates');
 const sellerRoutes = require('./seller');
 const accessPoint = require('../accessPoint');
+const printingProfiles = require('../printingProfiles');
 const {
   enforceApplicationAccess
 } = require('../appScope');
@@ -3035,6 +3036,73 @@ router.get('/records/:type/:id/history', requirePermission('records:deactivate')
     res.json({ total, references, canDelete: total === 0 });
   } catch (err) {
     records.toHttpError(err, res);
+  }
+});
+
+
+// --------------------------------------------------------------------------
+// 19b. INDEPENDENT PRINTING PROFILES (Seller & Accounting & Business)
+//
+// Configured in JENESIS Settings & Access Point. Seller ('seller') and
+// Accounting & Business ('admin') each own an independent persisted profile
+// row so changes to one can never overwrite the other and preferences survive
+// restarts. Only administrators (company:manage) may modify profiles; working
+// apps read their own profile when printing receipts or documents.
+// --------------------------------------------------------------------------
+router.get(
+  '/printing/profiles',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      res.json({ profiles: printingProfiles.listProfiles(getDb(), companyId) });
+    } catch (err) {
+      res.status(400).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.get(
+  '/printing/profiles/:profileId',
+  requireAnyPermission('settings:access', 'company:manage', 'sales:read', 'purchases:read', 'accounting:read'),
+  (req, res) => {
+    const { companyId } = getSessionContext(req);
+    try {
+      res.json(printingProfiles.getProfile(getDb(), companyId, req.params.profileId));
+    } catch (err) {
+      res.status(err.code === 'INVALID_PRINTING_PROFILE' ? 400 : 500).json(asErrorResponse(err));
+    }
+  }
+);
+
+router.put('/printing/profiles/:profileId', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const layout = (req.body && req.body.layout) ? req.body.layout : req.body;
+    const saved = printingProfiles.saveProfile(getDb(), {
+      companyId,
+      profileId: req.params.profileId,
+      layout,
+      user
+    });
+    res.json(saved);
+  } catch (err) {
+    res.status(err.code === 'INVALID_PRINTING_PROFILE' || err.code === 'INVALID_LAYOUT' ? 400 : 500)
+      .json(asErrorResponse(err));
+  }
+});
+
+router.post('/printing/profiles/:profileId/reset', requirePermission('company:manage'), (req, res) => {
+  const { companyId, user } = getSessionContext(req);
+  try {
+    const reset = printingProfiles.resetProfile(getDb(), {
+      companyId,
+      profileId: req.params.profileId,
+      user
+    });
+    res.json(reset);
+  } catch (err) {
+    res.status(err.code === 'INVALID_PRINTING_PROFILE' ? 400 : 500).json(asErrorResponse(err));
   }
 });
 

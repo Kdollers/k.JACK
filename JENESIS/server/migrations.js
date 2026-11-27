@@ -441,6 +441,28 @@ const MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_config_events_company ON config_events(company_id, id);
       `);
     }
+  },
+  {
+    version: 7,
+    name: 'printing profiles: independent Seller and Accounting & Business printing configurations',
+    up(db) {
+      // Independent printing profiles configured in JENESIS Settings & Access
+      // Point. Seller ('seller') and Accounting & Business ('admin') each own
+      // their own row, so editing one profile can never overwrite the other
+      // and saved layouts/printers survive application and service restarts.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS printing_profiles (
+          company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          profile_id TEXT NOT NULL,
+          layout_json TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          updated_by TEXT,
+          PRIMARY KEY (company_id, profile_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_printing_profiles_company ON printing_profiles(company_id);
+      `);
+    }
   }
 ];
 

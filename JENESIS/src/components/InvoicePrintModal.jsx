@@ -6,7 +6,11 @@ import { useI18n } from '../i18n';
 import { Printer, X, Download, Receipt } from 'lucide-react';
 import JenesisLogo from './JenesisLogo';
 import { buildReceiptHtml } from '../receipt/buildReceiptHtml.js';
-import { defaultReceiptLayout, normaliseReceiptLayout } from '../receipt/receiptLayout.js';
+import {
+  defaultProfileLayout,
+  normaliseReceiptLayout,
+  resolvePrintingProfileId
+} from '../receipt/receiptLayout.js';
 import useReceiptPrinting from '../receipt/useReceiptPrinting.js';
 
 export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }) {
@@ -36,17 +40,18 @@ export default function InvoicePrintModal({ invoice, onClose, type = 'INVOICE' }
     window.print();
   };
 
-  // Printing a till receipt uses this application's saved receipt layout on
-  // this computer. It is READ ONLY: the document already exists and nothing
-  // about it changes. Printing twice gives two pieces of paper, never two
-  // sales.
-  const printing = useReceiptPrinting(app?.id || 'seller');
+  // Printing a till receipt uses THIS application's independent printing
+  // profile ('seller' in JENESIS Seller, 'admin' in JENESIS Accounting &
+  // Business). It is READ ONLY: the document already exists and nothing about
+  // it changes. Printing twice gives two pieces of paper, never two sales.
+  const printingProfileId = resolvePrintingProfileId(app?.id);
+  const printing = useReceiptPrinting(printingProfileId);
   const [receiptNote, setReceiptNote] = useState(null);
 
   const handlePrintReceipt = async () => {
     setReceiptNote(null);
     const stored = await printing.loadLayout();
-    const layout = normaliseReceiptLayout(stored || defaultReceiptLayout());
+    const layout = normaliseReceiptLayout(stored || defaultProfileLayout(printingProfileId));
 
     const doc = {
       number: docNumber,

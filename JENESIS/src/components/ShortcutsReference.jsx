@@ -2,15 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { X, Keyboard } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useShortcuts, useEscapeLayer } from '../context/ShortcutsContext';
+import { useAppMode } from '../context/AppModeContext';
+import { canUseCalculator, canUseMessenger } from '../appIdentity';
 import { SHORTCUTS, formatCombo, normalizeCombo, searchShortcuts } from '../shortcuts';
 
 /**
  * Searchable keyboard-shortcut reference (Ctrl+/ or the Help screen).
  * Every entry comes from the single SHORTCUTS catalogue, so what the user
- * reads is exactly what the application listens for.
+ * reads is exactly what the application listens for. Calculator and Messenger
+ * shortcuts are omitted in applications where those tools are unavailable.
  */
 export default function ShortcutsReference() {
   const { t } = useI18n();
+  const { appId } = useAppMode();
   const { closeReference } = useShortcuts();
   const [query, setQuery] = useState('');
 
@@ -18,9 +22,13 @@ export default function ShortcutsReference() {
   useEscapeLayer({ id: 'shortcuts-reference', priority: 100, onEscape: () => { closeReference(); return true; } });
 
   const entries = useMemo(() => {
+    const calculatorAllowed = !appId || canUseCalculator(appId);
+    const messengerAllowed = !appId || canUseMessenger(appId);
     const seen = new Set();
     const list = [];
     for (const item of SHORTCUTS) {
+      if (item.id === 'calculator' && !calculatorAllowed) continue;
+      if (item.id === 'messenger' && !messengerAllowed) continue;
       const combo = normalizeCombo(item.combo);
       const dedupeKey = `${combo}|${item.key}`;
       if (seen.has(dedupeKey)) continue;
@@ -28,7 +36,7 @@ export default function ShortcutsReference() {
       list.push({ ...item, combo, label: t(`shortcuts.${item.key}`) });
     }
     return list;
-  }, [t]);
+  }, [t, appId]);
 
   const groups = [
     { id: 'document', label: t('shortcuts.group_document') },

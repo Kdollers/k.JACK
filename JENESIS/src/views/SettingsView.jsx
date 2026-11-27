@@ -30,6 +30,7 @@ import { useRecordMenu } from '../contextmenu/useRecordMenu';
 import UsersPanel from '../components/settings/UsersPanel';
 import TaxesPanel from '../components/settings/TaxesPanel';
 import ReceiptPrintSettings from '../components/ReceiptPrintSettings.jsx';
+import { PRINTING_PROFILE_IDS, PRINTING_PROFILES } from '../receipt/receiptLayout.js';
 
 /**
  * A sample receipt for the printing preview. It deliberately shows the cases
@@ -58,13 +59,16 @@ const SAMPLE_RECEIPT = {
 };
 
 export default function SettingsView() {
-  const { currentCompany, companies, switchCompany, showToast, refreshKey, triggerRefresh, logout } = useApp();
-  // Which application these printing settings belong to. Receipt layouts are
-  // remembered per computer AND per application, so a Seller who sets a 58 mm
-  // till roll is never overwritten by an Admin saving an 80 mm layout in the
-  // back office - even though both are saved on the same machine.
+  const { currentCompany, companies, switchCompany, showToast, refreshKey, triggerRefresh, logout, hasPermission } = useApp();
+  // JENESIS Settings & Access Point configures TWO independent printing
+  // profiles: 'seller' (JENESIS Seller) and 'admin' (JENESIS Accounting &
+  // Business). Editing one profile never overwrites the other.
   const { app } = useAppMode();
-  const appIdForPrinting = app?.id || 'settings';
+  const [activePrintProfile, setActivePrintProfile] = useState(() =>
+    app?.id === 'admin' ? 'admin' : 'seller'
+  );
+  const [profileSummaries, setProfileSummaries] = useState({});
+  const canEditPrinting = typeof hasPermission === 'function' ? hasPermission('company:manage') : true;
   const { lang, setLang, t } = useI18n();
   // Right-click on a user, a tax rate or a currency: copy, edit, deactivate,
   // reactivate or delete — each only when this user may do it.
@@ -78,6 +82,19 @@ export default function SettingsView() {
   // (rather than read from the context) so the filter is respected.
   const [userStatus, setUserStatus] = useState('active');
   const [userList, setUserList] = useState([]);
+
+  const fetchPrintingSummaries = useCallback(async () => {
+    try {
+      const res = await apiRequest('/api/printing/profiles');
+      if (res && res.profiles) setProfileSummaries(res.profiles);
+    } catch (_) {
+      // Offline or unauthenticated fallback — individual profile editor still loads locally.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'printing') fetchPrintingSummaries();
+  }, [activeTab, fetchPrintingSummaries, refreshKey]);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -475,19 +492,76 @@ export default function SettingsView() {
         </div>
       )}
 
-      {/* Printing Tab: the printer, the paper and the shape of a receipt.
-          The settings belong to THIS application on THIS computer, so a
-          Seller's till roll is never replaced by an Admin's back-office
-          layout. Nothing here reads or changes a transaction. */}
+      {/* Printing Tab: independent printing profiles for JENESIS Seller and
+          JENESIS Accounting & Business. Each profile keeps its own printer,
+          paper size, appearance and content settings so editing one never
+          overwrites the other. Nothing here reads or changes a transaction. */}
       {activeTab === 'printing' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-4xl">
-          <div className="border-b border-slate-200 pb-4 mb-5">
-            <h2 className="text-sm font-bold text-slate-800">{t('settings.tab_printing')}</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">{t('printing.preview_hint')}</p>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-4xl space-y-5">
+          <div className="border-b border-slate-200 pb-4">
+            <h2 className="text-sm font-bold text-slate-800">{t('printing.profiles_title')}</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t('printing.profiles_subtitle')}</p>
+          </div>
+
+          {/* Independent profile selector cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist" aria-label={t('printing.profiles_title')}>
+            {PRINTING_PROFILE_IDS.map((pid) => {
+              const profile = PRINTING_PROFILES[pid];
+              const isSelected = activePrintProfile === pid;
+              const summary = profileSummaries[pid]?.layout || null;
+              const toneBorder = pid === 'seller'
+                ? (isSelected ? 'border-rose-300 bg-rose-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50 bg-white')
+                : (isSelected ? 'border-blue-300 bg-blue-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50 bg-white');
+              const dotClass = pid === 'seller' ? 'bg-rose-600' : 'bg-blue-600';
+
+              return (
+                <button
+                  key={pid}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  data-testid={`printing-profile-tab-${pid}`}
+                  onClick={() => setActivePrintProfile(pid)}
+                  className={`text-left rounded-xl border p-3.5 transition ${toneBorder}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center space-x-2">
+                      <span className={`w-2.5 h-2.5 rounded-full ${dotClass}`} aria-hidden="true" />
+                      <span className="text-xs font-bold text-slate-900">{t(profile.nameKey)}</span>
+                    </span>
+                    {isSelected ? (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-900 text-white">
+                        {t('printing.profile_active')}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">{t(profile.descKey)}</p>
+                  {summary ? (
+                    <div className="mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                      <span>
+                        <strong>{t('printing.printer')}:</strong>{' '}
+                        {summary.printerName || t('printing.printer_default')}
+                      </span>
+                      <span>
+                        <strong>{t('printing.section_paper')}:</strong> {summary.paper}
+                      </span>
+                      {summary.title ? (
+                        <span>
+                          <strong>{t('printing.field_title')}:</strong> {summary.title}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           <ReceiptPrintSettings
-            appId={appIdForPrinting}
+            key={activePrintProfile}
+            appId={activePrintProfile}
+            canEdit={canEditPrinting}
+            onSaved={fetchPrintingSummaries}
             company={{
               name: currentCompany?.name,
               legalName: currentCompany?.legal_name,

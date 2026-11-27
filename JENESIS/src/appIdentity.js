@@ -48,6 +48,7 @@ export const APPS = {
     favicon: '/favicon-seller.png',
     accent: { light: '#dc2626', dark: '#f87171', deep: '#450a0a' },
     defaultView: 'dashboard',
+    tools: { calculator: true, messenger: true },
     views: ['dashboard', 'sales', 'customers', 'inventory', 'help']
   },
   maintenance: {
@@ -62,6 +63,9 @@ export const APPS = {
     favicon: '/favicon-maintenance.png',
     accent: { light: '#16a34a', dark: '#4ade80', deep: '#052e16' },
     defaultView: 'maintenance',
+    // Calculator and Messenger are strictly unavailable inside Network &
+    // Maintenance (enforced across UI, shortcuts, callbacks, overlays and API).
+    tools: { calculator: false, messenger: false },
     // No dashboard and no inventory: a maintenance window must not be able to
     // reach financial totals or stock screens at all. It opens on its own
     // screen and has nothing else.
@@ -79,6 +83,7 @@ export const APPS = {
     favicon: '/favicon-admin.png',
     accent: { light: '#2563eb', dark: '#60a5fa', deep: '#0b1f4b' },
     defaultView: 'dashboard',
+    tools: { calculator: true, messenger: true },
     // Configuration is no longer here. Company, users, permissions, taxes,
     // currencies and appearance belong to JENESIS Settings & Access Point,
     // where they are managed once for all four applications instead of being
@@ -100,6 +105,9 @@ export const APPS = {
     favicon: '/favicon-settings.png',
     accent: { light: '#d97706', dark: '#fbbf24', deep: '#451a03' },
     defaultView: 'settings',
+    // Calculator and Messenger are strictly unavailable inside Settings &
+    // Access Point (enforced across UI, shortcuts, callbacks, overlays and API).
+    tools: { calculator: false, messenger: false },
     // Configuration changes the company record, the users and their
     // permissions, so the application itself is gated: a user who may
     // not configure anything is told so instead of being shown a screen
@@ -108,6 +116,29 @@ export const APPS = {
     views: ['settings', 'help']
   }
 };
+
+/** Built-in interactive tools gated per application. */
+export const TOOL_IDS = ['calculator', 'messenger'];
+
+/**
+ * True ONLY when the given application permits the named built-in tool.
+ *  - Seller ('seller') & Accounting & Business ('admin'): both allowed.
+ *  - Settings & Access Point ('settings') & Network & Maintenance ('maintenance'):
+ *    neither is allowed.
+ *  - Unknown or missing application id: denied by default.
+ */
+export function canUseTool(appId, toolId) {
+  const app = APPS[appId];
+  return Boolean(app && app.tools && app.tools[toolId] === true);
+}
+
+export function canUseCalculator(appId) {
+  return canUseTool(appId, 'calculator');
+}
+
+export function canUseMessenger(appId) {
+  return canUseTool(appId, 'messenger');
+}
 
 /** The product mark itself (used before an application is chosen). */
 export const PRODUCT = {

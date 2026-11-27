@@ -897,7 +897,9 @@
     "FX_SETTLE_BASE_CURRENCY": "FX settlement requires a foreign-currency payment.",
     "FX_ACCOUNTS_MISSING": "FX gain/loss accounts (4800/5900) are missing for this company.",
     "FX_REVALUATION_EXISTS": "A revaluation has already been posted for this date.",
-    "NO_FX_EXPOSURE": "No open foreign-currency balances to revalue."
+    "NO_FX_EXPOSURE": "No open foreign-currency balances to revalue.",
+    "INVALID_PRINTING_PROFILE": "Unknown printing profile. Choose Seller or Accounting & Business.",
+    "INVALID_LAYOUT": "The printing layout submitted is not valid."
   },
   "calculator": {
     "title": "Calculator",
@@ -1319,6 +1321,18 @@
     "method": "Method",
     "returned": "returned",
     "includes_returns": "Includes returned items",
-    "tab_printing": "Printing"
+    "tab_printing": "Printing",
+    "profiles_title": "Independent Printing Profiles",
+    "profiles_subtitle": "Configure separate printing profiles for JENESIS Seller and JENESIS Accounting & Business. Saving one profile never overwrites the other.",
+    "profile_seller": "JENESIS Seller Profile",
+    "profile_seller_desc": "Counter sales receipts, till rolls and point-of-sale printing.",
+    "profile_accounting": "JENESIS Accounting & Business Profile",
+    "profile_accounting_desc": "Back-office invoices, purchase bills and accounting documents.",
+    "profile_active": "Editing",
+    "preferred_printer_name": "Assigned printer name (optional)",
+    "preferred_printer_hint": "Select a detected printer above or type a printer name to keep for this profile.",
+    "reset_profile": "Restore profile defaults",
+    "reset_done": "This printing profile was restored to its defaults.",
+    "read_only_notice": "You can view these printing profiles, but only an administrator may change or save them."
   }
 }

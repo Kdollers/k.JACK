@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useShortcuts } from '../context/ShortcutsContext';
 import { useI18n } from '../i18n';
 import { useAppMode } from '../context/AppModeContext';
+import { canUseCalculator, canUseMessenger } from '../appIdentity';
 import JenesisLogo from './JenesisLogo';
 import ThemeToggle from './ThemeToggle';
 import { comboFor } from '../shortcuts';
@@ -51,13 +52,21 @@ export default function Navbar() {
 
   const currentLang = languages.find((l) => l.code === lang) || languages[0];
 
-  // The badge is refreshed on a timer so an unread message is noticed even if
-  // the Messenger panel has never been opened in this session.
+  // The header carries the identity of the application this window is.
+  const { app } = useAppMode();
+  const appTone = app ? app.tone : 'brand';
+  const calculatorAllowed = canUseCalculator(app?.id);
+  const messengerAllowed = canUseMessenger(app?.id);
+
+  // The badge is refreshed on a timer only in applications that offer
+  // Messenger (Seller and Accounting & Business). Settings & Access Point and
+  // Network & Maintenance never show or poll Messenger.
   useEffect(() => {
+    if (!messengerAllowed) return undefined;
     refreshMessengerUnread?.();
     const id = setInterval(() => refreshMessengerUnread?.(), 30000);
     return () => clearInterval(id);
-  }, [refreshMessengerUnread]);
+  }, [refreshMessengerUnread, messengerAllowed]);
 
   const roleColors = {
     admin: 'bg-red-900/60 text-red-200 border-red-700',
@@ -67,10 +76,6 @@ export default function Navbar() {
     inventory: 'bg-purple-900/60 text-purple-200 border-purple-700',
     manager: 'bg-indigo-900/60 text-indigo-200 border-indigo-700'
   };
-
-  // The header carries the identity of the application this window is.
-  const { app } = useAppMode();
-  const appTone = app ? app.tone : 'brand';
 
   return (
     <header className="h-14 bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between px-4 select-none z-30 relative shadow-md">
@@ -153,40 +158,45 @@ export default function Navbar() {
           <span>{new Date().toISOString().split('T')[0]}</span>
         </div>
 
-        {/* Built-in Calculator (computes amounts only — never posts transactions) */}
-        <button
-          onClick={toggleCalculator}
-          title={`${t('calculator.title')} (${comboFor('calculator')})`}
-          aria-label={t('calculator.title')}
-          className="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700 transition"
-        >
-          <Calculator className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">{t('calculator.title')}</span>
-        </button>
+        {/* Built-in Calculator (Seller and Accounting & Business only — computes amounts, never posts) */}
+        {calculatorAllowed && (
+          <button
+            onClick={toggleCalculator}
+            title={`${t('calculator.title')} (${comboFor('calculator')})`}
+            aria-label={t('calculator.title')}
+            data-testid="navbar-calculator-btn"
+            className="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700 transition"
+          >
+            <Calculator className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">{t('calculator.title')}</span>
+          </button>
+        )}
 
-        {/* JENESIS Messenger — internal chat with colleagues. The keys are
-            read from the shortcut list, never written here again. */}
-        <button
-          onClick={toggleMessenger}
-          title={`${t('messenger.title')} (${comboFor('messenger')})`}
-          aria-label={t('messenger.title')}
-          aria-haspopup="dialog"
-          aria-expanded={messengerOpen}
-          className={`relative flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white px-2.5 py-1.5 rounded border transition ${
-            messengerOpen ? 'bg-emerald-700 border-emerald-600' : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700'
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">{t('messenger.title')}</span>
-          {messengerUnread > 0 && (
-            <span
-              className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center"
-              aria-label={t('messenger.unread_badge', { count: messengerUnread })}
-            >
-              {messengerUnread > 99 ? '99+' : messengerUnread}
-            </span>
-          )}
-        </button>
+        {/* JENESIS Messenger — Seller and Accounting & Business only. */}
+        {messengerAllowed && (
+          <button
+            onClick={toggleMessenger}
+            title={`${t('messenger.title')} (${comboFor('messenger')})`}
+            aria-label={t('messenger.title')}
+            aria-haspopup="dialog"
+            aria-expanded={messengerOpen}
+            data-testid="navbar-messenger-btn"
+            className={`relative flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white px-2.5 py-1.5 rounded border transition ${
+              messengerOpen ? 'bg-emerald-700 border-emerald-600' : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">{t('messenger.title')}</span>
+            {messengerUnread > 0 && (
+              <span
+                className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center"
+                aria-label={t('messenger.unread_badge', { count: messengerUnread })}
+              >
+                {messengerUnread > 99 ? '99+' : messengerUnread}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Appearance: Light / Dark / System (same theme manager as Settings) */}
         <ThemeToggle variant="button" />

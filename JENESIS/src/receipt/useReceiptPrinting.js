@@ -1,21 +1,26 @@
 /**
- * useReceiptPrinting.js — the interface's side of receipt printing.
+ * useReceiptPrinting.js — the interface's side of receipt printing & independent
+ * printing profiles.
  *
  * The web interface cannot reach a printer by itself: it runs in a sandbox.
  * When JENESIS is running as a desktop application the work is done through
  * the small, explicit bridge on window.genesisDesktop, and when it is not —
  * a browser on a networked computer, say — it falls back to the browser's own
- * print dialog so printing still works, just without the printer list.
+ * print dialog so printing still works, just without the OS printer list.
  *
  * The hook never changes a transaction. It renders a document and hands it
  * over. Printing twice gives two pieces of paper, not two sales.
  *
- * Layouts are remembered PER COMPUTER and PER APPLICATION. The application id
- * is part of every request, so a Seller who sets a 58 mm roll on the till can
- * never have it replaced by an Admin saving an 80 mm layout in the back
- * office, even though both are saved on the same machine.
+ * Layouts are stored independently per printing profile ('seller' vs 'admin')
+ * in BOTH the shared backend database (/api/printing/profiles/:profileId) and,
+ * when running inside Electron, the local desktop preferences file
+ * (receipt-layouts.json). Saving one profile can never overwrite the other,
+ * and saved printer names and preferences survive application and service
+ * restarts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiRequest } from '../services/api';
+import { isPrintingProfileId } from './receiptLayout.js';
 
 /** The bridge the preload script exposes; absent in a plain browser. */
 function bridge() {
@@ -28,12 +33,20 @@ function bridge() {
   }
 }
 
+function hasSession() {
+  try {
+    return typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('genesis_session_token'));
+  } catch (_) {
+    return false;
+  }
+}
+
 export function isDesktopPrinting() {
   return !!bridge();
 }
 
 /**
- * @param {string} appId  'seller' | 'maintenance' | 'admin' | 'settings'
+ * @param {string} appId  'seller' | 'admin' (or 'maintenance' | 'settings')
  */
 export default function useReceiptPrinting(appId) {
   const [printers, setPrinters] = useState([]);
@@ -75,25 +88,112 @@ export default function useReceiptPrinting(appId) {
 
   useEffect(() => { refreshPrinters(); }, [refreshPrinters]);
 
-  /** The saved layout for this application on this computer, or null. */
+  /**
+   * Loads the saved layout for this profile/application.
+   * Reads from the shared backend printing_profiles table (when signed in) and
+   * the Electron desktop store (when running on desktop), so saved settings
+   * survive both application and service restarts.
+   */
   const loadLayout = useCallback(async () => {
     const b = bridge();
-    if (!b || !b.loadReceiptLayout) return null;
-    try {
-      return await b.loadReceiptLayout(appId);
-    } catch (_) {
-      return null;
+    let desktopLayout = null;
+    if (b && b.loadReceiptLayout) {
+      try {
+        desktopLayout = await b.loadReceiptLayout(appId);
+      } catch (_) {
+        desktopLayout = null;
+      }
     }
+
+    if (isPrintingProfileId(appId) && hasSession()) {
+      try {
+        const res = await apiRequest(`/api/printing/profiles/${encodeURIComponent(appId)}`);
+        if (res && res.layout) {
+          if (res.saved) {
+            return {
+              ...res.layout,
+              // Preserve a local desktop printer name if the server profile has
+              // not named a specific printer yet.
+              printerName: res.layout.printerName || (desktopLayout && desktopLayout.printerName) || null
+            };
+          }
+          // Server has no explicit override yet: honour desktop layout if saved,
+          // otherwise return the profile's default layout from the server.
+          return desktopLayout || res.layout;
+        }
+      } catch (_) {
+        // Offline or unauthenticated fallback: use desktop layout if present.
+      }
+    }
+
+    return desktopLayout;
   }, [appId]);
 
+  /**
+   * Saves the layout for THIS profile only.
+   * Persists to the backend SQLite database (enforcing company:manage) and, in
+   * desktop mode, also writes the local Electron preferences file.
+   */
   const saveLayout = useCallback(async (layout) => {
     const b = bridge();
-    if (!b || !b.saveReceiptLayout) return false;
-    try {
-      return await b.saveReceiptLayout(appId, layout);
-    } catch (_) {
-      return false;
+    let serverSaved = false;
+
+    if (isPrintingProfileId(appId) && hasSession()) {
+      try {
+        await apiRequest(`/api/printing/profiles/${encodeURIComponent(appId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ layout })
+        });
+        serverSaved = true;
+      } catch (err) {
+        // An explicit authorization refusal (403) must NOT be bypassed by
+        // saving locally.
+        if (err && (err.status === 401 || err.status === 403)) {
+          return false;
+        }
+      }
     }
+
+    let desktopSaved = false;
+    if (b && b.saveReceiptLayout) {
+      try {
+        desktopSaved = Boolean(await b.saveReceiptLayout(appId, layout));
+      } catch (_) {
+        desktopSaved = false;
+      }
+    }
+
+    return serverSaved || desktopSaved;
+  }, [appId]);
+
+  /**
+   * Resets THIS profile only back to its defaults, leaving the other profile
+   * completely untouched.
+   */
+  const resetLayout = useCallback(async (fallbackLayout) => {
+    const b = bridge();
+    let serverResult = null;
+
+    if (isPrintingProfileId(appId) && hasSession()) {
+      try {
+        serverResult = await apiRequest(`/api/printing/profiles/${encodeURIComponent(appId)}/reset`, {
+          method: 'POST'
+        });
+      } catch (err) {
+        if (err && (err.status === 401 || err.status === 403)) {
+          return { ok: false, layout: null };
+        }
+      }
+    }
+
+    const nextLayout = (serverResult && serverResult.layout) || fallbackLayout || null;
+    if (b && b.saveReceiptLayout && nextLayout) {
+      try {
+        await b.saveReceiptLayout(appId, nextLayout);
+      } catch (_) { /* best-effort desktop sync */ }
+    }
+
+    return { ok: Boolean(serverResult || (b && b.saveReceiptLayout)), layout: nextLayout };
   }, [appId]);
 
   /**
@@ -155,6 +255,7 @@ export default function useReceiptPrinting(appId) {
     refreshPrinters,
     loadLayout,
     saveLayout,
+    resetLayout,
     printReceipt,
     printTest
   };

@@ -20,11 +20,12 @@ import {
   PAPER_SIZES, FONT_FAMILIES, FONT_SIZE_MIN, FONT_SIZE_MAX,
   LINE_SPACING_MIN, LINE_SPACING_MAX, MARGIN_MAX_MM, RECEIPT_FIELDS,
   RECEIPT_FIELD_LABEL_KEYS,
-  defaultReceiptLayout, normaliseReceiptLayout, pageWidthMm, pageHeightMm, isRoll
+  defaultReceiptLayout, defaultProfileLayout, normaliseReceiptLayout,
+  pageWidthMm, pageHeightMm, isRoll
 } from '../receipt/receiptLayout.js';
 import { buildReceiptHtml, estimateReceiptHeightMm } from '../receipt/buildReceiptHtml.js';
 import useReceiptPrinting, { isDesktopPrinting } from '../receipt/useReceiptPrinting.js';
-import { Printer, RefreshCw, Save, Eye, AlertTriangle, CheckCircle2, Wifi, Usb } from 'lucide-react';
+import { Printer, RefreshCw, Save, Eye, AlertTriangle, CheckCircle2, Wifi, Usb, RotateCcw } from 'lucide-react';
 
 /** A small labelled control, used throughout this panel. */
 function Field({ label, hint, children }) {
@@ -54,9 +55,18 @@ function NumberInput({ value, onChange, min, max, step = 1, suffix }) {
   );
 }
 
-export default function ReceiptPrintSettings({ appId, sampleDocument, company, logoDataUrl }) {
+export default function ReceiptPrintSettings({
+  appId,
+  sampleDocument,
+  company,
+  logoDataUrl,
+  canEdit = true,
+  onSaved
+}) {
   const { t } = useI18n();
-  const [layout, setLayout] = useState(() => defaultReceiptLayout());
+  const [layout, setLayout] = useState(() =>
+    appId === 'admin' ? defaultProfileLayout('admin') : defaultReceiptLayout()
+  );
   const [saved, setSaved] = useState(null);        // 'saved' | 'error' | null
   const [message, setMessage] = useState('');
   const [showPreview, setShowPreview] = useState(false);
@@ -64,7 +74,7 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
 
   const printing = useReceiptPrinting(appId);
 
-  // Load the layout this application saved on this computer.
+  // Load the layout this profile/application saved.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -129,9 +139,33 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
   const overflows = !isRoll(layout) && sheetH > 0 && estimatedMm > sheetH;
 
   const handleSave = async () => {
+    if (!canEdit) {
+      setSaved('error');
+      setMessage(t('printing.read_only_notice'));
+      setTimeout(() => setSaved(null), 4000);
+      return;
+    }
     const ok = await printing.saveLayout(layout);
     setSaved(ok ? 'saved' : 'error');
     setMessage(ok ? t('printing.saved') : t('printing.save_failed'));
+    if (ok && typeof onSaved === 'function') onSaved(appId, layout);
+    setTimeout(() => setSaved(null), 3000);
+  };
+
+  const handleReset = async () => {
+    if (!canEdit) return;
+    const fallback = appId === 'admin' ? defaultProfileLayout('admin') : defaultReceiptLayout();
+    const res = await printing.resetLayout(fallback);
+    if (res && res.ok) {
+      const next = normaliseReceiptLayout(res.layout || fallback);
+      setLayout(next);
+      setSaved('saved');
+      setMessage(t('printing.reset_done'));
+      if (typeof onSaved === 'function') onSaved(appId, next);
+    } else {
+      setSaved('error');
+      setMessage(t('printing.save_failed'));
+    }
     setTimeout(() => setSaved(null), 3000);
   };
 
@@ -151,19 +185,30 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
 
   const chosen = layout.printerName;
   const chosenPrinter = printing.printers.find((p) => p.name === chosen);
+  const chosenInList = Boolean(chosen && chosenPrinter);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-testid={`printing-profile-editor-${appId || 'default'}`}>
       {/* ---------------- Status line ---------------- */}
       {saved ? (
-        <div className={`flex items-start space-x-2 px-3 py-2 rounded-lg text-xs ${
-          saved === 'saved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-800 border border-rose-200'
-        }`}>
+        <div
+          data-testid="printing-status-banner"
+          className={`flex items-start space-x-2 px-3 py-2 rounded-lg text-xs ${
+            saved === 'saved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-800 border border-rose-200'
+          }`}
+        >
           {saved === 'saved'
             ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
             : <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
           <span>{message}</span>
+        </div>
+      ) : null}
+
+      {!canEdit ? (
+        <div className="flex items-start space-x-2 px-3 py-2 rounded-lg text-xs bg-slate-50 text-slate-700 border border-slate-200">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
+          <span>{t('printing.read_only_notice')}</span>
         </div>
       ) : null}
 
@@ -185,11 +230,16 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
           <div className="flex-1">
             <Field label={t('printing.printer')} hint={t('printing.printer_hint')}>
               <select
+                data-testid="printing-printer-select"
                 value={chosen || ''}
                 onChange={(e) => update({ printerName: e.target.value || null })}
-                className="w-full px-2 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                disabled={!canEdit}
+                className="w-full px-2 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60"
               >
                 <option value="">{t('printing.printer_default')}</option>
+                {chosen && !chosenInList ? (
+                  <option value={chosen}>{chosen}</option>
+                ) : null}
                 {printing.printers.map((p) => (
                   <option key={p.name} value={p.name}>
                     {p.displayName}{p.available ? '' : ' — ' + t('printing.unavailable')}
@@ -206,6 +256,21 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
           >
             <RefreshCw className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="mt-3">
+          <Field label={t('printing.preferred_printer_name')} hint={t('printing.preferred_printer_hint')}>
+            <input
+              type="text"
+              data-testid="printing-printer-name-input"
+              value={chosen || ''}
+              maxLength={160}
+              disabled={!canEdit}
+              placeholder={t('printing.printer_default')}
+              onChange={(e) => update({ printerName: e.target.value || null })}
+              className="w-full px-2 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60"
+            />
+          </Field>
         </div>
 
         {/* Every printer is listed, including the ones that cannot print: a
@@ -457,8 +522,10 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
+            data-testid="printing-save-btn"
             onClick={handleSave}
-            className="px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-500 flex items-center space-x-1.5"
+            disabled={!canEdit}
+            className="px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-500 flex items-center space-x-1.5 disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{t('printing.save_layout')}</span>
@@ -472,6 +539,17 @@ export default function ReceiptPrintSettings({ appId, sampleDocument, company, l
             <Printer className="w-3.5 h-3.5" />
             <span>{t('printing.print_now')}</span>
           </button>
+          {canEdit ? (
+            <button
+              type="button"
+              data-testid="printing-reset-btn"
+              onClick={handleReset}
+              className="px-3 py-2 text-xs font-semibold rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50 flex items-center space-x-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t('printing.reset_profile')}</span>
+            </button>
+          ) : null}
         </div>
 
         <p className="mt-2 text-[11px] text-slate-400">{t('printing.saved_per_app')}</p>

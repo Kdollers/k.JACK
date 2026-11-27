@@ -11,6 +11,7 @@ import { useApp } from './AppContext';
 import { useTheme } from './ThemeContext';
 import { useI18n } from '../i18n';
 import { useAppMode } from './AppModeContext';
+import { canUseCalculator, canUseMessenger } from '../appIdentity';
 import { apiRequest } from '../services/api';
 import {
   SHORTCUTS,
@@ -73,6 +74,67 @@ export function ShortcutsProvider({ children }) {
   const [referenceOpen, setReferenceOpen] = useState(false);
   const [messengerUnread, setMessengerUnread] = useState(0);
 
+  // Calculator and Messenger are ONLY permitted in JENESIS Seller and JENESIS
+  // Accounting & Business. Settings & Access Point and Network & Maintenance
+  // must never open them via buttons, shortcuts or direct callbacks.
+  const calculatorAllowed = canUseCalculator(mode.appId);
+  const messengerAllowed = canUseMessenger(mode.appId);
+
+  useEffect(() => {
+    if (!calculatorAllowed && calculatorOpen) setCalculatorOpen(false);
+  }, [calculatorAllowed, calculatorOpen]);
+
+  useEffect(() => {
+    if (!messengerAllowed) {
+      if (messengerOpen) setMessengerOpen(false);
+      if (messengerUnread !== 0) setMessengerUnread(0);
+    }
+  }, [messengerAllowed, messengerOpen, messengerUnread]);
+
+  const openCalculator = useCallback(() => {
+    if (!calculatorAllowed) {
+      setCalculatorOpen(false);
+      return false;
+    }
+    setCalculatorOpen(true);
+    return true;
+  }, [calculatorAllowed]);
+
+  const closeCalculator = useCallback(() => {
+    setCalculatorOpen(false);
+  }, []);
+
+  const toggleCalculator = useCallback(() => {
+    if (!calculatorAllowed) {
+      setCalculatorOpen(false);
+      return false;
+    }
+    setCalculatorOpen((v) => !v);
+    return true;
+  }, [calculatorAllowed]);
+
+  const openMessenger = useCallback(() => {
+    if (!messengerAllowed) {
+      setMessengerOpen(false);
+      return false;
+    }
+    setMessengerOpen(true);
+    return true;
+  }, [messengerAllowed]);
+
+  const closeMessenger = useCallback(() => {
+    setMessengerOpen(false);
+  }, []);
+
+  const toggleMessenger = useCallback(() => {
+    if (!messengerAllowed) {
+      setMessengerOpen(false);
+      return false;
+    }
+    setMessengerOpen((v) => !v);
+    return true;
+  }, [messengerAllowed]);
+
   // --- view history (Alt+Left / Alt+Right) ----------------------------------
   const historyRef = useRef([activeView]);
   const indexRef = useRef(0);
@@ -133,13 +195,18 @@ export function ShortcutsProvider({ children }) {
     };
   }, []);
 
-  // Badge refresh: silently ignored for roles without messaging permission.
+  // Badge refresh: skipped completely in applications where Messenger is
+  // unavailable, and silently ignored for roles without messaging permission.
   const refreshMessengerUnread = useCallback(async () => {
+    if (!messengerAllowed) {
+      setMessengerUnread(0);
+      return;
+    }
     try {
       const res = await apiRequest('/api/messenger/unread');
       setMessengerUnread(res.unread || 0);
     } catch (_) { /* no messaging permission or backend unreachable */ }
-  }, []);
+  }, [messengerAllowed]);
 
   // --- built-in handlers ---------------------------------------------------
   const openHelp = useCallback(() => setActiveView('help'), [setActiveView]);
@@ -306,9 +373,26 @@ export function ShortcutsProvider({ children }) {
         'Ctrl+Shift+L': () => gotoView('accounting', { tab: 'ledger' }),
         'Ctrl+Shift+G': () => gotoView('reports'),
 
-        // Application tools.
-        'Ctrl+Shift+K': () => setCalculatorOpen((v) => !v),
-        'Ctrl+Shift+M': () => setMessengerOpen((v) => !v),
+        // Application tools (Calculator and Messenger are restricted to Seller
+        // and Accounting & Business; refused in Settings and Maintenance).
+        'Ctrl+Shift+K': () => {
+          if (!calculatorAllowed) {
+            setCalculatorOpen(false);
+            const appName = mode.app ? t(mode.app.nameKey) : 'JENESIS';
+            showToast(t('shortcuts.unavailable_in_app', { app: appName }), 'info');
+            return;
+          }
+          toggleCalculator();
+        },
+        'Ctrl+Shift+M': () => {
+          if (!messengerAllowed) {
+            setMessengerOpen(false);
+            const appName = mode.app ? t(mode.app.nameKey) : 'JENESIS';
+            showToast(t('shortcuts.unavailable_in_app', { app: appName }), 'info');
+            return;
+          }
+          toggleMessenger();
+        },
         'Ctrl+/': () => setReferenceOpen((v) => !v),
         'Alt+T': () => cycleTheme(),
         'Alt+L': () => cycleLanguage(),
@@ -337,7 +421,8 @@ export function ShortcutsProvider({ children }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goBack, openHelp, triggerRefresh, showToast, cycleLanguage, cycleTheme, t,
-    hasPermission, mode.appId, mode.canOpen, mode.app, setActiveView, activeView]);
+    hasPermission, mode.appId, mode.canOpen, mode.app, setActiveView, activeView,
+    calculatorAllowed, messengerAllowed, toggleCalculator, toggleMessenger]);
 
   const value = useMemo(() => ({
     registerLayer,
@@ -347,15 +432,17 @@ export function ShortcutsProvider({ children }) {
     goForward,
     canGoBack,
     canGoForward,
-    calculatorOpen,
-    openCalculator: () => setCalculatorOpen(true),
-    closeCalculator: () => setCalculatorOpen(false),
-    toggleCalculator: () => setCalculatorOpen((v) => !v),
-    messengerOpen,
-    openMessenger: () => setMessengerOpen(true),
-    closeMessenger: () => setMessengerOpen(false),
-    toggleMessenger: () => setMessengerOpen((v) => !v),
-    messengerUnread,
+    calculatorAllowed,
+    calculatorOpen: calculatorAllowed && calculatorOpen,
+    openCalculator,
+    closeCalculator,
+    toggleCalculator,
+    messengerAllowed,
+    messengerOpen: messengerAllowed && messengerOpen,
+    openMessenger,
+    closeMessenger,
+    toggleMessenger,
+    messengerUnread: messengerAllowed ? messengerUnread : 0,
     setMessengerUnread,
     refreshMessengerUnread,
     referenceOpen,
@@ -365,7 +452,9 @@ export function ShortcutsProvider({ children }) {
     catalogue: SHORTCUTS,
     refreshKey
   }), [registerLayer, registerAction, openHelp, goBack, goForward, canGoBack, canGoForward,
-    calculatorOpen, messengerOpen, referenceOpen, messengerUnread, refreshMessengerUnread,
+    calculatorAllowed, calculatorOpen, openCalculator, closeCalculator, toggleCalculator,
+    messengerAllowed, messengerOpen, openMessenger, closeMessenger, toggleMessenger,
+    referenceOpen, messengerUnread, refreshMessengerUnread,
     historyVersion, refreshKey]); // historyVersion keeps back/forward fresh after navigation
 
   return <ShortcutsContext.Provider value={value}>{children}</ShortcutsContext.Provider>;

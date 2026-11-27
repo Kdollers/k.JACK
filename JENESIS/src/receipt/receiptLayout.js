@@ -17,6 +17,60 @@
  *     keep their own.
  */
 
+/** The two independent operational printing profiles managed in Settings & Access Point. */
+export const PRINTING_PROFILE_IDS = ['seller', 'admin'];
+
+export const PRINTING_PROFILES = {
+  seller: {
+    id: 'seller',
+    appId: 'seller',
+    tone: 'seller',
+    nameKey: 'printing.profile_seller',
+    descKey: 'printing.profile_seller_desc'
+  },
+  admin: {
+    id: 'admin',
+    appId: 'admin',
+    tone: 'admin',
+    nameKey: 'printing.profile_accounting',
+    descKey: 'printing.profile_accounting_desc'
+  }
+};
+
+export function isPrintingProfileId(candidate) {
+  return PRINTING_PROFILE_IDS.includes(String(candidate || '').trim().toLowerCase());
+}
+
+export function resolvePrintingProfileId(candidate) {
+  const value = String(candidate || '').trim().toLowerCase();
+  if (value === 'seller') return 'seller';
+  if (value === 'admin' || value === 'accounting') return 'admin';
+  return 'seller';
+}
+
+/**
+ * Default layout tailored to a printing profile.
+ * Seller defaults to an 80 mm thermal till roll; Accounting & Business defaults
+ * to an A4 sheet with sans-serif typography and no thermal cut line.
+ */
+export function defaultProfileLayout(profileId) {
+  if (resolvePrintingProfileId(profileId) === 'admin') {
+    return defaultReceiptLayout({
+      paper: 'A4',
+      fontFamily: 'sans',
+      marginTopMm: 10,
+      marginRightMm: 10,
+      marginBottomMm: 10,
+      marginLeftMm: 10,
+      align: 'left',
+      logoAlign: 'left',
+      title: 'SALES INVOICE',
+      show: { cutLine: false }
+    });
+  }
+  return defaultReceiptLayout();
+}
+
 /** The paper sizes JENESIS knows about. */
 export const PAPER_SIZES = {
   '58mm': { id: '58mm', widthMm: 58, roll: true, labelKey: 'printing.paper_58' },

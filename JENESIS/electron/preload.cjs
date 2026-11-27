@@ -7,12 +7,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 // Which application this window was opened as: the shortcut adds ?app=seller,
-// ?app=maintenance or ?app=admin to the address. Read-only, and it changes
-// nothing but the identity of the interface (name, colour, menu).
+// ?app=maintenance, ?app=admin or ?app=settings to the address. Read-only,
+// and it changes nothing but the identity of the interface (name, colour, menu).
 const appMode = (() => {
   try {
     const value = new URLSearchParams(window.location.search).get('app');
-    return ['seller', 'maintenance', 'admin'].includes(String(value).toLowerCase())
+    return ['seller', 'maintenance', 'admin', 'settings'].includes(String(value).toLowerCase())
       ? String(value).toLowerCase()
       : null;
   } catch (_) {

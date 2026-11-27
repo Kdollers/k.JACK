@@ -52,7 +52,7 @@ const APP_FORBIDDEN = {
   // JENESIS Network & Maintenance is a network tool. It watches the service,
   // the network and the log — it is not a second accounting program, and it
   // must not be able to read customers, suppliers, products, stock, sales or
-  // purchases.
+  // purchases, nor open or use JENESIS Messenger.
   maintenance: [
     'accounting:read', 'accounting:write', 'journal:post', 'journal:reverse',
     'sales:read', 'sales:write', 'sales:post',
@@ -65,13 +65,14 @@ const APP_FORBIDDEN = {
     'records:deactivate', 'records:delete',
     'fx:write', 'fx:revalue',
     'backup:restore', 'demo:reset',
-    'settings:access'
+    'settings:access',
+    'messaging:read', 'messaging:write'
   ],
 
   // JENESIS Settings & Access Point configures the company, the users, the
-  // taxes, the currencies and the backups. It does not trade, and it has no
-  // business reading the customer and supplier lists either: nothing on its
-  // screens needs them, so they are none of its business.
+  // taxes, the currencies, printing profiles and the backups. It does not
+  // trade, it has no business reading customer/supplier lists, and Calculator
+  // and Messenger are unavailable inside it.
   settings: [
     'sales:read', 'sales:write', 'sales:post',
     'purchases:read', 'purchases:write', 'purchases:post',
@@ -80,9 +81,28 @@ const APP_FORBIDDEN = {
     'journal:post', 'journal:reverse',
     'banking:read', 'banking:write', 'cash:count', 'cash:approve',
     'reports:read',
-    'demo:reset'
+    'demo:reset',
+    'messaging:read', 'messaging:write'
   ]
 };
+
+/**
+ * Built-in interactive tools (Calculator and Messenger) per application.
+ * Kept in exact lockstep with src/appIdentity.js:
+ *  - Seller & Accounting & Business: both available.
+ *  - Settings & Access Point & Network & Maintenance: both unavailable.
+ */
+const APP_TOOLS = {
+  seller: { calculator: true, messenger: true },
+  admin: { calculator: true, messenger: true },
+  settings: { calculator: false, messenger: false },
+  maintenance: { calculator: false, messenger: false }
+};
+
+function isToolAllowed(appId, toolId) {
+  const tools = APP_TOOLS[appId];
+  return Boolean(tools && tools[toolId] === true);
+}
 
 /** The permissions an application refuses, or an empty list. */
 function forbiddenFor(appId) {
@@ -184,8 +204,10 @@ function enforceApplicationAccess(req, res, next) {
 module.exports = {
   APP_IDS,
   APP_FORBIDDEN,
+  APP_TOOLS,
   forbiddenFor,
   isForbidden,
+  isToolAllowed,
   appIdFromRequest,
   attachApplication,
   enforceApplicationAccess,

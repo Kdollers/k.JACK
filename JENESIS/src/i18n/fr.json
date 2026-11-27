@@ -897,7 +897,9 @@
     "FX_SETTLE_BASE_CURRENCY": "Le règlement de change requiert un paiement en devise étrangère.",
     "FX_ACCOUNTS_MISSING": "Les comptes de gain/perte de change (4800/5900) sont manquants pour cette société.",
     "FX_REVALUATION_EXISTS": "Une réévaluation a déjà été comptabilisée à cette date.",
-    "NO_FX_EXPOSURE": "Aucun solde ouvert en devise étrangère à réévaluer."
+    "NO_FX_EXPOSURE": "Aucun solde ouvert en devise étrangère à réévaluer.",
+    "INVALID_PRINTING_PROFILE": "Profil d'impression inconnu. Choisissez Vente ou Comptabilité & Gestion.",
+    "INVALID_LAYOUT": "La mise en page d'impression envoyée n'est pas valide."
   },
   "calculator": {
     "title": "Calculatrice",
@@ -1319,6 +1321,18 @@
     "method": "Mode",
     "returned": "retourné",
     "includes_returns": "Comprend des articles retournés",
-    "tab_printing": "Impression"
+    "tab_printing": "Impression",
+    "profiles_title": "Profils d'impression indépendants",
+    "profiles_subtitle": "Configurez des profils d'impression distincts pour JENESIS Vente et JENESIS Comptabilité & Gestion. Enregistrer un profil n'écrase jamais l'autre.",
+    "profile_seller": "Profil JENESIS Vente",
+    "profile_seller_desc": "Reçus de caisse, rouleaux thermiques et impression au comptoir.",
+    "profile_accounting": "Profil JENESIS Comptabilité & Gestion",
+    "profile_accounting_desc": "Factures de bureau, factures d'achat et documents comptables.",
+    "profile_active": "En cours",
+    "preferred_printer_name": "Nom de l'imprimante attribuée (facultatif)",
+    "preferred_printer_hint": "Sélectionnez une imprimante détectée ci-dessus ou saisissez un nom d'imprimante à conserver pour ce profil.",
+    "reset_profile": "Rétablir les valeurs par défaut du profil",
+    "reset_done": "Ce profil d'impression a été rétabli à ses valeurs par défaut.",
+    "read_only_notice": "Vous pouvez consulter ces profils d'impression, mais seul un administrateur peut les modifier ou les enregistrer."
   }
 }

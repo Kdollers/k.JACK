@@ -897,7 +897,9 @@
     "FX_SETTLE_BASE_CURRENCY": "Kwishyura ikinyuranyo cy'ivunjisha bisaba kwishyura mu faranga y'amahanga.",
     "FX_ACCOUNTS_MISSING": "Konti z'inyungu/igihombo cy'ivunjisha (4800/5900) zirabura kuri iyi sosiyete.",
     "FX_REVALUATION_EXISTS": "Ivunjisha ryongeye ryanditswe kuri iyi tariki.",
-    "NO_FX_EXPOSURE": "Nta mwenda ugaragara mu faranga y'amahanga wo kongera kubara."
+    "NO_FX_EXPOSURE": "Nta mwenda ugaragara mu faranga y'amahanga wo kongera kubara.",
+    "INVALID_PRINTING_PROFILE": "Imiterere y’icapiro itazwi. Hitamo Gucuruza cyangwa Ibaruramari n’Ubucuruzi.",
+    "INVALID_LAYOUT": "Imiterere y’icapiro yoherejwe ntabwo yemewe."
   },
   "calculator": {
     "title": "Imashini Ibara",
@@ -1319,6 +1321,18 @@
     "method": "Uburyo",
     "returned": "byasubijwe",
     "includes_returns": "Harimo ibyasubijwe",
-    "tab_printing": "Gucapa"
+    "tab_printing": "Gucapa",
+    "profiles_title": "Imiterere y’icapiro yigenga",
+    "profiles_subtitle": "Shyiraho imiterere y’icapiro itandukanye kuri JENESIS Gucuruza na JENESIS Ibaruramari n’Ubucuruzi. Kubika imiterere imwe ntibihindura indi.",
+    "profile_seller": "Imiterere ya JENESIS Gucuruza",
+    "profile_seller_desc": "Inyemezabuguzi z’ahagurishirizwa, impapuro z’imashini n’icapiro ryo ku meza.",
+    "profile_accounting": "Imiterere ya JENESIS Ibaruramari n’Ubucuruzi",
+    "profile_accounting_desc": "Inyemezabuguzi z’ibiro, inyemezabwishyu z’ibyo mwaguze n’inyandiko z’ibaruramari.",
+    "profile_active": "Iri guhindurwa",
+    "preferred_printer_name": "Izina ry’icapiro ryahiswemo (bitari itegeko)",
+    "preferred_printer_hint": "Hitamo icapiro ryabonetse hejuru cyangwa wandike izina ry’icapiro ryibikwa kuri iyi miterere.",
+    "reset_profile": "Subiza ku miterere y’ibanze",
+    "reset_done": "Iyi miterere y’icapiro yasubijwe ku miterere y’ibanze.",
+    "read_only_notice": "Ushobora kureba iyi miterere y’icapiro, ariko umuyobozi mukuru wenyine ni we ushobora kuyihindura cyangwa kuyibika."
   }
 }
