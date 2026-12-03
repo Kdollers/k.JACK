@@ -2,7 +2,14 @@ const express = require('express');
 const router = express.Router();
 const path = require('path');
 const { getDb, getActiveDbPath, getBackupDir, onDatabaseSwitch, DB_PATH } = require('../db');
-const { buildBackup, validateBackup, restoreBackup, verifiedCopy } = require('../backup');
+const {
+  buildBackup,
+  validateBackup,
+  inspectBackup,
+  restoreBackup,
+  verifySnapshotFile,
+  verifiedCopy
+} = require('../backup');
 const { createIdempotencyStore } = require('../idempotency');
 const startupConfig = require('../startupConfig');
 const companyManager = require('../companyManager');
@@ -17,6 +24,7 @@ const {
   revokeSession,
   revokeUserSessions,
   revokeAllSessions,
+  revokeCompanySessions,
   login,
   bearerToken,
   ROLES
@@ -2771,12 +2779,33 @@ router.get('/backup/export', requirePermission('backup:export'), (req, res) => {
   const { companyId, user } = getSessionContext(req);
   try {
     const backup = buildBackup(getDb(), companyId, { genesisVersion: APP_VERSION });
-    logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'BACKUP', companyId, `Exported company backup (${backup.rowCounts.journal_entries} journal entries)`);
+    logAudit(
+      companyId,
+      user.id,
+      user.full_name,
+      'SYSTEM',
+      'BACKUP',
+      companyId,
+      `Exported Format v${backup.formatVersion} company backup (${backup.tableCount} tables, ${backup.rowCounts.journal_entries} journal entries)`
+    );
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="genesis-backup-${Date.now()}.json"`);
     res.send(JSON.stringify(backup, null, 2));
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Pure read-only dry-run inspection of a backup file prior to restore confirmation.
+// Body: { backup: <export document> }
+router.post('/backup/inspect', requirePermission('backup:restore'), (req, res) => {
+  const { companyId } = getSessionContext(req);
+  const backup = req.body && req.body.backup !== undefined ? req.body.backup : req.body;
+  try {
+    const inspection = inspectBackup(backup, companyId, getDb());
+    res.json(inspection);
+  } catch (err) {
+    res.status(400).json({ ok: false, code: 'BACKUP_INVALID', error: err.message });
   }
 });
 
@@ -2801,9 +2830,14 @@ router.post('/backup/import', requirePermission('backup:restore'), restoreLimite
   }
 
   let safetyCopy;
+  let backupTargetDir;
   try {
     const activeDb = getActiveDbPath();
-    const backupTargetDir = getBackupDir(dataDirectory()) || path.join(path.dirname(activeDb), 'backups');
+    backupTargetDir = activeBackupDirectory(dataDirectory(), activeDb) || path.join(path.dirname(activeDb), 'backups');
+    const dirCheck = startupConfig.validateBackupDirectory(backupTargetDir, { activeDbPath: activeDb });
+    if (!dirCheck.valid) {
+      return res.status(400).json({ error: dirCheck.error, code: dirCheck.code || 'SAFETY_COPY_DIR_INVALID' });
+    }
     safetyCopy = verifiedCopy(db, activeDb, backupTargetDir, 'pre-restore');
   } catch (err) {
     return res.status(500).json({ error: err.message, code: 'SAFETY_COPY_FAILED' });
@@ -2811,15 +2845,27 @@ router.post('/backup/import', requirePermission('backup:restore'), restoreLimite
 
   try {
     const restored = restoreBackup(db, companyId, backup);
-    // Everyone must sign in again; credentials and permissions are not changed by a restore.
-    revokeAllSessions();
-    logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'RESTORE', companyId,
-      `Restored company backup from ${backup.exportedAt} (${restored.journal_entries} journal entries); all sessions revoked`);
+    // Revoke every active session on the restored company (including this Admin's session)
+    // without disrupting users operating on unrelated companies.
+    const revokedSessions = revokeCompanySessions(companyId);
+    logAudit(
+      companyId,
+      user.id,
+      user.full_name,
+      'SYSTEM',
+      'RESTORE',
+      companyId,
+      `Restored Format v${backup.formatVersion} company backup from ${backup.exportedAt} (${restored.journal_entries} journal entries); revoked ${revokedSessions} company session(s); safety copy ${path.basename(safetyCopy)}`
+    );
     res.json({
       success: true,
-      message: 'Backup restored. All sessions were signed out; sign in again.',
+      message: 'Backup restored. Active sessions on this company were signed out; sign in again.',
+      formatVersion: backup.formatVersion,
       restored,
       safetyCopy: path.basename(safetyCopy),
+      safetyCopyDir: backupTargetDir,
+      revokedSessions,
+      sessionScope: 'COMPANY_ONLY',
       signedOut: true
     });
   } catch (err) {
@@ -3082,8 +3128,43 @@ function dataDirectory() {
   return null;
 }
 
-function activeBackupDirectory(dir) {
-  return getBackupDir(dir) || (dir ? path.join(dir, 'backups') : null);
+function activeBackupDirectory(dir, activeDb = getActiveDbPath()) {
+  if (dir) {
+    const resolved = startupConfig.resolveBackupDirectory(dir, activeDb);
+    if (resolved && resolved.effectivePath) return resolved.effectivePath;
+  }
+  return getBackupDir(dir) || (activeDb && activeDb !== ':memory:' ? path.join(path.dirname(activeDb), 'backups') : (dir ? path.join(dir, 'backups') : null));
+}
+
+function resolveSafeBackupSnapshot(backupDir, rawFilename) {
+  if (!backupDir || typeof rawFilename !== 'string' || !rawFilename.trim()) {
+    return { ok: false, code: 'INVALID_FILENAME', error: 'Invalid backup filename.' };
+  }
+  const name = rawFilename.trim();
+  if (
+    name.includes('/') ||
+    name.includes('\\') ||
+    name.includes('..') ||
+    name.includes('\0') ||
+    path.basename(name) !== name ||
+    !name.toLowerCase().endsWith('.db')
+  ) {
+    return { ok: false, code: 'INVALID_FILENAME', error: 'Backup filename must be a plain .db file inside the backup folder.' };
+  }
+  if (!fsSync.existsSync(backupDir)) {
+    return { ok: false, code: 'SNAPSHOT_NOT_FOUND', error: 'Backup directory does not exist.' };
+  }
+  const candidate = path.join(backupDir, name);
+  if (!fsSync.existsSync(candidate)) {
+    return { ok: false, code: 'SNAPSHOT_NOT_FOUND', error: 'Backup snapshot file does not exist.' };
+  }
+  const realDir = fsSync.realpathSync(backupDir);
+  const realFile = fsSync.realpathSync(candidate);
+  const prefix = realDir.endsWith(path.sep) ? realDir : realDir + path.sep;
+  if (!realFile.startsWith(prefix)) {
+    return { ok: false, code: 'INVALID_FILENAME', error: 'Backup file escapes the configured backup folder.' };
+  }
+  return { ok: true, filePath: realFile, fileName: name };
 }
 
 function backupFiles(dir) {
@@ -3178,19 +3259,52 @@ router.post('/system/backup', requirePermission('backup:export'), (req, res) => 
   if (!dir || !activeDb || activeDb === ':memory:') {
     return res.status(400).json({ error: 'This service has no database file to copy.' });
   }
-  const backupDir = activeBackupDirectory(dir);
+  const backupDir = activeBackupDirectory(dir, activeDb);
   const check = startupConfig.validateBackupDirectory(backupDir, { activeDbPath: activeDb });
   if (!check.valid) {
     return res.status(400).json({ error: check.error, code: check.code });
   }
   try {
     const target = verifiedCopy(getDb(), activeDb, backupDir, 'maintenance');
+    const verification = verifySnapshotFile(target);
     logAudit(companyId, user.id, user.full_name, 'SYSTEM', 'BACKUP', companyId,
-      `Maintenance backup: ${path.basename(target)}`);
-    res.json({ file: path.basename(target), size: fsSync.statSync(target).size, path: target, backupDirectory: backupDir });
+      `Maintenance backup: ${path.basename(target)} (integrity: ${verification.integrity})`);
+    res.json({
+      file: path.basename(target),
+      size: fsSync.statSync(target).size,
+      path: target,
+      backupDirectory: backupDir,
+      integrity: verification.integrity,
+      sha256: verification.sha256,
+      ok: verification.ok
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// Read-only integrity verification of any SQLite snapshot in the configured backup folder.
+router.post('/system/backup/:filename/verify', requirePermission('backup:export'), (req, res) => {
+  const dir = dataDirectory();
+  const activeDb = getActiveDbPath();
+  const { companyId, user } = getSessionContext(req);
+  const backupDir = activeBackupDirectory(dir, activeDb);
+  const resolved = resolveSafeBackupSnapshot(backupDir, req.params.filename);
+  if (!resolved.ok) {
+    const status = resolved.code === 'SNAPSHOT_NOT_FOUND' ? 404 : 400;
+    return res.status(status).json({ ok: false, code: resolved.code, error: resolved.error });
+  }
+  const result = verifySnapshotFile(resolved.filePath);
+  logAudit(
+    companyId,
+    user.id,
+    user.full_name,
+    'SYSTEM',
+    'BACKUP_VERIFY',
+    companyId,
+    `Verified snapshot ${resolved.fileName}: ${result.ok ? 'ok' : result.code}`
+  );
+  res.json(result);
 });
 
 router.get('/system/logs', requirePermission('logs:read'), (req, res) => {

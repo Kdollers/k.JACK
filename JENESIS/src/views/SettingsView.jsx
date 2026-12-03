@@ -329,9 +329,21 @@ export default function SettingsView() {
   };
 
   const [restoreDraft, setRestoreDraft] = useState(null);
+  const [restoreInspection, setRestoreInspection] = useState(null);
+  const [restoreInspecting, setRestoreInspecting] = useState(false);
   const [restorePassword, setRestorePassword] = useState('');
   const [restoreConfirm, setRestoreConfirm] = useState('');
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [backupFolderInfo, setBackupFolderInfo] = useState(null);
+
+  useEffect(() => {
+    if (activeTab !== 'backup') return;
+    let alive = true;
+    apiRequest('/api/system/backup-location')
+      .then((res) => { if (alive) setBackupFolderInfo(res); })
+      .catch(() => { /* optional metadata */ });
+    return () => { alive = false; };
+  }, [activeTab]);
 
   const handleRestoreUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -339,10 +351,29 @@ export default function SettingsView() {
     if (!file) return;
     try {
       const text = await file.text();
-      const backupJson = JSON.parse(text);
+      const trimmed = text.trim();
+      const backupJson = JSON.parse(trimmed);
       setRestorePassword('');
       setRestoreConfirm('');
-      setRestoreDraft({ fileName: file.name, text: text.trim(), backup: backupJson });
+      setRestoreInspection(null);
+      setRestoreDraft({ fileName: file.name, text: trimmed, backup: backupJson });
+      setRestoreInspecting(true);
+      try {
+        const inspectPayload = `{"backup":${trimmed}}`;
+        const inspection = await apiRequest('/api/backup/inspect', {
+          method: 'POST',
+          body: inspectPayload
+        });
+        setRestoreInspection(inspection);
+      } catch (inspectErr) {
+        setRestoreInspection({
+          ok: false,
+          code: 'BACKUP_INSPECT_FAILED',
+          error: inspectErr.message
+        });
+      } finally {
+        setRestoreInspecting(false);
+      }
     } catch (err) {
       showToast(`${t('settings.restore_invalid_file')}: ${err.message}`, 'error');
     }
@@ -350,12 +381,14 @@ export default function SettingsView() {
 
   const cancelRestore = () => {
     setRestoreDraft(null);
+    setRestoreInspection(null);
+    setRestoreInspecting(false);
     setRestorePassword('');
     setRestoreConfirm('');
   };
 
   const submitRestore = async () => {
-    if (!restoreDraft || restoreConfirm !== 'RESTORE' || !restorePassword) return;
+    if (!restoreDraft || !restoreInspection?.ok || restoreConfirm !== 'RESTORE' || !restorePassword) return;
     setRestoreBusy(true);
     try {
       // The file text is sent unchanged inside the envelope so its checksum still matches.
@@ -363,7 +396,7 @@ export default function SettingsView() {
       await apiRequest('/api/backup/import', { method: 'POST', body: payload });
       cancelRestore();
       showToast(t('settings.restore_done'), 'success');
-      // The server has revoked every session: return to sign-in.
+      // The server has revoked every active session on this company: return to sign-in.
       await logout();
     } catch (err) {
       showToast(`${t('settings.restore_failed')}: ${err.message}`, 'error');
@@ -977,17 +1010,34 @@ export default function SettingsView() {
 
       {/* 5. Backup & Restoration Tab */}
       {activeTab === 'backup' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl" data-testid="settings-backup-panel">
           {/* Export Card */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-surface p-6 rounded-xl border border-line shadow-sm space-y-4">
             <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-slate-900">{t('settings.export_full_backup')}</h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{t('settings.backup_desc')}</p>
+              <h3 className="font-bold text-sm text-[rgb(var(--j-ink))]">{t('settings.export_full_backup')}</h3>
+              <p className="text-xs text-[rgb(var(--j-ink-muted))] mt-1 leading-relaxed">{t('settings.backup_desc')}</p>
+            </div>
+            <div className="rounded-lg border border-line bg-canvas px-3 py-2 space-y-1.5 text-[11px]">
+              <div className="font-semibold text-[rgb(var(--j-ink))] flex items-center space-x-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{t('settings.backup_format_v3_badge')}</span>
+              </div>
+              <p className="text-[rgb(var(--j-ink-muted))] leading-relaxed">{t('settings.backup_security_policy')}</p>
+              {backupFolderInfo?.effectivePath && (
+                <div className="pt-1 border-t border-line">
+                  <div className="font-semibold text-[rgb(var(--j-ink-muted))]">{t('settings.backup_storage_folder')}</div>
+                  <div className="font-mono break-all text-[rgb(var(--j-ink))]" data-testid="settings-backup-folder">
+                    {backupFolderInfo.effectivePath}
+                  </div>
+                </div>
+              )}
             </div>
             <button
+              type="button"
+              data-testid="backup-export-btn"
               onClick={handleDownloadBackup}
               className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg text-xs font-semibold shadow transition flex items-center justify-center space-x-2"
             >
@@ -997,50 +1047,178 @@ export default function SettingsView() {
           </div>
 
           {/* Restore Card */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-surface p-6 rounded-xl border border-line shadow-sm space-y-4">
             <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-slate-900">{t('settings.restore_backup')}</h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{t('settings.restore_desc')}</p>
+              <h3 className="font-bold text-sm text-[rgb(var(--j-ink))]">{t('settings.restore_backup')}</h3>
+              <p className="text-xs text-[rgb(var(--j-ink-muted))] mt-1 leading-relaxed">{t('settings.restore_desc')}</p>
             </div>
             {!restoreDraft && (
               <div>
                 <label className="w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-xs font-semibold shadow transition flex items-center justify-center space-x-2 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{t('settings.restore_choose_file')}</span>
-                  <input type="file" accept=".json" onChange={handleRestoreUpload} className="hidden" />
+                  <input
+                    type="file"
+                    accept=".json"
+                    data-testid="backup-file-input"
+                    onChange={handleRestoreUpload}
+                    className="hidden"
+                  />
                 </label>
               </div>
             )}
             {restoreDraft && (
-              <div className="space-y-3 border border-amber-300 bg-amber-50 rounded-lg p-3" role="group" aria-label={t('settings.restore_backup')}>
-                <p className="text-xs font-semibold text-amber-900">{t('settings.restore_warning')}</p>
-                <p className="text-[11px] text-amber-900">{t('settings.restore_file')}: {restoreDraft.fileName}</p>
-                <p className="text-[11px] text-amber-900">{t('settings.restore_signout_notice')}</p>
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-slate-700">{t('settings.restore_password_label')}</span>
-                  <input type="password" autoComplete="current-password" value={restorePassword}
-                    onChange={(e) => setRestorePassword(e.target.value)}
-                    className="w-full border border-slate-300 rounded-md px-2 py-1.5 text-xs" />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-slate-700">{t('settings.restore_type_confirm')}</span>
-                  <input type="text" value={restoreConfirm}
-                    onChange={(e) => setRestoreConfirm(e.target.value)}
-                    className="w-full border border-slate-300 rounded-md px-2 py-1.5 text-xs font-mono" />
-                </label>
+              <div className="space-y-3 border border-line bg-canvas rounded-lg p-3.5" role="group" aria-label={t('settings.restore_backup')} data-testid="backup-inspection-panel">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-mono truncate text-[rgb(var(--j-ink))]">
+                    {t('settings.restore_file')}: {restoreDraft.fileName}
+                  </p>
+                  {restoreInspecting && (
+                    <span className="text-[11px] font-semibold text-blue-600">{t('settings.backup_inspecting')}</span>
+                  )}
+                  {!restoreInspecting && restoreInspection?.ok && (
+                    <span className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-700" data-testid="backup-inspection-status">
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{t('settings.backup_inspect_valid')}</span>
+                    </span>
+                  )}
+                  {!restoreInspecting && restoreInspection && !restoreInspection.ok && (
+                    <span className="inline-flex items-center space-x-1 text-[11px] font-semibold text-red-700" data-testid="backup-inspection-status">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>{t('settings.backup_inspect_invalid')}</span>
+                    </span>
+                  )}
+                </div>
+
+                {!restoreInspecting && restoreInspection && (
+                  <div className="rounded-md border border-line bg-surface p-2.5 space-y-2 text-[11px]">
+                    {!restoreInspection.ok && restoreInspection.error && (
+                      <p className="text-red-700 font-semibold" data-testid="backup-inspection-error">{restoreInspection.error}</p>
+                    )}
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_format_label')}</dt>
+                        <dd className="font-semibold text-[rgb(var(--j-ink))]">
+                          {restoreInspection.isLegacyV2
+                            ? t('settings.backup_format_v2')
+                            : (restoreInspection.formatVersion === 3 ? t('settings.backup_format_v3') : String(restoreInspection.formatVersion ?? '—'))}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_checksum_label')}</dt>
+                        <dd className={restoreInspection.checksumValid ? 'font-semibold text-emerald-700' : 'font-semibold text-red-700'}>
+                          {restoreInspection.checksumValid ? t('settings.backup_checksum_ok') : t('settings.backup_checksum_fail')}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_company_label')}</dt>
+                        <dd className="font-semibold text-[rgb(var(--j-ink))] truncate">
+                          {restoreInspection.companyName || '—'} {restoreInspection.currencyCode ? `(${restoreInspection.currencyCode})` : ''}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_exported_at')}</dt>
+                        <dd className="font-mono text-[rgb(var(--j-ink))] truncate">
+                          {restoreInspection.exportedAt ? new Date(restoreInspection.exportedAt).toLocaleString() : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_tables_summary')}</dt>
+                        <dd className="font-semibold text-[rgb(var(--j-ink))]">
+                          {restoreInspection.tablesIncluded ?? 0} / {restoreInspection.totalFormatV3Tables ?? 44}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[rgb(var(--j-ink-muted))]">{t('settings.backup_rows_total')}</dt>
+                        <dd className="font-semibold text-[rgb(var(--j-ink))]" data-testid="backup-inspection-rows">
+                          {restoreInspection.totalRows ?? 0}
+                        </dd>
+                      </div>
+                    </dl>
+                    {restoreInspection.groupCounts && (
+                      <div className="pt-1.5 border-t border-line flex flex-wrap gap-1.5 text-[10px]">
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_accounting')}: {restoreInspection.groupCounts.accounting}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_currencies')}: {restoreInspection.groupCounts.currencies}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_sales')}: {restoreInspection.groupCounts.sales}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_purchases')}: {restoreInspection.groupCounts.purchases}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_banking')}: {restoreInspection.groupCounts.banking}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_inventory')}: {restoreInspection.groupCounts.inventory}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[rgb(var(--j-ink))]">
+                          {t('settings.backup_group_printing')}: {restoreInspection.groupCounts.printing}
+                        </span>
+                      </div>
+                    )}
+                    {restoreInspection.ok && restoreInspection.isLegacyV2 && (
+                      <p className="text-amber-700 font-medium leading-relaxed pt-1 border-t border-line" data-testid="backup-legacy-v2-warning">
+                        {t('settings.backup_legacy_v2_warning')}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {restoreInspection?.ok && (
+                  <>
+                    <p className="text-xs font-semibold text-amber-700">{t('settings.restore_warning')}</p>
+                    <p className="text-[11px] text-[rgb(var(--j-ink-muted))]">{t('settings.restore_signout_notice')}</p>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-[rgb(var(--j-ink))]">{t('settings.restore_password_label')}</span>
+                      <input
+                        type="password"
+                        autoComplete="current-password"
+                        data-testid="backup-restore-password"
+                        value={restorePassword}
+                        onChange={(e) => setRestorePassword(e.target.value)}
+                        className="w-full border border-line bg-surface text-[rgb(var(--j-ink))] rounded-md px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-[rgb(var(--j-ink))]">{t('settings.restore_type_confirm')}</span>
+                      <input
+                        type="text"
+                        data-testid="backup-restore-confirm"
+                        value={restoreConfirm}
+                        onChange={(e) => setRestoreConfirm(e.target.value)}
+                        className="w-full border border-line bg-surface text-[rgb(var(--j-ink))] rounded-md px-2 py-1.5 text-xs font-mono"
+                      />
+                    </label>
+                  </>
+                )}
+
                 <div className="flex space-x-2">
-                  <button type="button" onClick={cancelRestore} disabled={restoreBusy}
-                    className="flex-1 border border-slate-300 bg-white text-slate-700 py-2 rounded-lg text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={cancelRestore}
+                    disabled={restoreBusy}
+                    className="flex-1 border border-line bg-surface text-[rgb(var(--j-ink))] hover:bg-surface-hover py-2 rounded-lg text-xs font-semibold"
+                  >
                     {t('settings.restore_cancel')}
                   </button>
-                  <button type="button" onClick={submitRestore}
-                    disabled={restoreBusy || restoreConfirm !== 'RESTORE' || !restorePassword}
-                    className="flex-1 bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white py-2 rounded-lg text-xs font-semibold">
-                    {restoreBusy ? t('settings.restore_running') : t('settings.restore_confirm_button')}
-                  </button>
+                  {restoreInspection?.ok && (
+                    <button
+                      type="button"
+                      data-testid="backup-restore-submit"
+                      onClick={submitRestore}
+                      disabled={restoreBusy || restoreConfirm !== 'RESTORE' || !restorePassword}
+                      className="flex-1 bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white py-2 rounded-lg text-xs font-semibold"
+                    >
+                      {restoreBusy ? t('settings.restore_running') : t('settings.restore_confirm_button')}
+                    </button>
+                  )}
                 </div>
               </div>
             )}

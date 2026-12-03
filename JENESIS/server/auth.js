@@ -182,9 +182,21 @@ function revokeUserSessions(userId, exceptSessionId = null) {
     .run(nowIso(), userId).changes;
 }
 
-/** Revokes every live session (used after a backup restore). */
+/** Revokes every live session (global sign-out). */
 function revokeAllSessions() {
-  getDb().prepare('UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL').run(nowIso());
+  return getDb().prepare('UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL').run(nowIso()).changes;
+}
+
+/**
+ * Revokes every live session bound to a specific company (used after a
+ * single-company backup restore so users on the restored company must sign in
+ * again without unnecessarily disrupting users on unrelated companies).
+ */
+function revokeCompanySessions(companyId) {
+  if (!companyId) return 0;
+  return getDb()
+    .prepare('UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL AND company_id = ?')
+    .run(nowIso(), companyId).changes;
 }
 
 /** Resolves a bearer token to a live session and user, or null. */
@@ -526,6 +538,7 @@ module.exports = {
   revokeSession,
   revokeUserSessions,
   revokeAllSessions,
+  revokeCompanySessions,
   resolveSession,
   login,
   authenticate,

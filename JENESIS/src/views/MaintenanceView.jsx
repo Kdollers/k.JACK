@@ -48,6 +48,7 @@ export default function MaintenanceView() {
   const [draft, setDraft] = useState({ name: '', address: '', port: '' });
   const [logs, setLogs] = useState(null);
   const [integrity, setIntegrity] = useState(null);
+  const [snapshotChecks, setSnapshotChecks] = useState({});
   const [busy, setBusy] = useState('');
   const [serverAddress, setServerAddress] = useState(() => getServerUrl());
   const [testResult, setTestResult] = useState(null);
@@ -230,6 +231,17 @@ export default function MaintenanceView() {
       load();
     }),
     'backup'
+  );
+
+  const verifySnapshot = (fileName) => guard(
+    apiRequest(`/api/system/backup/${encodeURIComponent(fileName)}/verify`, { method: 'POST' }).then((res) => {
+      setSnapshotChecks((prev) => ({ ...prev, [fileName]: res }));
+      showToast(
+        res.ok ? `${fileName}: ${t('maintenance.snapshot_verified_ok')}` : `${fileName}: ${res.error || t('maintenance.snapshot_verified_fail')}`,
+        res.ok ? 'success' : 'error'
+      );
+    }),
+    `verify-${fileName}`
   );
 
   const runIntegrity = () => guard(
@@ -462,6 +474,7 @@ export default function MaintenanceView() {
           )}
           <button
             type="button"
+            data-testid="maintenance-create-backup"
             onClick={createBackup}
             disabled={busy === 'backup'}
             className="w-full px-3 py-1.5 rounded-md text-white text-xs font-semibold j-bg hover:opacity-90"
@@ -469,10 +482,52 @@ export default function MaintenanceView() {
             {t('maintenance.create_backup')}
           </button>
           {info?.backups?.length > 0 && (
-            <ul className="mt-3 space-y-1 text-[11px] text-[rgb(var(--j-ink-muted))] max-h-40 overflow-y-auto">
-              {info.backups.slice(0, 8).map((b) => (
-                <li key={b.name} className="font-mono truncate">{b.name} · {bytes(b.size)}</li>
-              ))}
+            <ul className="mt-3 space-y-1.5 text-[11px] text-[rgb(var(--j-ink-muted))] max-h-56 overflow-y-auto" data-testid="maintenance-backup-list">
+              {info.backups.slice(0, 8).map((b) => {
+                const check = snapshotChecks[b.name];
+                const isChecking = busy === `verify-${b.name}`;
+                return (
+                  <li key={b.name} className="rounded border border-line bg-canvas px-2 py-1.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono truncate text-[rgb(var(--j-ink))]" title={b.name}>
+                        {b.name} · {bytes(b.size)}
+                      </span>
+                      {hasPermission('backup:export') && (
+                        <button
+                          type="button"
+                          data-testid={`maintenance-verify-backup-${b.name}`}
+                          disabled={isChecking}
+                          onClick={() => verifySnapshot(b.name)}
+                          className="shrink-0 px-2 py-0.5 rounded border border-line bg-surface hover:bg-surface-hover text-[10px] font-semibold text-[rgb(var(--j-ink))] disabled:opacity-50"
+                        >
+                          {isChecking ? t('maintenance.verifying_snapshot') : t('maintenance.verify_snapshot')}
+                        </button>
+                      )}
+                    </div>
+                    {check && (
+                      <div className="text-[10px] flex flex-wrap items-center gap-x-2 gap-y-0.5" data-testid={`maintenance-verify-result-${b.name}`}>
+                        <span className={check.ok ? 'font-semibold text-emerald-700' : 'font-semibold text-red-700'}>
+                          {check.ok ? t('maintenance.snapshot_verified_ok') : t('maintenance.snapshot_verified_fail')}
+                        </span>
+                        {check.schemaVersion > 0 && (
+                          <span>{t('maintenance.snapshot_schema', { version: check.schemaVersion })}</span>
+                        )}
+                        {check.companyCount > 0 && (
+                          <span>{t('maintenance.snapshot_companies', { count: check.companyCount })}</span>
+                        )}
+                        {typeof check.journalEntries === 'number' && (
+                          <span>{t('maintenance.snapshot_journals', { count: check.journalEntries })}</span>
+                        )}
+                        {check.foreignKeyViolations > 0 && (
+                          <span className="text-red-700 font-semibold">
+                            {t('maintenance.snapshot_fk_errors', { count: check.foreignKeyViolations })}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

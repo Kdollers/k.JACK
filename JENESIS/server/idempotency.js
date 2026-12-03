@@ -60,6 +60,7 @@ function isAtomicCompanyTxEligible(url) {
   if (isSensitiveAuthPath(clean)) return false;
   if (clean.startsWith('/api/system/') || clean.startsWith('/system/')) return false;
   if (clean.startsWith('/api/startup/') || clean.startsWith('/startup/')) return false;
+  if (clean.startsWith('/api/backup/') || clean.startsWith('/backup/')) return false;
   return true;
 }
 
