@@ -34,10 +34,10 @@
  */
 
 export const APP_HELP_ORDER = {
-  seller: ["seller_interface", "seller_sales", "seller_search", "seller_customers", "seller_receipts", "seller_printing", "seller_returns", "seller_stock", "seller_shortcuts", "seller_troubleshooting", "credits"],
-  admin: ["admin_dashboard", "admin_accounting", "admin_purchases", "admin_parties", "admin_taxes", "admin_reports", "admin_records", "admin_permissions", "admin_functions", "admin_shortcuts", "credits"],
-  maintenance: ["maint_interface", "maint_network", "maint_connect", "maint_manage", "maint_troubleshooting", "maint_settings", "maint_shortcuts", "credits"],
-  settings: ["set_overview", "set_printers", "set_receipts", "set_languages", "set_theme", "set_preferences", "set_options", "set_troubleshooting", "credits"]
+  seller: ["seller_interface", "seller_sales", "seller_search", "seller_customers", "seller_receipts", "seller_printing", "seller_returns", "seller_stock", "seller_tools", "seller_shortcuts", "seller_troubleshooting", "credits"],
+  admin: ["admin_dashboard", "admin_accounting", "admin_purchases", "admin_parties", "admin_taxes", "admin_reports", "admin_records", "admin_companies", "admin_currencies", "admin_backup", "admin_permissions", "admin_functions", "admin_shortcuts", "credits"],
+  maintenance: ["maint_interface", "maint_network", "maint_connect", "maint_manage", "maint_backups", "maint_troubleshooting", "maint_settings", "maint_shortcuts", "credits"],
+  settings: ["set_overview", "set_companies", "set_currencies", "set_access_point", "set_printers", "set_receipts", "set_backup", "set_languages", "set_theme", "set_preferences", "set_options", "set_troubleshooting", "credits"]
 };
 
 export const APP_HELP = {
@@ -126,20 +126,20 @@ export const APP_HELP = {
           ]
         },
         seller_printing: {
-          title: "Printing a receipt",
-          purpose: "Print a receipt for the customer on whatever printer is at the counter, shaped the way your shop needs.",
-          where: "The Print receipt button on a sale or on a saved invoice, and JENESIS Settings & Access Point → Printing to set it up.",
+          title: "Printing a receipt and using templates",
+          purpose: "Print a receipt or invoice for the customer on the counter printer using JENESIS Seller's independent printing profile, company logo and customized document template.",
+          where: "The Print receipt button on a sale or saved invoice, configured in JENESIS Settings & Access Point → Printing.",
           steps: [
-            "On a sale, press Print receipt. The receipt is sent straight to the printer you chose.",
-            "To change how it looks, open JENESIS Settings & Access Point, go to Printing, and choose the printer, the paper (58 mm, 80 mm, A4 or a custom width), the text size and what appears on it.",
-            "Press Show the preview to see the receipt exactly as it will print, and Print a test receipt to check the printer before a customer is waiting.",
-            "Press Save these settings when you are happy.",
+            "On a sale or saved invoice, press Print receipt (or F3 / Ctrl+P). The document prints using the active Seller printing profile.",
+            "To adjust paper size (58 mm, 80 mm, A4 or custom width), typography, margins, independent company logo or custom document template, open JENESIS Settings & Access Point → Printing and select the JENESIS Seller profile.",
+            "Use the live preview and Print a test receipt to verify alignment before serving customers.",
+            "Save the profile settings; JENESIS Seller automatically picks up the updated profile.",
           ],
-          expected: "The receipt prints on the paper you chose, with the details you chose, and is remembered for next time.",
+          expected: "Receipts and invoices print cleanly on the chosen paper with the company logo, exact currency formatting (including zero-decimal currencies such as XAF and RWF) and custom footer.",
           notes: [
-            "The settings you save belong to JENESIS Seller on this computer. Saving them does not change how JENESIS Accounting & Business prints.",
-            "Decimals print as you type them — 1.25 stays 1.25 — and a returned item is shown with a minus and marked as returned.",
-            "Printing a receipt does not change the sale. Printing it twice gives two pieces of paper, not two sales.",
+            "Printing profiles and company logos are independent per application: changes to JENESIS Seller do not overwrite JENESIS Accounting & Business printing settings.",
+            "Zero-decimal currencies (such as XAF/FCFA and RWF) display whole amounts with no trailing .00, while decimal currencies show their exact minor units.",
+            "Printing a receipt never duplicates the sale.",
           ]
         },
         seller_returns: {
@@ -172,6 +172,22 @@ export const APP_HELP = {
             "The stock figure is what is left after everything already sold, so it is the truth at this moment.",
             "Fractions are kept: if you hold 2.5 kg, you see 2.5 and not 2.",
             "Only an administrator can change what you hold; a count is the proper way to correct it.",
+          ]
+        },
+        seller_tools: {
+          title: "Tools, active company, startup connection and boundaries",
+          purpose: "Use the built-in Calculator and LAN Messenger at the counter, understand active company and currency display, and know which tasks belong to other JENESIS applications.",
+          where: "The top header bar (Company indicator, Calculator icon, Messenger icon) and the Startup Database & Network screen shown before sign-in.",
+          steps: [
+            "Before signing in, choose either a local company database on this computer (Host / Local mode) or connect to a JENESIS Host computer over the local network (Network Client mode over HTTPS/TLS).",
+            "After sign-in, check the active company name and currency in the header. If your administrator granted access to more than one company, switch companies cleanly from the company selector.",
+            "Press Ctrl+Shift+C (or click the Calculator icon) to open the built-in Calculator for quick counter calculations.",
+            "Press Ctrl+Shift+M (or click the Messenger icon) to exchange internal messages with colleagues connected to the same JENESIS service.",
+          ],
+          expected: "You work in the right company and currency with Calculator and Messenger always one shortcut away, connected either locally or securely over LAN.",
+          notes: [
+            "JENESIS Seller is intentionally restricted to counter sales, customers, returns, receipts and stock checks. Purchasing, banking, company creation, currency setup, user management and backup/restore belong to JENESIS Accounting & Business or JENESIS Settings & Access Point.",
+            "Every sale you record uses the active company's configured currency and tax rules automatically.",
           ]
         },
         seller_shortcuts: {
@@ -307,20 +323,20 @@ export const APP_HELP = {
           ]
         },
         seller_printing: {
-          title: "Imprimer un reçu",
-          purpose: "Imprimer un reçu pour le client sur l'imprimante qui se trouve au comptoir, à la façon dont votre boutique en a besoin.",
-          where: "Le bouton Imprimer le reçu sur une vente ou sur une facture enregistrée, et JENESIS Paramètres & Point d'accès → Impression pour le régler.",
+          title: "Imprimer un reçu et utiliser les modèles",
+          purpose: "Imprimer un reçu ou une facture client sur l’imprimante du comptoir grâce au profil d’impression indépendant, au logo et au modèle personnalisé de JENESIS Vendeur.",
+          where: "Le bouton Imprimer le reçu sur une vente ou une facture enregistrée, configuré dans JENESIS Paramètres & Point d’accès → Impression.",
           steps: [
-            "Sur une vente, appuyez sur Imprimer le reçu. Le reçu part directement vers l'imprimante choisie.",
-            "Pour changer son apparence, ouvrez JENESIS Paramètres & Point d'accès, allez dans Impression, et choisissez l'imprimante, le papier (58 mm, 80 mm, A4 ou une largeur personnalisée), la taille du texte et ce qui doit y figurer.",
-            "Appuyez sur Afficher l'aperçu pour voir le reçu exactement tel qu'il sera imprimé, et sur Imprimer un reçu de test pour vérifier l'imprimante avant qu'un client n'attende.",
-            "Appuyez sur Enregistrer ces paramètres quand cela vous convient.",
+            "Sur une vente ou une facture enregistrée, appuyez sur Imprimer le reçu (ou F3 / Ctrl+P). Le document s’imprime selon le profil actif de JENESIS Vendeur.",
+            "Pour régler le format de papier (58 mm, 80 mm, A4 ou largeur personnalisée), la police, les marges, le logo indépendant de l’entreprise ou le modèle de document, ouvrez JENESIS Paramètres & Point d’accès → Impression et choisissez le profil JENESIS Vendeur.",
+            "Utilisez l’aperçu en direct et Imprimer un reçu de test pour contrôler l’alignement avant de servir les clients.",
+            "Enregistrez le profil ; JENESIS Vendeur applique automatiquement les réglages mis à jour.",
           ],
-          expected: "Le reçu s'imprime sur le papier choisi, avec les informations choisies, et cela reste ainsi pour la prochaine fois.",
+          expected: "Les reçus et factures s’impriment proprement sur le papier choisi avec le logo, le format exact de la devise (y compris sans décimales pour XAF et RWF) et le pied de page personnalisé.",
           notes: [
-            "Les paramètres que vous enregistrez appartiennent à JENESIS Vendeur sur cet ordinateur. Les enregistrer ne change pas l'impression de JENESIS Comptabilité & Gestion.",
-            "Les décimales s'impriment telles que vous les tapez — 1,25 reste 1,25 — et un article retourné s'affiche avec un signe moins et la mention « retourné ».",
-            "Imprimer un reçu ne modifie pas la vente. L'imprimer deux fois donne deux morceaux de papier, pas deux ventes.",
+            "Les profils d’impression et logos sont indépendants par application : modifier JENESIS Vendeur ne change pas les réglages de JENESIS Comptabilité & Gestion.",
+            "Les devises sans décimales (comme XAF/FCFA et RWF) s’affichent en nombres entiers sans .00 superflu.",
+            "Réimprimer un reçu ne crée jamais de doublon de vente.",
           ]
         },
         seller_returns: {
@@ -353,6 +369,22 @@ export const APP_HELP = {
             "Le chiffre du stock est ce qui reste après tout ce qui a déjà été vendu : c'est la vérité à cet instant.",
             "Les fractions sont conservées : si vous avez 2,5 kg, vous voyez 2,5 et non 2.",
             "Seul un administrateur peut modifier ce que vous avez ; un inventaire est la bonne façon de le corriger.",
+          ]
+        },
+        seller_tools: {
+          title: "Outils, entreprise active, connexion réseau et limites",
+          purpose: "Utiliser la Calculatrice intégrée et la Messagerie locale au comptoir, vérifier l’entreprise et la devise actives, et connaître les fonctions réservées aux autres applications JENESIS.",
+          where: "La barre supérieure (indicateur d’entreprise, Calculatrice, Messagerie) et l’écran de démarrage affiché avant la connexion.",
+          steps: [
+            "Avant la connexion, choisissez soit une base locale sur cet ordinateur (Mode Hôte / Local), soit la connexion à un poste Hôte JENESIS sur le réseau local (Mode Client réseau via HTTPS/TLS).",
+            "Après connexion, vérifiez le nom de l’entreprise active et sa devise dans l’en-tête. Si votre administrateur vous autorise plusieurs entreprises, basculez proprement depuis le sélecteur d’entreprise.",
+            "Appuyez sur Ctrl+Maj+C (ou cliquez sur l’icône Calculatrice) pour ouvrir la calculatrice intégrée au comptoir.",
+            "Appuyez sur Ctrl+Maj+M (ou cliquez sur l’icône Messagerie) pour échanger des messages internes avec vos collègues reliés au même service JENESIS.",
+          ],
+          expected: "Vous travaillez dans la bonne entreprise et la bonne devise, avec la Calculatrice et la Messagerie accessibles en un raccourci, en mode local ou réseau sécurisé.",
+          notes: [
+            "JENESIS Vendeur est volontairement limité aux ventes au comptoir, aux clients, aux retours, aux reçus et à la consultation du stock. Les achats, la banque, la création d’entreprise, les devises, les utilisateurs et les sauvegardes relèvent de JENESIS Comptabilité & Gestion ou JENESIS Paramètres & Point d’accès.",
+            "Chaque vente applique automatiquement la devise et les taxes configurées pour l’entreprise active.",
           ]
         },
         seller_shortcuts: {
@@ -488,20 +520,20 @@ export const APP_HELP = {
           ]
         },
         seller_printing: {
-          title: "Gucapa inyemezabwishyu",
-          purpose: "Gucapira umukiriya inyemezabwishyu ku icapa iri ku meza yo kwishyuriraho, mu buryo iduka ryawe rikeneye.",
-          where: "Buto Capa inyemezabwishyu ku igurisha cyangwa ku nyemezabuguzi yabitswe, na JENESIS Igenamiterere & Ahantu ho Kwinjirira → Gucapa kugira ngo uyishyireho.",
+          title: "Gucapa inyemezabuguzi no gukoresha imiterere",
+          purpose: "Gucapa inyemezabuguzi cyangwa fagitire y’umukiriya ku icapiro ryo ku meza ukoresheje umwirondoro w’icapiro wigenga wa JENESIS Umucuruzi, ikirango cy’ikigo n’imiterere yihariye.",
+          where: "Buto yo gucapa inyemezabuguzi ku igurisha cyangwa fagitire yabitswe, ishyirwaho muri JENESIS Igenamiterere & Ahantu ho Kwinjirira → Icapo.",
           steps: [
-            "Ku igurisha, kanda Capa inyemezabwishyu. Inyemezabwishyu ijya ku icapa wahisemo.",
-            "Kugira ngo uhindure uko isa, fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira, jya mu Gucapa, hanyuma uhitemo icapa, impapuro (58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo), ingano y'inyandiko n'ibizagaragaraho.",
-            "Kanda Erekana igerageza kugira ngo urebe inyemezabwishyu nk'uko izacapwa, na Capa inyemezabwishyu yo kugerageza kugira ngo urebe icapa mbere y'uko umukiriya ategereza.",
-            "Kanda Bika iyi miterere iyo bikunejeje.",
+            "Ku igurisha cyangwa fagitire yabitswe, kanda Gucapa inyemezabuguzi (cyangwa F3 / Ctrl+P). Inyandiko icapwa hakurikijwe umwirondoro w’icapiro wa JENESIS Umucuruzi.",
+            "Kugira ngo uhindure ingano y’urupapuro (58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo), inyuguti, imbibi, ikirango cyigenga cy’ikigo cyangwa imiterere y’inyandiko, fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira → Icapo uhitemo umwirondoro wa JENESIS Umucuruzi.",
+            "Koresha kureba mbere yo gucapa no Gucapa inyemezabuguzi y’igerageza mbere yo kwakira abakiriya.",
+            "Bika amagenamiterere ; JENESIS Umucuruzi ihita ikoresha impinduka nshya.",
           ],
-          expected: "Inyemezabwishyu icapa ku rupapuro wahisemo, ifite ibisobanuro wahisemo, kandi bikomeza bityo ubutaha.",
+          expected: "Inyemezabuguzi na fagitire bicapwa neza ku rupapuro wahisemo bifite ikirango, imigaragarire nyayo y’amafaranga (harimo amafaranga adafite ibice nka XAF na RWF) n’ubutumwa bwo hasi.",
           notes: [
-            "Imiterere ubitse ni iya JENESIS Umucuruzi kuri iyi mudasobwa. Kubika ntibihindura icapa rya JENESIS Ibaruramari & Ubucuruzi.",
-            "Imibare y'ibice icapa nk'uko uyanditse — 1.25 iguma 1.25 — kandi igicuruzwa cyasubijwe cyerekana akamenyetso k'ubusa n'ijambo « byasubijwe ».",
-            "Gucapa inyemezabwishyu ntibihindura igurisha. Kuyicapa kabiri bita impapuro ebyiri, atari igurisha kabiri.",
+            "Imyirondoro y’icapiro n’ibirango birigenga kuri buri porogaramu : guhindura JENESIS Umucuruzi ntibihindura imicapiro ya JENESIS Ibaruramari & Ubucuruzi.",
+            "Amafaranga adafite ibice by’inyuma y’akitso (nka XAF/FCFA na RWF) agaragara nk’imibare yuzuye nta .00 idakenewe.",
+            "Kongera gucapa inyemezabuguzi ntibikora igurisha rya kabiri.",
           ]
         },
         seller_returns: {
@@ -534,6 +566,22 @@ export const APP_HELP = {
             "Umubare w'ububiko ni ibyasigaye nyuma y'ibyaguzwe byose: ni ukuri muri uyu mwanya.",
             "Ibice birakomeza: niba ufite 2.5 kg, ureba 2.5 atari 2.",
             "Umuyobozi gusa ashobora guhindura ibyo ufite; kubara ububiko ni bwo buryo bwiza bwo kubikosora.",
+          ]
+        },
+        seller_tools: {
+          title: "Ibikoresho, ikigo gikora, ihuza ry’umuyoboro n’imbibi",
+          purpose: "Gukoresha Mubarampuzandengo iri muri porogaramu n’Ubutumwa bw’imbere ku meza, kureba ikigo n’amafaranga bikora, no kumenya imirimo yagenewe izindi porogaramu za JENESIS.",
+          where: "Umurongo wo hejuru (izina ry’ikigo, Mubarampuzandengo, Ubutumwa) n’ikirahure cyo gutangira cyerekanwa mbere yo kwinjira.",
+          steps: [
+            "Mbere yo kwinjira, hitamo ububiko bw’ikigo buri kuri iyi mudasobwa (Uburyo bwa mudasobwa y’ibanze) cyangwa uhuze na mudasobwa Nyir’ububiko ya JENESIS ku muyoboro w’imbere ukoresheje HTTPS/TLS.",
+            "Umaze kwinjira, genzura izina ry’ikigo n’amafaranga bikora hejuru. Niba umuyobozi yaguhaye uburenganzira ku bigo birenze kimwe, hindura ikigo neza ukoresheje urutonde rw’ibigo.",
+            "Kanda Ctrl+Shift+C (cyangwa ikimenyetso cya Mubarampuzandengo) kugira ngo ufungure mubarampuzandengo ihita ikora.",
+            "Kanda Ctrl+Shift+M (cyangwa ikimenyetso cy’Ubutumwa) kugira ngo uhererekanye ubutumwa bw’imbere n’abakozi mukorana ku muyoboro umwe wa JENESIS.",
+          ],
+          expected: "Ukorera mu kigo nyacyo n’amafaranga nyayo, ufite Mubarampuzandengo n’Ubutumwa hafi yawe, haba kuri mudasobwa imwe cyangwa ku muyoboro wizewe.",
+          notes: [
+            "JENESIS Umucuruzi yagenewe gusa kugurisha ku meza, abakiriya, ibyasubijwe, inyemezabuguzi no kugenzura ububiko. Kugura, banki, gushinga ikigo, kugena amafaranga, gucunga abakoresha no kubika kopi bikorerwa muri JENESIS Ibaruramari & Ubucuruzi cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+            "Buri gurisha rihita rikoresha amafaranga n’imisoro byashyizweho ku kigo gikora.",
           ]
         },
         seller_shortcuts: {
@@ -702,6 +750,56 @@ export const APP_HELP = {
             "Each entry records the user who posted it.",
           ]
         },
+        admin_companies: {
+          title: "Multi-company management",
+          purpose: "Create, switch between, archive, restore and safely delete separate companies inside the same JENESIS database without mixing their books, customers, inventory or numbering.",
+          where: "Header company switcher (to switch companies) and Settings → Company Management (or JENESIS Settings & Access Point → Company).",
+          steps: [
+            "Open Settings → Company Management and click Create Company to register a new business with its own name, code, base currency, tax configuration and isolated Chart of Accounts.",
+            "Use the company selector in the top bar at any time to switch your active session between companies you are permitted to access.",
+            "Edit company details (legal name, address, tax ID, email, phone, fiscal year) directly in the Company tab.",
+            "Archive an inactive company to hide it from daily work while keeping its full history, or restore an archived company back to active status.",
+            "To permanently delete a company (Administrator only), confirm with your current password, the company code and typing DELETE; JENESIS automatically writes a verified safety backup before deletion.",
+          ],
+          expected: "Each company keeps completely isolated accounts, invoices, bills, warehouses, currencies, exchange rates, printing profiles and reports inside one database.",
+          notes: [
+            "Switching companies updates all screens and financial reports immediately to reflect only the selected company.",
+            "The currently active last remaining company cannot be deleted without first ensuring business continuity.",
+          ]
+        },
+        admin_currencies: {
+          title: "Multi-currency, exchange rates and FX revaluation",
+          purpose: "Configure the company's base currency, activate foreign currencies from the ISO 4217 catalog, record dated exchange rates, settle multi-currency documents and run period-end FX revaluation.",
+          where: "Settings → Currencies & Exchange Rates (setup), Sales/Purchases/Banking (foreign-currency transactions) and Accounting → FX Revaluation.",
+          steps: [
+            "Open Settings → Currencies to review the company base currency and activate additional ISO 4217 currencies (including zero-decimal currencies such as XAF/FCFA, RWF and JPY as well as 2-decimal currencies like USD and EUR).",
+            "Change the company base currency only before posted accounting transactions exist; once posted entries exist, JENESIS locks base currency changes to protect historical ledger integrity.",
+            "Record dated exchange rates between foreign currencies and the base currency; inactive rates can be deactivated without breaking historical documents.",
+            "Create foreign-currency sales invoices, supplier bills and payments: JENESIS converts amounts at the active rate and posts realized FX gain or loss automatically when payment settles at a different rate.",
+            "At period end, run FX Revaluation to revalue open foreign-currency receivables, payables and bank balances at closing rates and post balanced unrealized FX gain/loss journal entries.",
+          ],
+          expected: "All amounts format according to each currency's true decimal precision, realized FX gains/losses post automatically at settlement, and period-end revaluations balance the ledger.",
+          notes: [
+            "Zero-decimal currencies (such as XAF and RWF) round and display to whole numbers everywhere — screens, invoices, receipts and financial reports.",
+            "Managing currencies and rates requires fx:write permission; running period-end FX revaluation requires fx:revalue permission.",
+          ]
+        },
+        admin_backup: {
+          title: "Backup, dry-run inspection and disaster recovery",
+          purpose: "Export complete SHA-256 verified Format v3 company backups covering all 44 company tables, inspect backup files before restoring, and recover safely without disrupting other companies.",
+          where: "Settings → Backup & Restoration (logical company backups) and JENESIS Network & Maintenance → Backups (full SQLite database snapshots).",
+          steps: [
+            "Open Settings → Backup & Restoration to view the configured safety backup folder and click Download Full Backup (.json) to export a Format v3 backup covering all 44 company tables (accounting, currencies, FX revaluations, sales, purchases, goods receipts, banking, cash sessions, multi-warehouse stock, FIFO layers, printing profiles, logos and document templates).",
+            "To restore, choose a .json backup file (Format v3 or a legacy JENESIS 1.0.3 Format v2 file). JENESIS automatically runs a read-only Dry-Run Inspection showing checksum validity, format version, company match, export date, table counts and record breakdown.",
+            "Review any compatibility notice (for Format v2 files, existing v10 currencies, warehouses and printing assets are preserved automatically).",
+            "Confirm restoration by entering your current Administrator password and typing RESTORE. JENESIS first creates a transaction-safe VACUUM INTO safety copy verified with PRAGMA integrity_check in the configured backup folder, then restores the company atomically in one transaction.",
+          ],
+          expected: "All company records return to the exact backed-up state with balanced Trial Balance and Balance Sheet and zero foreign-key errors; active sessions on the restored company sign out automatically while users on unrelated companies remain unaffected.",
+          notes: [
+            "Logical backups never contain or overwrite user accounts, password hashes, sessions, user permissions, app access or audit logs.",
+            "Restoring Company A never alters Company B in a multi-company database. If any consistency check fails, the entire restore rolls back cleanly and nothing changes.",
+          ]
+        },
         admin_permissions: {
           title: "Users, roles and permissions",
           purpose: "Let each person do their job and nothing more, and know who did what.",
@@ -718,19 +816,19 @@ export const APP_HELP = {
           ]
         },
         admin_functions: {
-          title: "Administrator functions",
-          purpose: "The jobs only an administrator does: setting the company up, and keeping the data safe.",
-          where: "JENESIS Settings & Access Point, and Settings in JENESIS Accounting & Business.",
+          title: "Administrator functions, printing profiles and startup mode",
+          purpose: "Handle Administrator-level configuration including startup database selection, LAN sharing, independent printing profiles, document customization, record lifecycle protection and backup policy.",
+          where: "Startup Database Selector (before sign-in), Settings inside JENESIS Accounting & Business, and JENESIS Settings & Access Point.",
           steps: [
-            "Set the company up: the name, the address, the tax number and the currency.",
-            "Make a backup before anything risky, and keep the backup file somewhere other than this computer.",
-            "Restore from a backup only when you mean to, and understand that it replaces the data.",
-            "Add the users and decide what each of them may do.",
+            "On launch, choose between Local / Host Database mode (opening a local company database and optionally sharing it over LAN via HTTPS/TLS) or Network Client mode (connecting to a JENESIS Host computer).",
+            "Configure independent printing profiles, company logos and customized invoice/statement/receipt templates under Settings → Printing.",
+            "Use Record Lifecycle controls (Deactivate / Reactivate) to retire customers, suppliers, products, accounts or rates with transaction history; JENESIS blocks deletion of any record referenced by posted history.",
+            "Run regular Format v3 backups and verify full SQLite snapshots in JENESIS Network & Maintenance, keeping copies on external media.",
           ],
-          expected: "The company is set up correctly and there is always a copy of the data to fall back on.",
+          expected: "The installation operates reliably on one computer or over a secure office LAN, with protected historical records and verified recovery copies.",
           notes: [
-            "A backup is only a backup if you have checked it restores. Test it before you need it.",
-            "Changing a user's access ends their current session, so warn them first.",
+            "Calculator (Ctrl+Shift+C) and LAN Messenger (Ctrl+Shift+M) are available in JENESIS Accounting & Business.",
+            "Changing a user's role, password or application access revokes their active session immediately so new rules take effect right away.",
           ]
         },
         admin_shortcuts: {
@@ -881,6 +979,56 @@ export const APP_HELP = {
             "Chaque écriture porte le nom de l'utilisateur qui l'a validée.",
           ]
         },
+        admin_companies: {
+          title: "Gestion multi-entreprises",
+          purpose: "Créer, changer, archiver, restaurer et supprimer en toute sécurité plusieurs entreprises distinctes dans la même base JENESIS sans mélanger leurs livres, clients, stocks ou numérotations.",
+          where: "Le sélecteur d’entreprise dans l’en-tête et Paramètres → Gestion des entreprises (ou JENESIS Paramètres & Point d’accès → Entreprise).",
+          steps: [
+            "Ouvrez Paramètres → Gestion des entreprises puis cliquez sur Créer une entreprise pour enregistrer une nouvelle société avec son nom, son code, sa devise de base, ses taxes et son plan comptable isolé.",
+            "Utilisez le sélecteur d’entreprise dans la barre supérieure pour basculer à tout moment entre les entreprises auxquelles vous avez accès.",
+            "Modifiez les informations légales (raison sociale, adresse, numéro fiscal, courriel, téléphone, exercice) dans l’onglet Entreprise.",
+            "Archivez une entreprise inactive pour la masquer au quotidien tout en conservant son historique complet, ou restaurez-la vers le statut actif.",
+            "Pour supprimer définitivement une entreprise (Administrateur uniquement), confirmez avec votre mot de passe, le code de l’entreprise et le mot DELETE ; JENESIS crée automatiquement une copie de sécurité vérifiée avant suppression.",
+          ],
+          expected: "Chaque entreprise conserve des comptes, factures, achats, entrepôts, devises, taux de change, profils d’impression et rapports entièrement séparés dans une seule base.",
+          notes: [
+            "Le changement d’entreprise actualise immédiatement tous les écrans et états financiers pour l’entreprise sélectionnée uniquement.",
+            "L’unique entreprise active restante ne peut pas être supprimée sans garantir la continuité.",
+          ]
+        },
+        admin_currencies: {
+          title: "Multi-devises, taux de change et réévaluation FX",
+          purpose: "Configurer la devise de base, activer des devises étrangères du catalogue ISO 4217, saisir des taux de change datés, régler les pièces en devises et lancer la réévaluation FX de fin de période.",
+          where: "Paramètres → Devises et taux de change (configuration), Ventes/Achats/Banque (opérations en devises) et Comptabilité → Réévaluation FX.",
+          steps: [
+            "Ouvrez Paramètres → Devises pour consulter la devise de base et activer d’autres devises ISO 4217 (y compris des devises sans décimales telles que XAF/FCFA, RWF et JPY ainsi que USD ou EUR).",
+            "Modifiez la devise de base uniquement avant toute écriture comptable validée ; dès qu’une écriture est validée, JENESIS verrouille la devise de base pour préserver l’intégrité historique.",
+            "Enregistrez des taux de change datés entre les devises étrangères et la devise de base ; désactivez les anciens taux sans altérer les pièces passées.",
+            "Établissez des factures clients, factures fournisseurs et règlements en devises : JENESIS convertit au taux en vigueur et comptabilise automatiquement les écarts de change réalisés lors du règlement.",
+            "En fin de période, exécutez la Réévaluation FX pour réévaluer les créances, dettes et soldes bancaires ouverts en devises au cours de clôture et passer des écritures équilibrées de gains ou pertes latents.",
+          ],
+          expected: "Tous les montants respectent la précision décimale réelle de chaque devise, les gains/pertes réalisés sont comptabilisés automatiquement et la réévaluation de clôture équilibre le grand livre.",
+          notes: [
+            "Les devises sans décimales (comme XAF et RWF) s’arrondissent et s’affichent en nombres entiers partout : écrans, factures, reçus et rapports.",
+            "La gestion des devises et taux requiert la permission fx:write ; la réévaluation FX de fin de période requiert fx:revalue.",
+          ]
+        },
+        admin_backup: {
+          title: "Sauvegarde, inspection préalable et reprise après sinistre",
+          purpose: "Exporter des sauvegardes d’entreprise Format v3 vérifiées par empreinte SHA-256 couvrant les 44 tables, inspecter un fichier avant restauration et restaurer sans perturber les autres entreprises.",
+          where: "Paramètres → Sauvegarde et restauration (sauvegardes logiques) et JENESIS Réseau & Maintenance → Sauvegardes (instantanés SQLite complets).",
+          steps: [
+            "Ouvrez Paramètres → Sauvegarde et restauration pour voir le dossier de copies de sécurité configuré puis cliquez sur Télécharger la sauvegarde complète (.json) afin d’exporter un fichier Format v3 couvrant les 44 tables de l’entreprise (comptabilité, devises, réévaluations FX, ventes, achats, réceptions, banque, sessions de caisse, stocks multi-entrepôts, couches FIFO, profils d’impression, logos et modèles).",
+            "Pour restaurer, choisissez un fichier .json (Format v3 ou sauvegarde héritée JENESIS 1.0.3 Format v2). JENESIS lance automatiquement une inspection préalable en lecture seule affichant la validité SHA-256, le format, la correspondance d’entreprise, la date d’export et le nombre d’enregistrements.",
+            "Consultez l’éventuel avertissement de compatibilité (pour les fichiers Format v2, les devises, entrepôts et modèles d’impression v10 existants sont préservés automatiquement).",
+            "Confirmez avec votre mot de passe Administrateur actuel et le mot RESTORE en majuscules. JENESIS crée d’abord une copie de sécurité VACUUM INTO vérifiée par PRAGMA integrity_check dans le dossier configuré, puis restaure l’entreprise en une transaction atomique.",
+          ],
+          expected: "Toutes les données de l’entreprise reviennent à leur état exact avec balance et bilan équilibrés et zéro erreur de clé étrangère ; les sessions actives de cette entreprise sont déconnectées tandis que les autres entreprises restent intactes.",
+          notes: [
+            "Les sauvegardes logiques n’incluent ni n’écrasent jamais les comptes utilisateurs, mots de passe, sessions, permissions, accès applicatifs ou journaux d’audit.",
+            "Restaurer l’Entreprise A ne modifie jamais l’Entreprise B. En cas d’anomalie, la transaction entière est annulée proprement.",
+          ]
+        },
         admin_permissions: {
           title: "Les utilisateurs, les rôles et les droits",
           purpose: "Permettre à chacun de faire son travail et rien de plus, et savoir qui a fait quoi.",
@@ -897,19 +1045,19 @@ export const APP_HELP = {
           ]
         },
         admin_functions: {
-          title: "Les fonctions d'administrateur",
-          purpose: "Les tâches que seul un administrateur fait : configurer l'entreprise et garder les données en sécurité.",
-          where: "JENESIS Paramètres & Point d'accès, et Paramètres dans JENESIS Comptabilité & Gestion.",
+          title: "Fonctions administrateur, profils d’impression et mode de démarrage",
+          purpose: "Assurer les réglages d’administration : choix de base au démarrage, partage réseau LAN, profils d’impression indépendants, personnalisation des documents, cycle de vie des fiches et politique de sauvegarde.",
+          where: "Écran de démarrage (avant connexion), Paramètres dans JENESIS Comptabilité & Gestion et JENESIS Paramètres & Point d’accès.",
           steps: [
-            "Configurez l'entreprise : le nom, l'adresse, le numéro fiscal et la devise.",
-            "Faites une sauvegarde avant toute opération risquée, et conservez le fichier ailleurs que sur cet ordinateur.",
-            "Restaurez une sauvegarde seulement quand vous le voulez vraiment, en sachant qu'elle remplace les données.",
-            "Ajoutez les utilisateurs et décidez de ce que chacun peut faire.",
+            "Au démarrage, choisissez le mode Base locale / Hôte (avec partage réseau LAN sécurisé HTTPS/TLS en option) ou le mode Client réseau vers un poste Hôte JENESIS.",
+            "Configurez des profils d’impression indépendants, les logos d’entreprise et des modèles personnalisés de factures, relevés et reçus dans Paramètres → Impression.",
+            "Utilisez la désactivation / réactivation du cycle de vie des enregistrements pour retirer clients, fournisseurs, articles, comptes ou taux ayant un historique ; JENESIS empêche la suppression des fiches liées à des écritures.",
+            "Exportez régulièrement des sauvegardes Format v3 et vérifiez les instantanés SQLite complets dans JENESIS Réseau & Maintenance en conservant des copies hors de l’ordinateur.",
           ],
-          expected: "L'entreprise est bien configurée et il existe toujours une copie des données.",
+          expected: "L’installation fonctionne de façon fiable sur un poste seul ou en réseau local sécurisé, avec historique protégé et copies de reprise vérifiées.",
           notes: [
-            "Une sauvegarde n'est une sauvegarde que si vous avez vérifié qu'elle se restaure. Testez-la avant d'en avoir besoin.",
-            "Modifier les droits d'un utilisateur met fin à sa session en cours : prévenez-le d'abord.",
+            "La Calculatrice (Ctrl+Maj+C) et la Messagerie locale (Ctrl+Maj+M) sont disponibles dans JENESIS Comptabilité & Gestion.",
+            "Toute modification de rôle, de mot de passe ou d’accès révoque immédiatement la session active de l’utilisateur concerné.",
           ]
         },
         admin_shortcuts: {
@@ -1060,6 +1208,56 @@ export const APP_HELP = {
             "Buri nyandiko yandika izina ry'uwakoresheje wayemeje.",
           ]
         },
+        admin_companies: {
+          title: "Gucunga ibigo byinshi",
+          purpose: "Gushinga, guhinduranya, kubika mu bubiko bw’amateka, kugarura no gusiba mu mutekano ibigo bitandukanye muri dosiye imwe y’ububiko bwa JENESIS utavangiye amakuru yabyo.",
+          where: "Ihitamo ry’ikigo hejuru n’Amagenamiterere → Gucunga ibigo (cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira → Ikigo).",
+          steps: [
+            "Fungura Amagenamiterere → Gucunga ibigo ukande Gushinga ikigo gishya kugira ngo wandike ikigo gifite izina, kode, amafaranga shingiro, imisoro n’urutonde rwa konti byihariye.",
+            "Koresha urutonde rw’ibigo hejuru igihe icyo ari cyo cyose kugira ngo wimukire ku kindi kigo wemerewe gukoreramo.",
+            "Hindura umwirondoro w’ikigo (izina, aderesi, nomero y’umusoro, imeri, telefoni, umwaka w’imari) mu gice cy’Ikigo.",
+            "Shyira ikigo kidakoreshwa mu bubiko bw’amateka kugira ngo kigume kibitse amateka yacyo yose, cyangwa ukigarure mu bikora.",
+            "Kugira ngo usibe burundu ikigo (Umuyobozi gusa), emeza ukoresheje ijambobanga ryawe, kode y’ikigo no kwandika DELETE ; JENESIS ihita ibanza kubika kopi y’umutekano yemejwe mbere yo gusiba.",
+          ],
+          expected: "Buri kigo kigumana konti, fagitire, ibyaguzwe, ububiko bw’ibicuruzwa, amafaranga, ibipimo by’ivunjisha, imyirondoro y’icapiro na raporo byacyo byigenga.",
+          notes: [
+            "Guhindura ikigo bihita bivugurura amashusho yose na raporo z’imari bikerekana ikigo cyahiswemo gusa.",
+            "Ikigo kimwe rukumbi gisigaye gikora ntigishobora gusibwa utabanje kubungabunga imikorere.",
+          ]
+        },
+        admin_currencies: {
+          title: "Amafaranga menshi, ibipimo by’ivunjisha n’isuzuma rya FX",
+          purpose: "Kugena ifaranga shingiro ry’ikigo, gufungura andi mafaranga yo ku rutonde rwa ISO 4217, kwandika ibipimo by’ivunjisha bifite itariki, kwishyura mu mafaranga atandukanye no gukora isuzuma rya FX ku musozo w’igihe.",
+          where: "Amagenamiterere → Amafaranga n’ivunjisha, Ubucuruzi/Gura/Banki (ibikorwa mu mafaranga y’amahanga) n’Ibaruramari → Isuzuma rya FX.",
+          steps: [
+            "Fungura Amagenamiterere → Amafaranga urebe ifaranga shingiro hanyuma wongereho andi mafaranga ya ISO 4217 (harimo amafaranga adafite ibice nka XAF/FCFA, RWF na JPY kimwe na USD na EUR).",
+            "Hindura ifaranga shingiro gusa mbere y’uko inyandiko z’ibaruramari zishyirwa mu bitabo ; iyo zashyizwemo, JENESIS ifunga iryo hinduka kugira ngo amateka atavangirwa.",
+            "Andika ibipimo by’ivunjisha bifite itariki hagati y’amafaranga y’amahanga n’ifaranga shingiro ; ibitakoreshwa birahagarikwa ntibisibwe.",
+            "Kora fagitire z’ubucuruzi, iz’abagurisha n’ubwishyu mu mafaranga y’amahanga : JENESIS ivunja ku gipimo gikora ikanashyira mu bitabo inyungu cyangwa igihombo cy’ivunjisha igihe cyo kwishyura.",
+            "Ku musozo w’igihe, kora Isuzuma rya FX kugira ngo usuzume imyenda, amafaranga akwiye kwishyurwa n’aya banki yo mu mafaranga y’amahanga ku gipimo cyo gusoza, unashyire mu bitabo inyandiko ziringaniye.",
+          ],
+          expected: "Imibare yose igaragara ku rugero nyarwo rw’ibice bya buri faranga, inyungu cyangwa igihombo cy’ivunjisha byandikwa ubwabyo kandi ibitabo bikaguma biringaniye.",
+          notes: [
+            "Amafaranga adafite ibice (nka XAF na RWF) abarwa kandi akagaragara nk’imibare yuzuye hose : ku kirahure, kuri fagitire, ku nyemezabuguzi no muri raporo.",
+            "Gucunga amafaranga n’ivunjisha bisaba uburenganzira bwa fx:write ; isuzuma rya FX risaba fx:revalue.",
+          ]
+        },
+        admin_backup: {
+          title: "Kubika kopi, gusuzuma mbere no kugarura amakuru",
+          purpose: "Gukura kopi z’ikigo zo mu miterere ya Format v3 zemejwe na SHA-256 zirimo imbonerahamwe 44 zose, gusuzuma dosiye mbere yo kugarura no kugarura amakuru utahungabanyije ibindi bigo.",
+          where: "Amagenamiterere → Kubika Kopi n’Igarura ry’Amakuru (kopi za JSON) na JENESIS Umuyoboro & Kubungabunga → Ubwirinzi (kopi zose za SQLite).",
+          steps: [
+            "Fungura Amagenamiterere → Kubika Kopi n’Igarura ry’Amakuru urebe ububiko bwa kopi z’umutekano hanyuma ukande Kura Kopi Yuzuye (.json) kugira ngo ukure kopi ya Format v3 ikubiyemo imbonerahamwe 44 zose z’ikigo (ibaruramari, amafaranga, isuzuma rya FX, ubucuruzi, gura, kwakira ibicuruzwa, banki, isanduku, ububiko bwinshi, FIFO, imyirondoro y’icapiro, ibirango n’imiterere).",
+            "Kugira ngo ugarure, hitamo dosiye ya .json (Format v3 cyangwa kopi ya kera ya JENESIS 1.0.3 Format v2). JENESIS ihita ikora isuzuma ry’ibanze ryerekana ko SHA-256 ari nzima, imiterere, ko ikigo gihura, itariki n’umubare w’amakuru.",
+            "Soma ubutumwa bw’ibihuza (kuri Format v2, amafaranga, ububiko n’imiterere y’icapiro ya v10 bisanzweho bigumaho).",
+            "Emeza ukoresheje ijambobanga ry’Umuyobozi ririho no kwandika RESTORE mu nyuguti nkuru. JENESIS ibanza gukora kopi y’umutekano ya VACUUM INTO yemejwe na PRAGMA integrity_check mu bubiko bwagenwe, ikabona kugarura ikigo mu gikorwa kimwe cyuzuye.",
+          ],
+          expected: "Amakuru yose y’ikigo agaruka neza uko yari ameze, ibitabo biringaniye kandi nta makosa ya FK ; amasesiyo akora kuri iki kigo arasohoka naho abakorera mu bindi bigo bakomeza akazi nta nkomyi.",
+          notes: [
+            "Kopi za JSON ntizigera zirimo cyangwa ngo zisimbuze konti z’abakoresha, amagambobanga, amasesiyo, uburenganzira, ububasha kuri porogaramu cyangwa amakuru y’igenzura.",
+            "Kugarura Ikigo A ntibihindura na gato Ikigo B. Habaye ikibazo cy’ubuziranenge, igikorwa cyose gihita gisubira inyuma ntihagire ikihinduka.",
+          ]
+        },
         admin_permissions: {
           title: "Abakoresha, inshingano n'uburenganzira",
           purpose: "Kureka buri muntu agakora akazi ke n'ibindi atarenza, no kumenya uwakoze iki.",
@@ -1076,19 +1274,19 @@ export const APP_HELP = {
           ]
         },
         admin_functions: {
-          title: "Imirimo y'umuyobozi",
-          purpose: "Imirimo umuyobozi gusa akora: gushyiraho sosiyete, no kurinda amakuru.",
-          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira, na Imiterere muri JENESIS Ibaruramari & Ubucuruzi.",
+          title: "Imirimo y’umuyobozi, imyirondoro y’icapiro n’uburyo bwo gutangira",
+          purpose: "Gucunga imikorere yo ku rwego rw’umuyobozi : guhitamo ububiko ku ntangiriro, gusangira ku muyoboro wa LAN, imyirondoro y’icapiro yigenga, imiterere y’inyandiko, kurinda amateka no kubika kopi.",
+          where: "Ikirahure cyo gutangira (mbere yo kwinjira), Amagenamiterere muri JENESIS Ibaruramari & Ubucuruzi na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
           steps: [
-            "Shyiraho sosiyete: izina, aderesi, nimero y'umusoro n'ifaranga.",
-            "Kora ububiko bw'amakuru (backup) mbere yo gukora ikintu gishobora guteza akaga, kandi ubike dosiye ahandi hatari kuri iyi mudasobwa.",
-            "Subiza amakuru uvuye mu bubiko gusa igihe ubishaka, wumva ko asimbura ayari ahari.",
-            "Ongeraho abakoresha kandi wemeze ibyo buri wese ashobora gukora.",
+            "Ufunguye porogaramu, hitamo uburyo bw’ububiko bwa mudasobwa (Hôte / Local, hamwe no gusangira ku muyoboro binyuze muri HTTPS/TLS) cyangwa uburyo bw’Umukiriya ku muyoboro uhuza na mudasobwa Nyir’ububiko.",
+            "Gena imyirondoro y’icapiro yigenga, ibirango by’ikigo n’imiterere yihariye ya fagitire n’inyemezabuguzi muri Amagenamiterere → Icapo.",
+            "Koresha guhagarika no kongera gukoresha ku bakiriya, abagurisha, ibicuruzwa, konti cyangwa ibipimo bifite amateka ; JENESIS ibuza gusiba icyo ari cyo cyose gifite inyandiko zakozweho.",
+            "Kora kenshi kopi za Format v3 kandi usuzume kopi zose za SQLite muri JENESIS Umuyoboro & Kubungabunga, ubike na kopi hanze ya mudasobwa.",
           ],
-          expected: "Sosiyete ishyizweho neza kandi hari kopi y'amakuru yo kugarukaho.",
+          expected: "Sisitemu ikora neza kuri mudasobwa imwe cyangwa ku muyoboro w’ibiro utekanye, amateka arinzwe kandi kopi zo kugarura zemejwe.",
           notes: [
-            "Ububiko bw'amakuru ni ububiko gusa niba warebye ko busubiza. Bwipime mbere yo kubukenera.",
-            "Guhindura uburenganzira bw'ukoresha bihagarika umwanya arimo: banza umubwire.",
+            "Mubarampuzandengo (Ctrl+Shift+C) n’Ubutumwa bw’imbere (Ctrl+Shift+M) biboneka muri JENESIS Ibaruramari & Ubucuruzi.",
+            "Guhindura uruhare, ijambobanga cyangwa uburenganzira bw’umukoresha bihita bisohora isesiyo ye irimo gukora.",
           ]
         },
         admin_shortcuts: {
@@ -1132,33 +1330,35 @@ export const APP_HELP = {
       closingNote: "Everything this application does concerns the service and the network. It never changes the accounts.",
       sections: {
         maint_interface: {
-          title: "The Maintenance screen",
-          purpose: "Keep the JENESIS service running and the computers on the network talking to it.",
-          where: "JENESIS Network & Maintenance (the green application).",
+          title: "The Maintenance screen and application boundaries",
+          purpose: "Monitor the running JENESIS service, inspect database file status, manage LAN Host/Client connections, configure the backup folder, create and verify SQLite snapshots, and inspect logs.",
+          where: "The main window of JENESIS Network & Maintenance (green theme).",
           steps: [
-            "Open the application to see whether the service is running and which computers are connected.",
-            "The screen shows the state of the service, the address other computers use, and the list of computers found on the network.",
-            "Use the buttons to restart the service or to check the network again.",
+            "Open JENESIS Network & Maintenance and sign in with an account granted Maintenance access.",
+            "Review the Service card for application version, uptime, active database file path, file size and configured data/backup folders.",
+            "Use the Network section to configure Host LAN HTTPS/TLS access or connect to another JENESIS Host computer on the office network.",
+            "Use the Backups, Checks and Logs cards to create/verify database snapshots, run live integrity checks and read service logs.",
           ],
-          expected: "You can see at a glance whether other computers can reach JENESIS, and act if they cannot.",
+          expected: "Every technical diagnostic and recovery tool is available in one focused screen without exposing business or financial records.",
           notes: [
-            "This application deliberately holds no accounting, sales, customer or product screens. It looks after the service, not the books.",
-            "Restarting the service briefly disconnects anyone using JENESIS on another computer, so do it when the shop is quiet.",
+            "JENESIS Network & Maintenance deliberately contains no accounting, sales, purchasing, customer, supplier, product, inventory, reporting or logical JSON backup restore screens.",
+            "Calculator and Messenger are intentionally disabled inside Network & Maintenance; use JENESIS Accounting & Business or JENESIS Seller for internal messaging.",
           ]
         },
         maint_network: {
-          title: "Network configuration",
-          purpose: "Set the address and the port other computers use to reach JENESIS.",
-          where: "The network section of JENESIS Network & Maintenance.",
+          title: "Network configuration and secure LAN HTTPS/TLS sharing",
+          purpose: "Allow or block other computers on your local office network from reaching this JENESIS Host service over encrypted HTTPS/TLS.",
+          where: "The Network section of JENESIS Network & Maintenance and the Startup Host configuration.",
           steps: [
-            "Check the address shown: it is the address of this computer on the local network.",
-            "The port is the number JENESIS listens on. Other computers need the same one.",
-            "Restart the service after changing anything, so the change takes effect.",
+            "Review the Host network status showing local IP addresses, HTTP/HTTPS ports and whether LAN access is currently enabled.",
+            "Turn LAN sharing on when this computer acts as the Host for other workstations; JENESIS automatically generates and serves a self-signed TLS certificate and displays its certificate fingerprint.",
+            "Share the Host IP address, TLS port and fingerprint with client workstations so they can verify and trust the Host securely.",
+            "Turn LAN sharing off whenever this computer should accept local connections only (127.0.0.1).",
           ],
-          expected: "The service comes back up on the address and port you set.",
+          expected: "Client computers connect over encrypted HTTPS/TLS to the shared Host database, while local-only mode keeps the service unreachable from the network.",
           notes: [
-            "Sharing JENESIS with other computers is switched off until you turn it on. Nothing is shared by accident.",
-            "If the address of this computer changes, other computers will need to be pointed at the new one.",
+            "Changing LAN network settings requires the network:manage permission.",
+            "Ensure your operating system firewall permits the configured JENESIS LAN port on private office networks only.",
           ]
         },
         maint_connect: {
@@ -1189,6 +1389,23 @@ export const APP_HELP = {
           notes: [
             "A computer that has never been checked shows as unknown until you look for it.",
             "A device on the network that is not running JENESIS is listed as such rather than being mistaken for a till.",
+          ]
+        },
+        maint_backups: {
+          title: "Backup folder, SQLite snapshots and integrity verification",
+          purpose: "Configure the dedicated backup storage directory, create verified full-database SQLite snapshots on demand, verify any existing .db snapshot with PRAGMA integrity_check, and run live database consistency checks.",
+          where: "The Backups and Checks cards in JENESIS Network & Maintenance.",
+          steps: [
+            "Inspect the configured Safety Backup Folder displayed in the Backups card. Administrators with backup:export or company:manage permission can enter a custom writable folder path (kept separate from the active database directory) and click Save.",
+            "Click Create a backup copy now to generate a transaction-safe SQLite VACUUM INTO snapshot (.db) inside the configured backup folder; JENESIS automatically checks its integrity before reporting success.",
+            "In the listed backup files, click Verify next to any .db snapshot to run a read-only PRAGMA integrity_check and foreign-key check. JENESIS displays Integrity OK (or Integrity issue), schema version, company count and record count inline.",
+            "In the Checks card, click Run the database check to run live SQLite PRAGMA integrity_check and foreign-key verification against the active database without interrupting work.",
+          ],
+          expected: "Full-database .db snapshots are stored in your chosen backup folder, every snapshot can be verified read-only in one click, and corrupt or unreadable files are flagged immediately.",
+          notes: [
+            "Pre-restore safety copies created during company restoration in Settings are also stored in this same configured backup folder and can be verified here.",
+            "For real disaster protection, periodically copy verified .db snapshots from the backup folder onto an external USB drive or secure off-machine storage.",
+            "Snapshot verification is strictly read-only and restricted to .db files inside the configured backup folder; logical company JSON restore is performed in JENESIS Settings & Access Point, not here.",
           ]
         },
         maint_troubleshooting: {
@@ -1257,33 +1474,35 @@ export const APP_HELP = {
       closingNote: "Tout ce que fait cette application concerne le service et le réseau. Elle ne modifie jamais les comptes.",
       sections: {
         maint_interface: {
-          title: "L'écran de maintenance",
-          purpose: "Garder le service JENESIS en marche et les ordinateurs du réseau en contact avec lui.",
-          where: "JENESIS Réseau & Maintenance (l'application verte).",
+          title: "L’écran Maintenance et le périmètre de l’application",
+          purpose: "Surveiller le service JENESIS actif, consulter l’état du fichier de base de données, gérer les connexions réseau Hôte/Client, configurer le dossier de sauvegarde, créer/vérifier des instantanés SQLite et lire les journaux.",
+          where: "La fenêtre principale de JENESIS Réseau & Maintenance (thème vert).",
           steps: [
-            "Ouvrez l'application pour voir si le service tourne et quels ordinateurs sont connectés.",
-            "L'écran montre l'état du service, l'adresse que les autres ordinateurs utilisent, et la liste des ordinateurs trouvés sur le réseau.",
-            "Utilisez les boutons pour redémarrer le service ou revérifier le réseau.",
+            "Ouvrez JENESIS Réseau & Maintenance et connectez-vous avec un compte autorisé pour Maintenance.",
+            "Consultez la carte Service : version de l’application, durée d’activité, chemin et taille de la base active, dossier de données et dossier de sauvegarde.",
+            "Utilisez la section Réseau pour activer le partage Hôte HTTPS/TLS sur le réseau local ou relier ce poste à un autre Hôte JENESIS.",
+            "Utilisez les cartes Sauvegardes, Contrôles et Journaux pour créer/vérifier les copies SQLite, exécuter le contrôle d’intégrité en direct et consulter les journaux.",
           ],
-          expected: "Vous voyez d'un coup d'œil si les autres ordinateurs atteignent JENESIS, et vous pouvez agir sinon.",
+          expected: "Tous les outils techniques de diagnostic et de reprise sont réunis dans une interface dédiée sans exposer les données commerciales ou comptables.",
           notes: [
-            "Cette application ne contient volontairement aucun écran de comptabilité, de vente, de client ou de produit. Elle s'occupe du service, pas des comptes.",
-            "Redémarrer le service déconnecte brièvement ceux qui utilisent JENESIS sur un autre ordinateur : faites-le quand la boutique est calme.",
+            "JENESIS Réseau & Maintenance ne contient volontairement aucun écran de comptabilité, vente, achat, client, fournisseur, produit, stock, rapport ni restauration JSON logique.",
+            "La Calculatrice et la Messagerie sont volontairement désactivées dans Réseau & Maintenance.",
           ]
         },
         maint_network: {
-          title: "La configuration réseau",
-          purpose: "Définir l'adresse et le port que les autres ordinateurs utilisent pour atteindre JENESIS.",
-          where: "La section réseau de JENESIS Réseau & Maintenance.",
+          title: "Configuration réseau et partage LAN sécurisé HTTPS/TLS",
+          purpose: "Autoriser ou bloquer l’accès des autres ordinateurs du réseau local à ce service Hôte JENESIS via une connexion chiffrée HTTPS/TLS.",
+          where: "La section Réseau de JENESIS Réseau & Maintenance et la configuration Hôte au démarrage.",
           steps: [
-            "Vérifiez l'adresse affichée : c'est l'adresse de cet ordinateur sur le réseau local.",
-            "Le port est le numéro sur lequel JENESIS écoute. Les autres ordinateurs doivent utiliser le même.",
-            "Redémarrez le service après tout changement, pour qu'il soit pris en compte.",
+            "Vérifiez l’état réseau du poste Hôte : adresses IP locales, ports HTTP/HTTPS et état actuel du partage réseau.",
+            "Activez le partage LAN lorsque cet ordinateur sert de poste Hôte ; JENESIS génère automatiquement un certificat TLS auto-signé et affiche son empreinte.",
+            "Communiquez l’adresse IP, le port TLS et l’empreinte du certificat aux postes clients afin qu’ils valident le poste Hôte de manière fiable.",
+            "Désactivez le partage LAN lorsque cet ordinateur doit rester strictement local (127.0.0.1).",
           ],
-          expected: "Le service redémarre sur l'adresse et le port définis.",
+          expected: "Les postes clients accèdent à la base partagée en HTTPS/TLS chiffré, tandis que le mode local isole totalement le service.",
           notes: [
-            "Partager JENESIS avec d'autres ordinateurs est désactivé jusqu'à ce que vous l'activiez. Rien n'est partagé par accident.",
-            "Si l'adresse de cet ordinateur change, les autres devront être redirigés vers la nouvelle.",
+            "La modification du réseau requiert la permission network:manage.",
+            "Autorisez le port LAN JENESIS uniquement sur le pare-feu du réseau privé de l’entreprise.",
           ]
         },
         maint_connect: {
@@ -1314,6 +1533,23 @@ export const APP_HELP = {
           notes: [
             "Un ordinateur jamais vérifié s'affiche comme inconnu jusqu'à ce que vous le cherchiez.",
             "Un appareil du réseau qui n'exécute pas JENESIS est signalé comme tel plutôt que pris pour une caisse.",
+          ]
+        },
+        maint_backups: {
+          title: "Dossier de sauvegarde, instantanés SQLite et vérification d’intégrité",
+          purpose: "Configurer le dossier de stockage des copies de sécurité, créer des instantanés SQLite complets à la demande, vérifier chaque fichier .db via PRAGMA integrity_check et lancer le contrôle de la base active.",
+          where: "Les cartes Sauvegardes et Contrôles de JENESIS Réseau & Maintenance.",
+          steps: [
+            "Consultez le dossier de sauvegarde actif affiché dans la carte Sauvegardes. Les administrateurs disposant de backup:export ou company:manage peuvent saisir un dossier personnalisé accessible en écriture et cliquer sur Enregistrer.",
+            "Cliquez sur Créer une sauvegarde maintenant pour produire une copie SQLite autonome via VACUUM INTO (.db) dans le dossier configuré ; JENESIS vérifie automatiquement son intégrité.",
+            "Dans la liste des copies, cliquez sur Vérifier à côté de n’importe quel fichier .db pour lancer un PRAGMA integrity_check et une vérification de clés étrangères en lecture seule : JENESIS affiche Intégrité OK (ou Problème d’intégrité), la version du schéma et les compteurs.",
+            "Dans la carte Contrôles, cliquez sur Lancer la vérification pour exécuter PRAGMA integrity_check et le contrôle des clés étrangères sur la base active.",
+          ],
+          expected: "Les copies complètes .db résident dans le dossier choisi, se vérifient en un clic sans risque de modification et tout fichier corrompu est détecté immédiatement.",
+          notes: [
+            "Les copies pré-restauration créées depuis Paramètres sont également enregistrées dans ce dossier configuré et peuvent y être vérifiées.",
+            "Copiez régulièrement les fichiers .db vérifiés sur une clé USB ou un stockage externe pour une vraie protection contre la panne matérielle.",
+            "La vérification est strictement en lecture seule et limitée aux fichiers .db du dossier configuré ; la restauration logique d’une entreprise s’effectue dans JENESIS Paramètres & Point d’accès.",
           ]
         },
         maint_troubleshooting: {
@@ -1382,33 +1618,35 @@ export const APP_HELP = {
       closingNote: "Ibyo iyi porogaramu ikora byose bireba serivisi na réseau. Ntihindura ibaruramari na rimwe.",
       sections: {
         maint_interface: {
-          title: "Ipaji yo gufata neza",
-          purpose: "Kugumisha serivisi ya JENESIS ikora n'amamudasobwa yo kuri réseau avugana na yo.",
-          where: "JENESIS Umuyoboro & Kubungabunga (porogaramu y'icyatsi).",
+          title: "Ikirahure cya Kubungabunga n’imbibi za porogaramu",
+          purpose: "Gukurikirana serivisi ya JENESIS irimo gukora, kureba uko dosiye y’ububiko ihagaze, gucunga ihuza ry’umuyoboro, kugena ububiko bwa kopi, gukora no gusuzuma kopi za SQLite no gusoma inyandiko z’imikorere.",
+          where: "Idirishya nyamukuru rya JENESIS Umuyoboro & Kubungabunga (ibara ry’icyatsi).",
           steps: [
-            "Fungura porogaramu kugira ngo urebe niba serivisi irimo gukora n'amamudasobwa ahujwe.",
-            "Ipaji yerekana imiterere ya serivisi, aderesi andi mamudasobwa akoresha, n'urutonde rw'amamudasobwa abonetse kuri réseau.",
-            "Koresha utubuto kugira ngo wongere utangize serivisi cyangwa wongere urebe réseau.",
+            "Fungura JENESIS Umuyoboro & Kubungabunga winjire ukoresheje konti ifite uburenganzira bwa Kubungabunga.",
+            "Reba ikarita ya Serivisi yereka verisiyo, igihe imaze ikora, inzira n’ingano ya dosiye y’ububiko n’ububiko bwa kopi.",
+            "Koresha igice cy’Umuyoboro kugira ngo ufungure gusangira kwa HTTPS/TLS ku muyoboro w’imbere cyangwa uhuze n’indi mudasobwa Nyir’ububiko ya JENESIS.",
+            "Koresha amakarita y’Ubwirinzi, Isuzuma n’Inyandiko z’imikorere kugira ngo ukore cyangwa usuzume kopi za SQLite.",
           ],
-          expected: "Ubona mu kanya gato niba andi mamudasobwa ashobora kugera kuri JENESIS, kandi ugakora niba atabishobora.",
+          expected: "Ibikoresho byose bya tekiniki byo kugenzura no kugarura biri hamwe hatagaragajwe amakuru y’ubucuruzi cyangwa y’ibaruramari.",
           notes: [
-            "Iyi porogaramu nta mapaji y'ibaruramari, yo kugurisha, y'abakiriya cyangwa y'ibicuruzwa igira ku bushake. Yita kuri serivisi, atari ku bitabo.",
-            "Kongera gutangiza serivisi bihagarika gato abari gukoresha JENESIS ku yindi mudasobwa: bikore igihe iduka rituje.",
+            "JENESIS Umuyoboro & Kubungabunga nta gice na kimwe ifite cy’ibaruramari, kugurisha, kugura, abakiriya, abagurisha, ibicuruzwa, ububiko, raporo cyangwa kugarura kopi za JSON.",
+            "Mubarampuzandengo n’Ubutumwa ntibikora muri Umuyoboro & Kubungabunga.",
           ]
         },
         maint_network: {
-          title: "Imiterere ya réseau",
-          purpose: "Gushyiraho aderesi n'umuryango andi mamudasobwa akoresha kugira ngo agere kuri JENESIS.",
-          where: "Igice cya réseau muri JENESIS Umuyoboro & Kubungabunga.",
+          title: "Igenamiterere ry’umuyoboro no gusangira kuri LAN binyuze muri HTTPS/TLS",
+          purpose: "Kwemerera cyangwa guhagarika izindi mudasobwa zo ku muyoboro w’ibiro kugera kuri iyi serivisi Nyir’ububiko ya JENESIS hakoreshejwe umutekano wa HTTPS/TLS.",
+          where: "Igice cy’Umuyoboro muri JENESIS Umuyoboro & Kubungabunga n’igenamiterere ryo gutangira.",
           steps: [
-            "Reba aderesi yerekanwe: ni aderesi y'iyi mudasobwa kuri réseau y'aho.",
-            "Umuryango ni numero JENESIS yumviraho. Andi mamudasobwa akeneye umwe.",
-            "Ongera utangize serivisi nyuma yo guhindura ikintu, kugira ngo bihinduke.",
+            "Reba uko umuyoboro uhagaze : aderesi za IP z’imbere, imiryango ya HTTP/HTTPS n’uko gusangira kuri LAN bihagaze.",
+            "Fungura gusangira kuri LAN igihe iyi mudasobwa ikora nk’ububiko rusange ; JENESIS ihita ikora icyemezo cya TLS yikoreye ikanerekana ikimenyetso cyacyo.",
+            "Sangiza aderesi ya IP, umuryango wa TLS n’ikimenyetso cy’icyemezo ku zindi mudasobwa zizahuzwa kugira ngo zibyemeze mu mutekano.",
+            "Funga gusangira kuri LAN igihe ushaka ko iyi mudasobwa ikora yonyine (127.0.0.1).",
           ],
-          expected: "Serivisi yongera gutangira kuri aderesi n'umuryango washyizeho.",
+          expected: "Izindi mudasobwa zihuzwa mu mutekano wa HTTPS/TLS ku bubiko rusange, naho uburyo bw’imbere gusa bukayikingira umuyoboro.",
           notes: [
-            "Gusangira JENESIS n'andi mamudasobwa birahagaritswe kugeza ubikongeje. Nta kintu gisangirwa ku bw'impanuka.",
-            "Niba aderesi y'iyi mudasobwa ihindutse, andi mamudasobwa azakenera kuyoborwa ku nshya.",
+            "Guhindura amagenamiterere y’umuyoboro bisaba uburenganzira bwa network:manage.",
+            "Emerera umuryango wa LAN wa JENESIS mu ruzitiro rw’umutekano ku muyoboro w’imbere w’ibiro gusa.",
           ]
         },
         maint_connect: {
@@ -1439,6 +1677,23 @@ export const APP_HELP = {
           notes: [
             "Mudasobwa itigeze isuzumwa yerekana nk'itazwi kugeza uyishatse.",
             "Igikoresho kiri kuri réseau kidakoresha JENESIS cyerekana ko ari cyo aho kugifatwa nk'imashini yo kwishyuriraho.",
+          ]
+        },
+        maint_backups: {
+          title: "Ububiko bwa kopi, kopi za SQLite n’isuzuma ry’ubuziranenge",
+          purpose: "Guhitamo ububiko bwihariye bwa kopi z’umutekano, gukora kopi zose z’ububiko bwa SQLite igihe ubishakiye, gusuzuma buri dosiye ya .db hakoreshejwe PRAGMA integrity_check no gusuzuma ububiko burimo gukora.",
+          where: "Amakarita y’Ubwirinzi n’Isuzuma muri JENESIS Umuyoboro & Kubungabunga.",
+          steps: [
+            "Reba ububiko bwa kopi z’umutekano bwerekanwa mu ikarita y’Ubwirinzi. Abayobozi bafite uburenganzira bwa backup:export cyangwa company:manage bashobora kwandika inzira nshya ishobora kwandikwamo bagakanda Bika.",
+            "Kanda Kora ubwirinzi nonaha kugira ngo ukore kopi yuzuye ya SQLite hakoreshejwe VACUUM INTO (.db) mu bubiko bwagenwe ; JENESIS ibanza kugenzura ubuziranenge bwayo.",
+            "Ku rutonde rwa kopi, kanda Suzuma iruhande rwa dosiye ya .db iyo ari yo yose kugira ngo ukore PRAGMA integrity_check n’isuzuma rya FK utahinduye dosiye : JENESIS yerekana Ubuziranenge OK (cyangwa Ikibazo cy’ubuziranenge), verisiyo y’imiterere n’imibare.",
+            "Mu ikarita y’Isuzuma, kanda Kora isuzuma ry’ububiko kugira ngo usuzume ububiko burimo gukora udakumiriye akazi.",
+          ],
+          expected: "Kopi zose za .db zibikwa mu bubiko wahisemo, zisuzumwa mu kanya gato kandi dosiye yangiritse ihita itahurwa.",
+          notes: [
+            "Kopi z’umutekano zikorwa mbere yo kugarura ikigo muri Igenamiterere nazo zibikwa muri ubu bubiko kandi zishobora gusuzumirwa hano.",
+            "Koporora kenshi dosiye za .db zemejwe kuri USB cyangwa ubundi bubiko bwo hanze kugira ngo urinde amakuru igihe mudasobwa yangiritse.",
+            "Isuzuma riba gusa mu gusoma no kuri dosiye za .db ziri mu bubiko bwagenwe ; kugarura ikigo hakoreshejwe JSON bikorerwa muri JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
           ]
         },
         maint_troubleshooting: {
@@ -1509,55 +1764,115 @@ export const APP_HELP = {
       closingNote: "Everything you change here is about how JENESIS behaves. None of it erases what has already been recorded.",
       sections: {
         set_overview: {
-          title: "What Settings is for",
-          purpose: "Configure JENESIS: the company, the users, the taxes, the currencies, the backup, the appearance and printing.",
-          where: "JENESIS Settings & Access Point (the yellow application), or Settings inside JENESIS Accounting & Business.",
+          title: "What Settings & Access Point is for (and its boundaries)",
+          purpose: "Centralize administration of companies, currencies, taxes, users, 4-app access permissions, independent printing profiles, document templates, language, theme and Format v3 company backups.",
+          where: "JENESIS Settings & Access Point (yellow theme) — tabs across the top of the screen.",
           steps: [
-            "The tabs across the top are: Company, Users, Taxes, Audit, Currencies, Backup, Appearance and Printing.",
-            "Open the tab you need, change what you need, and save.",
-            "Some tabs need an administrator; if you are not one, they will not open.",
+            "Open JENESIS Settings & Access Point and sign in as an Administrator (or a user granted Settings & Access Point access).",
+            "Switch between tabs for Company, Currencies, Taxes, Users & Access Point, Printing, Appearance, Language and Backup & Restoration.",
+            "Every saved configuration change increments the service configuration version so other open JENESIS windows refresh automatically.",
           ],
-          expected: "JENESIS is set up the way your business works.",
+          expected: "All company, security, currency, printing and backup configuration lives in one dedicated administrative workspace.",
           notes: [
-            "Settings change how the program behaves. They do not change the accounts that are already recorded.",
-            "If a tab is missing, your role does not include it. Ask an administrator.",
+            "JENESIS Settings & Access Point does not record sales, purchases or accounting transactions, cannot browse customer/supplier lists or financial reports, and intentionally excludes Calculator and Messenger.",
+            "Permission changes and company switches take effect across all four JENESIS applications immediately.",
+          ]
+        },
+        set_companies: {
+          title: "Multi-company setup and lifecycle",
+          purpose: "Create new isolated companies, switch the active company, edit legal profile details, archive inactive companies and safely delete obsolete companies.",
+          where: "JENESIS Settings & Access Point → Company tab.",
+          steps: [
+            "Edit the active company's name, address, telephone, email, tax registration number, fiscal year and inventory valuation method, then click Save.",
+            "Click Create Company to provision a new company with its own Chart of Accounts, base currency, default warehouse, tax rates and isolated sequences.",
+            "Use Archive to retire an unused company while keeping its records intact, or Restore to reactivate an archived company.",
+            "Use Permanent Delete (Administrator only) with password re-entry, company code and typed DELETE confirmation; JENESIS creates a verified pre-delete backup automatically before removing the company.",
+          ],
+          expected: "Multiple legal entities coexist cleanly in one JENESIS database with zero data leakage between companies.",
+          notes: [
+            "Each company maintains its own independent currencies, exchange rates, printing profiles, company logos and document templates.",
+            "Company management requires company:manage permission.",
+          ]
+        },
+        set_currencies: {
+          title: "Currencies and exchange rates",
+          purpose: "Manage the active company's base currency, enable foreign currencies from the ISO 4217 catalog and maintain dated exchange rates.",
+          where: "JENESIS Settings & Access Point → Currencies tab.",
+          steps: [
+            "Inspect the active company's Base Currency. Before any accounting entries are posted, you can switch the base currency to any ISO 4217 currency (including zero-decimal currencies such as XAF/FCFA, RWF or JPY).",
+            "Add foreign currencies you buy or sell in from the built-in ISO 4217 list, or deactivate currencies no longer in use.",
+            "Enter dated exchange rates between foreign currencies and the base currency, noting optional rate source and remarks.",
+            "Deactivate outdated rates rather than deleting them so historical invoices and reports keep exact audit traceability.",
+          ],
+          expected: "Every JENESIS application formats amounts with the currency's exact decimal precision and uses the latest effective exchange rate for multi-currency documents.",
+          notes: [
+            "Once posted accounting entries exist for a company, changing the base currency is permanently locked to preserve ledger integrity.",
+            "Period-end unrealized FX revaluation is executed inside JENESIS Accounting & Business.",
+          ]
+        },
+        set_access_point: {
+          title: "Users, roles and 4-application Access Point",
+          purpose: "Create user accounts, assign one of the six built-in roles, control which of the four JENESIS applications each person can open, and customize granular permissions.",
+          where: "JENESIS Settings & Access Point → Users & Access tab.",
+          steps: [
+            "Add a new user with username, full name, email, role (Administrator, Accountant, Sales, Purchases, Inventory or Manager) and temporary password.",
+            "Toggle which of the four JENESIS applications the user may open: JENESIS Seller, JENESIS Accounting & Business, JENESIS Network & Maintenance and JENESIS Settings & Access Point.",
+            "Optionally fine-tune individual permissions for the user if their daily duties differ from the role defaults.",
+            "Deactivate accounts for staff who leave, or trigger a password reset that requires the user to choose a new strong password at next sign-in.",
+          ],
+          expected: "Every staff member signs into only the JENESIS applications and actions they are authorized to use, enforced on both the screen and the server.",
+          notes: [
+            "Server-side application boundaries are always enforced: even an Administrator inside JENESIS Seller cannot reach accounting or backup endpoints.",
+            "Updating a user's role, status or app access immediately revokes their active sessions.",
           ]
         },
         set_printers: {
-          title: "Printers",
-          purpose: "Choose which printer prints what, and check it works before a customer is waiting.",
-          where: "Printing, in the printer section.",
+          title: "Printers, independent profiles and company logos",
+          purpose: "Configure independent printing profiles and separate company logos for JENESIS Seller, JENESIS Accounting & Business and JENESIS Settings & Access Point.",
+          where: "JENESIS Settings & Access Point → Printing tab.",
           steps: [
-            "Open the Printing tab. The list shows every printer on this computer, both those plugged in and those on the network.",
-            "Choose the printer you want from the list; leaving it on the default uses the one Windows would use.",
-            "Press Print a test receipt to check it works and is aligned.",
-            "Press Save these settings.",
+            "Select the target printing profile (JENESIS Seller, JENESIS Accounting & Business or JENESIS Settings & Access Point). Each profile is stored independently per company.",
+            "Choose the system printer (or default browser/OS printer) and select paper size: 58 mm thermal, 80 mm thermal, A4 or custom width.",
+            "Upload an independent company logo (PNG, JPEG, WebP or SVG) for the selected profile, or remove it without affecting other profiles.",
+            "Adjust copies, font family, font size, line spacing and page margins (top, right, bottom, left), inspect the live preview, print a test receipt and click Save.",
           ],
-          expected: "Receipts go to the printer you chose, and you have seen a test page come out of it.",
+          expected: "Each application prints cleanly on its own printer, paper width and logo configuration without overwriting another workstation or application profile.",
           notes: [
-            "A printer that is switched off, out of paper or jammed is shown in the list rather than hidden, so you can see it is there and not ready.",
-            "The printer you choose is remembered on this computer. Another computer keeps its own choice.",
-            "In a browser, without the JENESIS desktop application, printing goes through the browser's own print window.",
+            "Printing profiles and company logos are included automatically in Format v3 company backups.",
+            "Printing always uses a crisp light palette regardless of whether Light Mode or Dark Mode is active on screen.",
           ]
         },
         set_receipts: {
-          title: "Receipt layouts",
-          purpose: "Decide what a receipt looks like: the paper, the text, and which details appear.",
-          where: "Printing, in the paper, appearance and content sections.",
+          title: "Receipt layouts and Document Customization Studio",
+          purpose: "Choose which fields print on receipts and customize reusable templates for invoices, receipts, quotes, orders and statements.",
+          where: "JENESIS Settings & Access Point → Printing tab and Document Customization Studio.",
           steps: [
-            "Choose the paper: a 58 mm roll, an 80 mm roll, an A4 sheet, or a custom width if yours is different.",
-            "Set the text: the size, the typeface, whether it is bold, the line spacing and the four margins.",
-            "Type the title the receipt carries and the message at the bottom.",
-            "Tick the pieces of information you want: the logo, the business name, the address, the telephone, the email, the tax number, the document number, the date, the cashier, the customer, the item details, the tax breakdown, the totals, the payment method, the footer and the cut line.",
-            "Press Show the preview to see it exactly as it will print, and whether it fits the paper.",
-            "Press Save these settings.",
+            "Toggle receipt switches to show or hide the logo, company address, telephone, email, cashier, customer, totals and footer message, and set custom header title and footer text.",
+            "Open the Document Customization Studio to create, edit, duplicate or set default templates for Invoices, Receipts, Purchase Orders and Customer Statements.",
+            "Customize accent colors, header layout, visible columns, signature/notes blocks and footer notices while reviewing the live document preview.",
+            "Save the template so printing across the active company uses your tailored layout immediately.",
           ],
-          expected: "The receipt prints the way you designed it, and stays that way.",
+          expected: "Printed receipts and A4 business documents match your company branding and layout standards consistently.",
           notes: [
-            "These settings belong to the application you are in. Saving them in JENESIS Seller does not change JENESIS Accounting & Business, and the other way round.",
-            "The preview is the real print document at true size, so if a line is cut off there it will be cut off on paper.",
-            "Decimals and returns print correctly: 1.25 stays 1.25, and a returned item carries a minus and is marked as returned.",
-            "Printing never changes a sale, a payment or an entry. It only produces paper.",
+            "All custom document templates are scoped per company and included in Format v3 backups.",
+            "Every toggle and field shown in Printing maps directly to the live receipt and document renderers.",
+          ]
+        },
+        set_backup: {
+          title: "Backup export, dry-run inspection and company restore",
+          purpose: "Export SHA-256 verified Format v3 company backups (all 44 tables), inspect any backup file before restoring, and restore Format v3 or legacy JENESIS 1.0.3 Format v2 backups safely.",
+          where: "JENESIS Settings & Access Point → Backup & Restoration tab.",
+          steps: [
+            "Review the active Safety Backup Folder displayed on the Export card (configured in JENESIS Network & Maintenance or Startup setup) and click Download Full Backup (.json) to save a Format v3 backup covering all 44 company tables.",
+            "To restore, click Choose backup file (.json) and select either a Format v3 backup or a legacy JENESIS 1.0.3 Format v2 (28-table) backup.",
+            "Review the automatic Dry-Run Inspection panel: confirm green verification status, SHA-256 checksum validity, target company match, format version, table/row counts and any Format v2 compatibility notice. Invalid, tampered, wrong-company or unbalanced files are rejected immediately and cannot be restored.",
+            "Enter your current Administrator password, type RESTORE in capital letters and click Restore backup. JENESIS writes a verified VACUUM INTO safety copy to the configured backup folder first, restores the company in one atomic transaction, and signs out active sessions on the restored company.",
+          ],
+          expected: "The selected company is restored cleanly with verified ledger balance and foreign-key integrity while unrelated companies and all user credentials remain untouched.",
+          notes: [
+            "Logical backups never contain or overwrite user accounts, passwords, sessions, user permissions, app access or audit logs.",
+            "Only active sessions on the restored company are signed out (including your own Administrator session); colleagues working in unrelated companies stay connected without interruption.",
+            "Restore attempts are rate-limited and audited for security.",
           ]
         },
         set_languages: {
@@ -1603,19 +1918,22 @@ export const APP_HELP = {
           ]
         },
         set_options: {
-          title: "Configuration options",
-          purpose: "The settings that shape how the whole business is recorded.",
-          where: "The Company, Taxes, Currencies and Backup tabs.",
+          title: "Configuration options overview",
+          purpose: "Quick map of every administrative tab in JENESIS Settings & Access Point and how each setting impacts daily work.",
+          where: "Top navigation tabs inside JENESIS Settings & Access Point.",
           steps: [
-            "Company — the name, the address, the tax number, the financial year, the currency and how stock is valued.",
-            "Taxes — the rates you charge and pay, and whether prices include tax.",
-            "Currencies — the currencies you trade in and the exchange rates.",
-            "Backup — making a copy of the data and restoring it.",
+            "Company — create, switch, archive or delete companies and maintain legal profile and fiscal settings.",
+            "Currencies — configure base currency, active ISO 4217 currencies and dated exchange rates.",
+            "Taxes — maintain sales and purchase tax/VAT rates (deactivating unused rates preserves historical accuracy).",
+            "Users & Access — manage the six roles, 4-app access switches and granular permissions.",
+            "Printing — configure independent printing profiles, company logos and Document Customization Studio templates.",
+            "Appearance & Language — choose Light Mode, Dark Mode or System Default and English, Français or Ikinyarwanda.",
+            "Backup & Restoration — export Format v3 backups, run dry-run inspection and execute verified company restores.",
           ],
-          expected: "Sales, purchases and reports behave the way your business needs them to.",
+          expected: "Every configuration area is easy to locate, and saved updates propagate immediately to all open JENESIS applications.",
           notes: [
-            "These settings affect everybody, so an administrator is the one who changes them.",
-            "A rate that is no longer used is switched off rather than deleted, so old documents stay correct.",
+            "Network sharing, backup storage directory path changes and full-database .db snapshot verification are managed in JENESIS Network & Maintenance.",
+            "Inactive tax rates and exchange rates are deactivated rather than deleted so historical invoices remain accurate.",
           ]
         },
         set_troubleshooting: {
@@ -1654,55 +1972,115 @@ export const APP_HELP = {
       closingNote: "Tout ce que vous changez ici concerne le comportement de JENESIS. Rien n'efface ce qui a déjà été enregistré.",
       sections: {
         set_overview: {
-          title: "À quoi servent les Paramètres",
-          purpose: "Configurer JENESIS : l'entreprise, les utilisateurs, les taxes, les devises, la sauvegarde, l'apparence et l'impression.",
-          where: "JENESIS Paramètres & Point d'accès (l'application jaune), ou Paramètres dans JENESIS Comptabilité & Gestion.",
+          title: "Rôle et périmètre de Paramètres & Point d’accès",
+          purpose: "Centraliser l’administration des entreprises, devises, taxes, utilisateurs, accès aux 4 applications, profils d’impression indépendants, modèles de documents, langue, thème et sauvegardes Format v3.",
+          where: "JENESIS Paramètres & Point d’accès (thème jaune) — onglets en haut de l’écran.",
           steps: [
-            "Les onglets en haut sont : Entreprise, Utilisateurs, Taxes, Audit, Devises, Sauvegarde, Apparence et Impression.",
-            "Ouvrez l'onglet voulu, changez ce qui est nécessaire, et enregistrez.",
-            "Certains onglets demandent un administrateur ; si vous ne l'êtes pas, ils ne s'ouvrent pas.",
+            "Ouvrez JENESIS Paramètres & Point d’accès et connectez-vous en tant qu’Administrateur (ou utilisateur autorisé).",
+            "Naviguez entre les onglets Entreprise, Devises, Taxes, Utilisateurs et accès, Impression, Apparence, Langue et Sauvegarde et restauration.",
+            "Chaque réglage enregistré incrémente la version de configuration afin que les autres fenêtres JENESIS ouvertes s’actualisent automatiquement.",
           ],
-          expected: "JENESIS est configuré selon le fonctionnement de votre entreprise.",
+          expected: "Toute la configuration administrative, de sécurité, de devises, d’impression et de sauvegarde est réunie dans un seul espace dédié.",
           notes: [
-            "Les paramètres changent le comportement du programme. Ils ne modifient pas les comptes déjà enregistrés.",
-            "S'il manque un onglet, votre rôle ne l'inclut pas. Demandez à un administrateur.",
+            "JENESIS Paramètres & Point d’accès n’enregistre aucune vente, achat ou écriture comptable, n’affiche pas les listes clients/fournisseurs ni les rapports financiers, et exclut volontairement la Calculatrice et la Messagerie.",
+            "Les changements de permissions et d’entreprise s’appliquent immédiatement aux quatre applications JENESIS.",
+          ]
+        },
+        set_companies: {
+          title: "Configuration et cycle de vie multi-entreprises",
+          purpose: "Créer des entreprises isolées, changer d’entreprise active, modifier le profil légal, archiver une société inactive et supprimer en toute sécurité une société obsolète.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Entreprise.",
+          steps: [
+            "Mettez à jour la raison sociale, l’adresse, le téléphone, le courriel, le numéro fiscal, l’exercice et la méthode de valorisation des stocks, puis cliquez sur Enregistrer.",
+            "Cliquez sur Créer une entreprise pour initialiser une nouvelle société avec son plan comptable, sa devise de base, son entrepôt par défaut, ses taxes et ses séquences propres.",
+            "Utilisez Archiver pour retirer une entreprise inutilisée tout en conservant son historique, ou Restaurer pour la réactiver.",
+            "Utilisez Supprimer définitivement (Administrateur uniquement) avec mot de passe, code d’entreprise et saisie du mot DELETE ; JENESIS crée automatiquement une copie de sécurité vérifiée avant suppression.",
+          ],
+          expected: "Plusieurs entités juridiques coexistent proprement dans une seule base JENESIS sans aucun mélange de données.",
+          notes: [
+            "Chaque entreprise possède ses propres devises, taux de change, profils d’impression, logos et modèles de documents.",
+            "La gestion des entreprises requiert la permission company:manage.",
+          ]
+        },
+        set_currencies: {
+          title: "Devises et taux de change",
+          purpose: "Gérer la devise de base de l’entreprise active, activer des devises étrangères du catalogue ISO 4217 et tenir à jour les taux de change datés.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Devises.",
+          steps: [
+            "Consultez la Devise de base active. Avant la validation de la première écriture comptable, vous pouvez choisir n’importe quelle devise ISO 4217 (y compris XAF/FCFA, RWF ou JPY sans décimales).",
+            "Ajoutez les devises étrangères utilisées pour vos ventes ou achats depuis le catalogue ISO 4217 intégré, ou désactivez celles devenues inutiles.",
+            "Saisissez des taux de change datés entre chaque devise étrangère et la devise de base avec source et remarques facultatives.",
+            "Désactivez les anciens taux au lieu de les supprimer afin de conserver la traçabilité exacte des documents historiques.",
+          ],
+          expected: "Toutes les applications JENESIS formatent les montants selon la précision exacte de chaque devise et appliquent le dernier taux actif.",
+          notes: [
+            "Dès que des écritures validées existent dans une entreprise, la modification de la devise de base est verrouillée pour protéger l’intégrité comptable.",
+            "La réévaluation FX de fin de période s’effectue dans JENESIS Comptabilité & Gestion.",
+          ]
+        },
+        set_access_point: {
+          title: "Utilisateurs, rôles et Point d’accès aux 4 applications",
+          purpose: "Créer les comptes utilisateurs, attribuer l’un des six rôles intégrés, autoriser ou bloquer chacune des quatre applications JENESIS et ajuster les permissions détaillées.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Utilisateurs et accès.",
+          steps: [
+            "Ajoutez un utilisateur avec identifiant, nom complet, courriel, rôle (Administrateur, Comptable, Ventes, Achats, Inventaire ou Responsable) et mot de passe temporaire.",
+            "Cochez les applications JENESIS que cet utilisateur est autorisé à ouvrir : JENESIS Vendeur, JENESIS Comptabilité & Gestion, JENESIS Réseau & Maintenance et JENESIS Paramètres & Point d’accès.",
+            "Affinez si nécessaire les permissions individuelles au-delà des valeurs par défaut du rôle.",
+            "Désactivez les comptes des collaborateurs sortants ou demandez une réinitialisation obligeant le choix d’un nouveau mot de passe fort à la connexion suivante.",
+          ],
+          expected: "Chaque utilisateur accède uniquement aux applications et actions autorisées, contrôlées à la fois dans l’interface et côté serveur.",
+          notes: [
+            "Les limites entre applications sont imposées côté serveur : même un Administrateur dans JENESIS Vendeur ne peut pas accéder aux routes comptables ou de sauvegarde.",
+            "Modifier un rôle, un statut ou un accès révoque immédiatement les sessions actives de cet utilisateur.",
           ]
         },
         set_printers: {
-          title: "Les imprimantes",
-          purpose: "Choisir quelle imprimante imprime quoi, et vérifier qu'elle marche avant qu'un client n'attende.",
-          where: "Impression, dans la section imprimante.",
+          title: "Imprimantes, profils indépendants et logos d’entreprise",
+          purpose: "Configurer des profils d’impression indépendants et des logos distincts pour JENESIS Vendeur, JENESIS Comptabilité & Gestion et JENESIS Paramètres & Point d’accès.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Impression.",
           steps: [
-            "Ouvrez l'onglet Impression. La liste montre toutes les imprimantes de cet ordinateur, branchées ou sur le réseau.",
-            "Choisissez l'imprimante voulue ; laisser sur l'imprimante par défaut utilise celle que Windows utiliserait.",
-            "Appuyez sur Imprimer un reçu de test pour vérifier qu'elle marche et qu'elle est bien alignée.",
-            "Appuyez sur Enregistrer ces paramètres.",
+            "Sélectionnez le profil d’impression cible (JENESIS Vendeur, JENESIS Comptabilité & Gestion ou JENESIS Paramètres & Point d’accès) ; chaque profil est enregistré séparément par entreprise.",
+            "Choisissez l’imprimante et le format de papier : thermique 58 mm, thermique 80 mm, A4 ou largeur personnalisée.",
+            "Importez un logo d’entreprise indépendant (PNG, JPEG, WebP ou SVG) pour ce profil ou supprimez-le sans toucher aux autres profils.",
+            "Réglez le nombre de copies, la police, la taille, l’interligne et les marges, vérifiez l’aperçu en direct, imprimez un reçu de test et cliquez sur Enregistrer.",
           ],
-          expected: "Les reçus vont vers l'imprimante choisie, et vous en avez vu sortir une page de test.",
+          expected: "Chaque application imprime proprement selon son imprimante, son format et son logo sans écraser les réglages d’une autre application.",
           notes: [
-            "Une imprimante éteinte, sans papier ou bourrée est affichée dans la liste plutôt que cachée, pour que vous voyiez qu'elle est là et pas prête.",
-            "L'imprimante choisie est retenue sur cet ordinateur. Un autre ordinateur garde son propre choix.",
-            "Dans un navigateur, sans l'application de bureau JENESIS, l'impression passe par la fenêtre d'impression du navigateur.",
+            "Les profils d’impression et logos sont automatiquement inclus dans les sauvegardes Format v3.",
+            "L’impression conserve toujours une palette claire lisible, même si le Mode sombre est actif à l’écran.",
           ]
         },
         set_receipts: {
-          title: "La mise en page des reçus",
-          purpose: "Décider à quoi ressemble un reçu : le papier, le texte et les informations qui apparaissent.",
-          where: "Impression, dans les sections papier, apparence et contenu.",
+          title: "Mise en page des reçus et Studio de personnalisation",
+          purpose: "Choisir les champs visibles sur les reçus et personnaliser des modèles réutilisables pour factures, reçus, devis, commandes et relevés.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Impression et Studio de personnalisation des documents.",
           steps: [
-            "Choisissez le papier : un rouleau de 58 mm, un rouleau de 80 mm, une feuille A4, ou une largeur personnalisée si la vôtre est différente.",
-            "Réglez le texte : la taille, la police, le gras, l'interligne et les quatre marges.",
-            "Tapez le titre du reçu et le message du bas.",
-            "Cochez les informations voulues : le logo, le nom de l'entreprise, l'adresse, le téléphone, le courriel, le numéro fiscal, le numéro du document, la date, le caissier, le client, les détails des articles, le détail des taxes, les totaux, le mode de paiement, le bas de page et la ligne de coupe.",
-            "Appuyez sur Afficher l'aperçu pour le voir exactement tel qu'il sera imprimé, et s'il tient sur le papier.",
-            "Appuyez sur Enregistrer ces paramètres.",
+            "Activez ou masquez sur le reçu le logo, l’adresse, le téléphone, le courriel, le caissier, le client, les totaux et le message de pied de page, et personnalisez l’en-tête et le pied de page.",
+            "Ouvrez le Studio de personnalisation des documents pour créer, modifier, dupliquer ou définir par défaut des modèles pour factures, reçus, bons de commande et relevés clients.",
+            "Adaptez la couleur d’accent, l’en-tête, les colonnes visibles, les blocs de signature/notes et les mentions légales grâce à l’aperçu en direct.",
+            "Enregistrez le modèle pour l’appliquer immédiatement aux impressions de l’entreprise active.",
           ],
-          expected: "Le reçu s'imprime comme vous l'avez conçu, et reste ainsi.",
+          expected: "Les reçus et documents A4 reflètent fidèlement l’identité visuelle et la mise en page choisies par votre entreprise.",
           notes: [
-            "Ces paramètres appartiennent à l'application dans laquelle vous êtes. Les enregistrer dans JENESIS Vendeur ne change pas JENESIS Comptabilité & Gestion, et inversement.",
-            "L'aperçu est le document d'impression réel à taille réelle : si une ligne y est coupée, elle sera coupée sur le papier.",
-            "Les décimales et les retours s'impriment correctement : 1,25 reste 1,25, et un article retourné porte un signe moins et la mention « retourné ».",
-            "L'impression ne modifie jamais une vente, un paiement ni une écriture. Elle ne produit que du papier.",
+            "Tous les modèles personnalisés sont isolés par entreprise et sauvegardés au Format v3.",
+            "Chaque option affichée dans Impression agit directement sur le rendu réel des documents.",
+          ]
+        },
+        set_backup: {
+          title: "Export de sauvegarde, inspection préalable et restauration",
+          purpose: "Exporter des sauvegardes Format v3 vérifiées par SHA-256 (44 tables), inspecter chaque fichier avant restauration et restaurer en sécurité un fichier Format v3 ou hérité JENESIS 1.0.3 Format v2.",
+          where: "JENESIS Paramètres & Point d’accès → onglet Sauvegarde et restauration.",
+          steps: [
+            "Vérifiez le dossier de copies de sécurité affiché sur la carte Export (configuré dans Réseau & Maintenance ou au démarrage) puis cliquez sur Télécharger la sauvegarde complète (.json) pour exporter un fichier Format v3 contenant les 44 tables de l’entreprise.",
+            "Pour restaurer, cliquez sur Choisir un fichier de sauvegarde (.json) et sélectionnez un fichier Format v3 ou un fichier hérité JENESIS 1.0.3 Format v2 (28 tables).",
+            "Examinez le panneau d’inspection préalable automatique : statut vérifié, empreinte SHA-256 valide, correspondance d’entreprise, version de format, comptage des tables/enregistrements et éventuel avertissement Format v2. Tout fichier altéré, déséquilibré ou d’une autre entreprise est bloqué immédiatement.",
+            "Saisissez votre mot de passe Administrateur actuel, tapez RESTORE en majuscules et cliquez sur Restaurer la sauvegarde. JENESIS crée d’abord une copie VACUUM INTO vérifiée dans le dossier configuré, restaure l’entreprise en une transaction atomique, puis déconnecte uniquement les sessions actives de cette entreprise.",
+          ],
+          expected: "L’entreprise restaurée retrouve un état complet, équilibré et intègre sans jamais modifier les autres entreprises ni les comptes utilisateurs.",
+          notes: [
+            "Les comptes utilisateurs, mots de passe, sessions, permissions, accès applicatifs et journaux d’audit ne sont jamais inclus ni écrasés par une sauvegarde logique.",
+            "Seules les sessions actives de l’entreprise restaurée sont déconnectées (y compris la vôtre) ; les utilisateurs connectés à une autre entreprise poursuivent leur travail sans coupure.",
+            "Les tentatives de restauration sont limitées en fréquence et enregistrées dans le journal d’audit.",
           ]
         },
         set_languages: {
@@ -1748,19 +2126,22 @@ export const APP_HELP = {
           ]
         },
         set_options: {
-          title: "Les options de configuration",
-          purpose: "Les réglages qui déterminent comment toute l'entreprise est enregistrée.",
-          where: "Les onglets Entreprise, Taxes, Devises et Sauvegarde.",
+          title: "Vue d’ensemble des options de configuration",
+          purpose: "Carte rapide de chaque onglet administratif de JENESIS Paramètres & Point d’accès et de son impact au quotidien.",
+          where: "Les onglets de navigation supérieurs de JENESIS Paramètres & Point d’accès.",
           steps: [
-            "Entreprise — le nom, l'adresse, le numéro fiscal, l'exercice, la devise et la valorisation du stock.",
-            "Taxes — les taux que vous facturez et payez, et si les prix incluent la taxe.",
-            "Devises — les devises dans lesquelles vous travaillez et les taux de change.",
-            "Sauvegarde — faire une copie des données et la restaurer.",
+            "Entreprise — créer, changer, archiver ou supprimer une entreprise et tenir à jour le profil légal et fiscal.",
+            "Devises — gérer la devise de base, les devises ISO 4217 actives et les taux de change datés.",
+            "Taxes — configurer les taux de TVA/taxes de vente et d’achat (la désactivation préserve l’historique).",
+            "Utilisateurs et accès — gérer les six rôles, l’accès aux 4 applications et les permissions détaillées.",
+            "Impression — configurer les profils indépendants, logos d’entreprise et modèles du Studio de documents.",
+            "Apparence et Langue — choisir Mode clair, Mode sombre ou Système, ainsi que English, Français ou Ikinyarwanda.",
+            "Sauvegarde et restauration — exporter au Format v3, inspecter avant restauration et restaurer avec copie de sécurité vérifiée.",
           ],
-          expected: "Les ventes, les achats et les rapports se comportent comme votre entreprise en a besoin.",
+          expected: "Chaque famille de réglages se trouve immédiatement et se propage en direct vers les autres applications JENESIS.",
           notes: [
-            "Ces réglages affectent tout le monde : c'est un administrateur qui les modifie.",
-            "Un taux qui n'est plus utilisé est désactivé plutôt que supprimé, pour que les anciens documents restent justes.",
+            "Le partage réseau, le choix du dossier de copies de sécurité et la vérification des fichiers .db complets s’effectuent dans JENESIS Réseau & Maintenance.",
+            "Les taux de taxe ou de change obsolètes sont désactivés plutôt que supprimés afin de préserver les anciennes factures.",
           ]
         },
         set_troubleshooting: {
@@ -1799,55 +2180,115 @@ export const APP_HELP = {
       closingNote: "Ibyo uhindura hano byose bireba imyitwarire ya JENESIS. Nta na kimwe gisiba ibyanditswe.",
       sections: {
         set_overview: {
-          title: "Icyo Imiterere imariye",
-          purpose: "Gushyiraho JENESIS: sosiyete, abakoresha, imisoro, amafaranga, ububiko bw'amakuru, imiterere n'icapa.",
-          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira (porogaramu y'umuhondo), cyangwa Imiterere muri JENESIS Ibaruramari & Ubucuruzi.",
+          title: "Umumaro n’imbibi za Igenamiterere & Ahantu ho Kwinjirira",
+          purpose: "Guhuza ubuyobozi bw’ibigo, amafaranga, imisoro, abakoresha, uburenganzira kuri porogaramu 4, imyirondoro y’icapiro yigenga, imiterere y’inyandiko, ururimi, isura no kubika kopi za Format v3.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira (ibara ry’umuhondo) — ibice biri hejuru ku kirahure.",
           steps: [
-            "Udupapuro two hejuru ni: Sosiyete, Abakoresha, Imisoro, Igenzura, Amafaranga, Ububiko, Imiterere n'Icapa.",
-            "Fungura igipapuro ushaka, hindura ibyo ukeneye, hanyuma ubike.",
-            "Udupapuro tumwe dusaba umuyobozi; niba utari we, ntidufunguka.",
+            "Fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira winjire nk’Umuyobozi (cyangwa umukoresha wemerewe).",
+            "Simbuka hagati y’ibice by’Ikigo, Amafaranga, Imisoro, Abakoresha n’uburenganzira, Icapo, Isura, Ururimi no Kubika Kopi n’Igarura.",
+            "Buri mpinduka yabitswe izamura nomero y’igenamiterere kugira ngo andi madirishya ya JENESIS afunguye ahite avugurura amakuru.",
           ],
-          expected: "JENESIS ishyizweho uko ubucuruzi bwawe bukora.",
+          expected: "Amagenamiterere yose y’ikigo, umutekano, amafaranga, icapiro no kubika kopi ari mu gice kimwe cyihariye.",
           notes: [
-            "Imiterere ihindura imyitwarire ya porogaramu. Ntihindura ibaruramari ryanditswe.",
-            "Niba igipapuro kibuze, inshingano zawe ntizirimo. Saba umuyobozi.",
+            "JENESIS Igenamiterere & Ahantu ho Kwinjirira ntishyiraho igurisha, kugura cyangwa inyandiko z’ibaruramari, ntigaragaza urutonde rw’abakiriya cyangwa raporo z’imari, kandi Mubarampuzandengo n’Ubutumwa ntibibamo.",
+            "Impinduka z’uburenganzira n’iz’ikigo zihita zikora kuri porogaramu enye zose za JENESIS.",
+          ]
+        },
+        set_companies: {
+          title: "Gushyiraho no gucunga ibigo byinshi",
+          purpose: "Gushinga ibigo byigenga, guhindura ikigo gikora, kuvugurura umwirondoro w’amategeko, kubika mu mateka ikigo kidakora no gusiba mu mutekano ikigo kitagikenewe.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Ikigo.",
+          steps: [
+            "Vugurura izina ry’ikigo, aderesi, telefoni, imeri, nomero y’umusoro, umwaka w’imari n’uburyo bwo kubara ububiko hanyuma ukande Bika.",
+            "Kanda Gushinga ikigo gishya kugira ngo utangize ikigo gifite urutonde rwa konti, ifaranga shingiro, ububiko bw’ibanze, imisoro n’urutonde rwa nomero byacyo.",
+            "Koresha Kubika mu mateka ku kigo kidakoreshwa kugira ngo amateka yacyo agumeho, cyangwa Kugarura kugira ngo cyongere gikore.",
+            "Koresha Gusiba burundu (Umuyobozi gusa) utanze ijambobanga, kode y’ikigo no kwandika DELETE ; JENESIS ibanza gukora kopi y’umutekano yemejwe mbere yo gusiba.",
+          ],
+          expected: "Ibigo byinshi bikorera neza muri dosiye imwe y’ububiko bwa JENESIS nta kuvangirana kw’amakuru.",
+          notes: [
+            "Buri kigo kigira amafaranga, ibipimo by’ivunjisha, imyirondoro y’icapiro, ibirango n’imiterere y’inyandiko byacyo byihariye.",
+            "Gucunga ibigo bisaba uburenganzira bwa company:manage.",
+          ]
+        },
+        set_currencies: {
+          title: "Amafaranga n’ibipimo by’ivunjisha",
+          purpose: "Gucunga ifaranga shingiro ry’ikigo gikora, gufungura andi mafaranga yo ku rutonde rwa ISO 4217 no kubika ibipimo by’ivunjisha bifite itariki.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Amafaranga.",
+          steps: [
+            "Reba Ifaranga shingiro rikora. Mbere y’uko inyandiko y’ibaruramari ya mbere yemezwa, ushobora guhindura ifaranga shingiro ukoresheje ifaranga iryo ari ryo ryose rya ISO 4217 (harimo XAF/FCFA, RWF na JPY adafite ibice).",
+            "Ongeraho amafaranga y’amahanga ukoresha mu kugurisha cyangwa kugura uyakuye ku rutonde rwa ISO 4217, cyangwa uhagarike atagikoreshwa.",
+            "Andika ibipimo by’ivunjisha bifite itariki hagati y’ifaranga ry’amahanga n’ifaranga shingiro, wongereho inkomoko n’ibisobanuro ubishatse.",
+            "Hagarika ibipimo bishaje aho kubisiba kugira ngo fagitire na raporo za kera bigumane ukuri.",
+          ],
+          expected: "Porogaramu zose za JENESIS zerekana imibare ku rugero nyarwo rw’ibice bya buri faranga kandi zigakoresha igipimo giheruka.",
+          notes: [
+            "Iyo inyandiko z’ibaruramari zimaze kwemezwa mu kigo, guhindura ifaranga shingiro birafungwa kugira ngo ibitabo bitangirikira.",
+            "Isuzuma rya FX ryo ku musozo w’igihe rikorerwa muri JENESIS Ibaruramari & Ubucuruzi.",
+          ]
+        },
+        set_access_point: {
+          title: "Abakoresha, inshingano n’Uburyo bwo kwinjira muri porogaramu 4",
+          purpose: "Gushinga konti z’abakoresha, gutanga rumwe mu nshingano esheshatu zisanzweho, kugena porogaramu enye za JENESIS buri muntu yemerewe gufungura no kunoza uburenganzira burambuye.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Abakoresha n’uburenganzira.",
+          steps: [
+            "Ongeraho umukoresha ufite izina ryo kwinjira, amazina yose, imeri, uruhare (Umuyobozi, Umubaruramari, Ubucuruzi, Gura, Ububiko cyangwa Umucungamutungo) n’ijambobanga ry’agateganyo.",
+            "Hitamo porogaramu za JENESIS uwo mukoresha yemerewe gufungura : JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi, JENESIS Umuyoboro & Kubungabunga na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+            "Niba bikenewe, hindura uburenganzira bumwe na bumwe bwihariye ku mukoresha.",
+            "Hagarika konti z’abakozi bavuye mu kazi cyangwa usabe guhindura ijambobanga kugira ngo umukoresha ahitemo irishya rikomeye ubutaha.",
+          ],
+          expected: "Buri mukozi yinjira gusa muri porogaramu n’ibikorwa yemerewe, bigenzurwa ku kirahure no kuri seriveri.",
+          notes: [
+            "Imbibi za porogaramu zigenzurwa kuri seriveri : n’Umuyobozi uri muri JENESIS Umucuruzi ntashobora kugera ku mirimo y’ibaruramari cyangwa kubika kopi.",
+            "Guhindura uruhare, imimerere cyangwa uburenganzira bihita bisohora amasesiyo akora y’uwo mukoresha.",
           ]
         },
         set_printers: {
-          title: "Ibyapa",
-          purpose: "Guhitamo icapa rica iki, no kureba ko rikora mbere y'uko umukiriya ategereza.",
-          where: "Icapa, mu gice cy'icapa.",
+          title: "Amacapiro, imyirondoro yigenga n’ibirango by’ikigo",
+          purpose: "Kugena imyirondoro y’icapiro yigenga n’ibirango bitandukanye bya JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Icapo.",
           steps: [
-            "Fungura igipapuro Gucapa. Urutonde rwerekana ibyapa byose by'iyi mudasobwa, ibyinjijwe n'ibiri kuri réseau.",
-            "Hitamo icapa ushaka; kurisiga ku icapa ryo ku ntangiriro bikoresha iryo Windows yakoresha.",
-            "Kanda Capa inyemezabwishyu yo kugerageza kugira ngo urebe ko rikora kandi rihuye.",
-            "Kanda Bika iyi miterere.",
+            "Hitamo umwirondoro w’icapiro ugamije (JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira) ; buri mwirondoro ubikwa ukwabo kuri buri kigo.",
+            "Hitamo icapiro n’ingano y’urupapuro : 58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo.",
+            "Shyiraho ikirango cy’ikigo cyigenga (PNG, JPEG, WebP cyangwa SVG) kuri uwo mwirondoro cyangwa ugikureho bitabangamiye indi myirondoro.",
+            "Tunganya umubare wa kopi, ubwoko n’ingano y’inyuguti, intera n’imbibi, reba ishusho mbere yo gucapa, capa inyemezabuguzi y’igerageza hanyuma ukande Bika.",
           ],
-          expected: "Inyemezabwishyu zijya ku icapa wahisemo, kandi wabonye urupapuro rwo kugerageza rusohoka.",
+          expected: "Buri porogaramu icapa neza ku icapiro ryayo, ingano y’urupapuro n’ikirango cyayo itahinduye amagenamiterere y’indi porogaramu.",
           notes: [
-            "Icapa ryazimye, ritagira impapuro cyangwa ryafashwe n'ikibazo cyerekanwa ku rutonde aho guhishwa, kugira ngo ubone ko rihari ari rititeguye.",
-            "Icapa wahisemo ryibukwa kuri iyi mudasobwa. Indi mudasobwa igumana icyo yahisemo.",
-            "Muri navigateur, hatari porogaramu ya JENESIS ya mudasobwa, icapa rinyura mu idirishya ry'icapa rya navigateur.",
+            "Imyirondoro y’icapiro n’ibirango bijyana na kopi za Format v3.",
+            "Icapo rikomeza gukoresha ibara ryera risomeka neza n’iyo Uburyo bw’umwijima bwaba bufunguye ku kirahure.",
           ]
         },
         set_receipts: {
-          title: "Imiterere y'inyemezabwishyu",
-          purpose: "Kwemeza uko inyemezabwishyu isa: urupapuro, inyandiko, n'amakuru agaragara.",
-          where: "Icapa, mu bice by'impapuro, imiterere n'ibirimo.",
+          title: "Imiterere y’inyemezabuguzi n’Icyumba cyo gutegura inyandiko",
+          purpose: "Guhitamo amakuru agaragara ku nyemezabuguzi no gutegura imiterere yihariye ya fagitire, inyemezabuguzi, ibiciro by’agateganyo, amategeko n’incamake za konti.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Icapo n’Icyumba cyo gutegura inyandiko.",
           steps: [
-            "Hitamo urupapuro: umuzingo wa 58 mm, umuzingo wa 80 mm, urupapuro rwa A4, cyangwa ubugari wihitiyemo niba uwanyu utandukanye.",
-            "Shyiraho inyandiko: ingano, ubwoko bw'inyuguti, inyuguti zijimye, intera hagati y'imirongo n'uturimbo tune.",
-            "Andika umutwe inyemezabwishyu ifite n'ubutumwa bwo hasi.",
-            "Tora amakuru ushaka: ikirango, izina ry'ubucuruzi, aderesi, telefoni, imeyili, nimero y'umusoro, numero y'inyandiko, itariki, umucuruzi, umukiriya, ibisobanuro by'ibicuruzwa, uko imisoro iteye, ibiteranyo, uburyo bwo kwishyura, ibiri hasi n'umurongo wo kugabanya.",
-            "Kanda Erekana igerageza kugira ngo uyibone nk'uko izacapwa, kandi niba ihagije ku rupapuro.",
-            "Kanda Bika iyi miterere.",
+            "Fungura cyangwa uhishe ku nyemezabuguzi ikirango, aderesi, telefoni, imeri, umukozi wakiriye, umukiriya, igiteranyo n’ubutumwa bwo hasi, unashyireho umutwe n’ubutumwa wihitiyemo.",
+            "Fungura Icyumba cyo gutegura inyandiko kugira ngo uhange, uhindure, ukoporore cyangwa ugire iy’ibanze imiterere ya fagitire, inyemezabuguzi, amategeko yo kugura n’incamake z’abakiriya.",
+            "Hindura ibara ry’ibanze, umutwe, inkingi zigaragara, imikono/ibisobanuro n’amagambo yo hasi urebera ku ishusho y’ako kanya.",
+            "Bika imiterere kugira ngo ihite ikoreshwa mu gucapa kw’ikigo gikora.",
           ],
-          expected: "Inyemezabwishyu icapa uko wayiteguye, kandi igumaho.",
+          expected: "Inyemezabuguzi n’inyandiko za A4 bihura neza n’isura n’amabwiriza by’ikigo cyawe.",
           notes: [
-            "Iyi miterere ni iya porogaramu urimo. Kuyibika muri JENESIS Umucuruzi ntibihindura JENESIS Ibaruramari & Ubucuruzi, no mu buryo bunyuranye.",
-            "Igerageza ni inyandiko nyayo yo gucapa ku ngayo nyayo: niba umurongo uciweyo, uzacibwa no ku rupapuro.",
-            "Imibare y'ibice n'ibyasubijwe bicapa neza: 1.25 iguma 1.25, kandi igicuruzwa cyasubijwe gifite akamenyetso k'ubusa n'ijambo « byasubijwe ».",
-            "Gucapa ntibihindura igurisha, ubwishyu cyangwa inyandiko. Bikora impapuro gusa.",
+            "Imiterere yose yihariye ibikwa kuri buri kigo kandi ikajyana muri kopi za Format v3.",
+            "Buri kintu cyose kigaragara mu Icapo gikora ako kanya ku nyandiko zicapwa.",
+          ]
+        },
+        set_backup: {
+          title: "Gukura kopi, isuzuma ry’ibanze no kugarura ikigo",
+          purpose: "Gukura kopi za Format v3 zemejwe na SHA-256 (imbonerahamwe 44), gusuzuma buri dosiye mbere yo kugarura no kugarura mu mutekano dosiye ya Format v3 cyangwa iya kera ya JENESIS 1.0.3 Format v2.",
+          where: "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cyo Kubika Kopi n’Igarura ry’Amakuru.",
+          steps: [
+            "Reba ububiko bwa kopi z’umutekano bwerekanwa ku ikarita yo Gukura kopi hanyuma ukande Kura Kopi Yuzuye (.json) kugira ngo ukure dosiye ya Format v3 irimo imbonerahamwe 44 zose z’ikigo.",
+            "Kugira ngo ugarure, kanda Hitamo dosiye yo gusubiza inyuma (.json) uhitemo kopi ya Format v3 cyangwa iya kera ya JENESIS 1.0.3 Format v2 (imbonerahamwe 28).",
+            "Reba icyapa cy’isuzuma ry’ibanze : ireme ryemejwe, SHA-256 nzima, ko ikigo gihura, imiterere, umubare w’imbonerahamwe/amakuru n’ubutumwa bwa Format v2. Dosiye yangiritse, idahura n’ikigo cyangwa idashyitse ihita yangwa.",
+            "Andika ijambobanga ry’Umuyobozi ririho, wandike RESTORE mu nyuguti nkuru hanyuma ukande Subiza inyuma backup. JENESIS ibanza gukora kopi ya VACUUM INTO yemejwe mu bubiko bwagenwe, igasubiza ikigo mu gikorwa kimwe, igasohora amasesiyo y’iki kigo gusa.",
+          ],
+          expected: "Ikigo kigarurwa neza ibitabo biringaniye kandi nta makosa ya FK, mu gihe ibindi bigo n’amakonti y’abakoresha bitahungabanye.",
+          notes: [
+            "Konti z’abakoresha, amagambobanga, amasesiyo, uburenganzira, ububasha kuri porogaramu n’amakuru y’igenzura ntibishyirwa cyangwa ngo bisimbuzwe na kopi za JSON.",
+            "Amasesiyo akora muri iki kigo gusa ni yo asohoka (harimo n’iyawe) ; abakorera mu bindi bigo bakomeza akazi nta nkomyi.",
+            "Ibikorwa byo kugarura bigira umubare ntarengwa mu gihe kandi byandikwa mu igenzura.",
           ]
         },
         set_languages: {
@@ -1893,19 +2334,22 @@ export const APP_HELP = {
           ]
         },
         set_options: {
-          title: "Amahitamo yo gushyiraho",
-          purpose: "Imimerere igena uko ubucuruzi bwose bwanzikwa.",
-          where: "Udupapuro Sosiyete, Imisoro, Amafaranga n'Ububiko bw'amakuru.",
+          title: "Incamake y’amagenamiterere",
+          purpose: "Ikarita yihuse y’ibice byose by’ubuyobozi muri JENESIS Igenamiterere & Ahantu ho Kwinjirira n’uko buri kimwe gifasha imikorere ya buri munsi.",
+          where: "Ibice byo hejuru muri JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
           steps: [
-            "Sosiyete — izina, aderesi, nimero y'umusoro, umwaka w'ibaruramari, ifaranga n'igiciro cy'ububiko.",
-            "Imisoro — ibipimo wishyuza kandi wishyura, kandi niba ibiciro birimo umusoro.",
-            "Amafaranga — amafaranga ukoreramo n'ibipimo byo guhana.",
-            "Ububiko bw'amakuru — gukora kopi y'amakuru no kuyasubiza.",
+            "Ikigo — gushinga, guhindura, kubika mu mateka cyangwa gusiba ikigo no gucunga umwirondoro w’amategeko n’imari.",
+            "Amafaranga — kugena ifaranga shingiro, amafaranga akora ya ISO 4217 n’ibipimo by’ivunjisha bifite itariki.",
+            "Imisoro — gucunga imisoro/TVA ku igurisha no kugura (guhagarika ibishaje bibungabunga amateka).",
+            "Abakoresha n’uburenganzira — gucunga inshingano esheshatu, uburenganzira kuri porogaramu 4 n’ububasha burambuye.",
+            "Icapo — kugena imyirondoro yigenga, ibirango by’ikigo n’imiterere y’inyandiko.",
+            "Isura n’Ururimi — guhitamo Uburyo bw’umucyo, Uburyo bw’umwijima cyangwa Sisitemu, no guhitamo English, Français cyangwa Ikinyarwanda.",
+            "Kubika Kopi n’Igarura — gukura kopi za Format v3, gukora isuzuma ry’ibanze no kugarura hamwe na kopi y’umutekano yemejwe.",
           ],
-          expected: "Igurisha, kugura na raporo byitwara uko ubucuruzi bwawe bubikeneye.",
+          expected: "Buri gice cy’amagenamiterere kiboneka byoroshye kandi impinduka zihita zigera ku zindi porogaramu za JENESIS zifunguye.",
           notes: [
-            "Iyi mimerere igira buri weseho: umuyobozi ni we uyihindura.",
-            "Igipimo kitagikoreshwa kirahagarikwa aho guhanagurwa, kugira ngo inyandiko za kera zigume ari ukuri.",
+            "Gusangira ku muyoboro, guhindura inzira y’ububiko bwa kopi no gusuzuma dosiye za .db bikorerwa muri JENESIS Umuyoboro & Kubungabunga.",
+            "Imisoro cyangwa ibipimo by’ivunjisha bitagikoreshwa birahagarikwa ntibisibwe kugira ngo fagitire za kera zigume ari ukuri.",
           ]
         },
         set_troubleshooting: {

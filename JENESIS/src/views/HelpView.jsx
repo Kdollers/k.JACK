@@ -29,10 +29,14 @@ export default function HelpView() {
 
   // Each application has its own guide. Only when JENESIS is opened without
   // one - from the launcher - is the general guide shown instead.
+  // Shared localized UI labels (Print guide, search placeholder, section
+  // field headings) come from HELP[lang] so every app guide displays them
+  // cleanly in English, French and Kinyarwanda.
+  const chrome = HELP[lang] || HELP.en;
   const isAppGuide = !!(appId && APP_HELP[appId] && APP_HELP[appId][lang]);
   const content = isAppGuide
-    ? APP_HELP[appId][lang]
-    : (HELP[lang] || HELP.en);
+    ? { ...chrome, ...APP_HELP[appId][lang] }
+    : chrome;
   const order = isAppGuide ? APP_HELP_ORDER[appId] : HELP_ORDER;
 
   // Ctrl+P / F3 prints the guide — the shortcut has a real destination here.

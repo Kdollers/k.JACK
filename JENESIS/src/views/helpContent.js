@@ -294,50 +294,50 @@ export const HELP = {
       accounting: {
         title: 'Accounting and reports',
         purpose: 'See the real financial situation: every document is posted as a balanced double-entry transaction, and the reports are built from those entries.',
-        where: 'Accounting → Journal Entries, Chart of Accounts. Reports → Trial Balance, Profit & Loss, Balance Sheet, and the other reports.',
+        where: 'Accounting → Journal Entries, Chart of Accounts, FX Revaluation. Reports → Trial Balance, Profit & Loss, Balance Sheet, and the other reports.',
         steps: [
           'Open Reports → Trial Balance to check that debits equal credits at any moment.',
-          'Open the Profit & Loss or Balance Sheet for the period you need.',
+          'Open the Profit & Loss or Balance Sheet for the period you need, and run period-end FX Revaluation when holding open foreign-currency receivables, payables or bank balances.',
           'Open Accounting → Journal Entries to see the entries behind a document, with the user and the date.'
         ],
-        expected: 'The Trial Balance is balanced — this is the proof that the books are correct. Reports can be printed (F3) or exported.',
+        expected: 'The Trial Balance is balanced — this is the proof that the books are correct. Reports format each currency with its exact decimal precision (including zero-decimal currencies such as XAF and RWF) and can be printed (F3) or exported.',
         notes: [
           'A posted document cannot be edited; reverse it and post again so the history stays complete.',
-          'Amounts are always stored in the base currency of the company; a foreign-currency document keeps its own currency, rate and converted total.'
+          'Amounts are always stored in the base currency of the company; foreign-currency documents preserve their currency, rate, converted total and realized FX gain or loss upon settlement.'
         ]
       },
       settings: {
         title: 'Settings, users and permissions',
-        purpose: 'Adapt the program to your company and give each person only the rights they need.',
-        where: 'JENESIS Settings & Access Point (yellow) — Company, Users, Taxes, Currencies, Audit, Backup, Appearance.',
+        purpose: 'Adapt the program to your companies and give each person only the rights and applications they need.',
+        where: 'JENESIS Settings & Access Point (yellow) — Company, Currencies, Taxes, Users & Access, Printing, Audit, Backup, Appearance.',
         steps: [
-          'Company: name, address, base currency and accounting policies.',
+          'Company: manage multiple isolated companies (create, switch, edit profile, archive, restore or safely delete with password, company code, typed DELETE and automatic pre-delete backup).',
           'Users: create a user, give a role (admin, accountant, sales, purchases, inventory, manager) and deactivate a user who leaves. A forgotten password is reset here, without knowing the old one.',
           'Access: choose which of the four applications each person may open, and grant or withdraw individual permissions on top of their role. Closing an application signs its open windows out.',
-          'Taxes: create, edit, deactivate and reactivate rates, and see active and inactive separately.',
-          'Currencies: the exchange rates used by your documents.',
-          'Audit: review who did what and when — including every change made to a tax rate or to someone\u2019s access.'
+          'Taxes & Printing: maintain active/inactive tax rates, configure independent printing profiles and company logos per application, and customize invoice/receipt/statement templates in the Document Customization Studio.',
+          'Currencies: configure the company base currency (locked once posted entries exist), activate ISO 4217 currencies (including zero-decimal XAF/RWF) and record dated exchange rates.',
+          'Audit: review who did what and when — including every change made to a company, currency, tax rate, printing profile or user access.'
         ],
         expected: 'Each user sees and can do only what their role allows — both in the interface and on the server.',
         notes: [
-          'A tax rate that has been used in a document cannot be deleted: deactivate it instead. Deactivating one changes nothing in the documents already raised — they keep the rate they were made with — and the retired rate is simply no longer offered for new ones.',
-          'Administrators should be few: an administrator can do everything, including restoring a backup.',
+          'A tax rate or exchange rate that has been used in a document cannot be deleted: deactivate it instead. Deactivating one changes nothing in documents already raised, and the retired rate is simply no longer offered for new ones.',
+          'Administrators should be few: an administrator can do everything, including restoring a backup or deleting a company.',
           'Never share a password; create one user per person so the audit log is meaningful.'
         ]
       },
       backup: {
         title: 'Backups, restore and data safety',
-        purpose: 'Be able to recover your accounts after a mistake, a broken computer or a power cut.',
-        where: 'Settings → Backup (Export / Import).',
+        purpose: 'Be able to recover your accounts after a mistake, a broken computer or a power cut without disrupting other companies or changing credentials.',
+        where: 'Settings → Backup & Restoration (Format v3 logical backups) and JENESIS Network & Maintenance → Backups (full SQLite .db snapshots & verification).',
         steps: [
-          'Export a backup regularly (daily for a busy shop) and keep the file outside the computer — on a USB stick or another drive.',
-          'To restore: open the backup file, re-enter your password and type RESTORE to confirm.',
-          'JENESIS automatically takes a safety copy before a restore and before any database upgrade.'
+          'Export a SHA-256 verified Format v3 company backup regularly (covering all 44 company tables, including multi-currency, FX revaluations, warehouses, FIFO layers, cash sessions, printing profiles, logos and document templates) and keep copies outside the computer.',
+          'To restore: choose a Format v3 or legacy JENESIS 1.0.3 Format v2 (.json) backup file, review the automatic Dry-Run Inspection report (checksum, format, company match and table counts), re-enter your Administrator password and type RESTORE to confirm.',
+          'JENESIS automatically writes a transaction-safe VACUUM INTO safety copy verified with PRAGMA integrity_check into the configured backup folder before any restore; you can also verify any .db snapshot in one click inside Network & Maintenance.'
         ],
-        expected: 'The export downloads one file containing the whole company. After a restore the figures are exactly those of the backup, and the previous state is still available as a safety copy.',
+        expected: 'The export downloads one verified file containing the whole company. After a restore the company returns atomically to the exact backed-up state with balanced ledgers, while active sessions on only that company sign out and unrelated companies stay unaffected.',
         notes: [
-          'Restoring replaces the current data of the company — that is why the confirmation and the password are required.',
-          'Your data lives in the JENESIS application folder of your Windows user profile; back up that folder as well if you want a complete copy.'
+          'Logical backups never contain or overwrite user accounts, passwords, sessions, permissions, app access or audit logs.',
+          'Configure a dedicated backup storage folder in Network & Maintenance or Startup setup, and copy verified .db and .json backups regularly to an external USB drive or off-machine location.'
         ]
       },
       maintenance: {
@@ -688,50 +688,50 @@ export const HELP = {
       accounting: {
         title: 'Comptabilité et rapports',
         purpose: 'Voir la situation financière réelle : chaque document est comptabilisé en partie double équilibrée, et les rapports sont construits à partir de ces écritures.',
-        where: 'Comptabilité → Écritures de journal, Plan comptable. Rapports → Balance, Compte de résultat, Bilan et les autres rapports.',
+        where: 'Comptabilité → Écritures de journal, Plan comptable, Réévaluation FX. Rapports → Balance, Compte de résultat, Bilan et les autres rapports.',
         steps: [
           'Ouvrez Rapports → Balance pour vérifier à tout moment que débits et crédits sont égaux.',
-          'Ouvrez le Compte de résultat ou le Bilan pour la période souhaitée.',
+          'Ouvrez le Compte de résultat ou le Bilan pour la période souhaitée, et lancez la Réévaluation FX de clôture pour les créances, dettes et comptes bancaires ouverts en devises étrangères.',
           'Ouvrez Comptabilité → Écritures de journal pour voir les écritures d\'un document, avec l\'utilisateur et la date.'
         ],
-        expected: 'La balance est équilibrée : c\'est la preuve que les livres sont corrects. Les rapports peuvent être imprimés (F3) ou exportés.',
+        expected: 'La balance est équilibrée : c\'est la preuve que les livres sont corrects. Les rapports formatent chaque devise avec sa précision décimale réelle (y compris sans décimales comme XAF et RWF) et peuvent être imprimés (F3) ou exportés.',
         notes: [
           'Un document comptabilisé ne peut pas être modifié ; contre-passez-le et comptabilisez à nouveau pour garder un historique complet.',
-          'Les montants sont toujours enregistrés dans la devise de base de la société ; un document en devise étrangère conserve sa devise, son taux et son total converti.'
+          'Les montants sont toujours enregistrés dans la devise de base de la société ; un document en devise étrangère conserve sa devise, son taux, son total converti et les écarts de change réalisés au règlement.'
         ]
       },
       settings: {
         title: 'Paramètres, utilisateurs et permissions',
-        purpose: 'Adapter le programme à votre société et donner à chacun uniquement les droits nécessaires.',
-        where: 'JENESIS Paramètres & Point d\u2019accès (jaune) — Société, Utilisateurs, Taxes, Devises, Audit, Sauvegarde, Apparence.',
+        purpose: 'Adapter le programme à vos sociétés et donner à chacun uniquement les droits et applications nécessaires.',
+        where: 'JENESIS Paramètres & Point d\u2019accès (jaune) — Société, Devises, Taxes, Utilisateurs & Accès, Impression, Audit, Sauvegarde, Apparence.',
         steps: [
-          'Société : nom, adresse, devise de base et règles comptables.',
+          'Société : gérez plusieurs entreprises isolées (créer, changer, modifier le profil, archiver, restaurer ou supprimer avec mot de passe, code d\'entreprise, saisie de DELETE et copie de sécurité automatique).',
           'Utilisateurs : créez un utilisateur, donnez un rôle (admin, comptable, ventes, achats, stock, gestionnaire) et désactivez un utilisateur qui part. Un mot de passe oublié se réinitialise ici, sans connaître l\'ancien.',
           'Accès : choisissez laquelle des quatre applications chacun peut ouvrir, et accordez ou retirez des permissions individuelles en plus de son rôle. Fermer une application déconnecte ses fenêtres ouvertes.',
-          'Taxes : créez, modifiez, désactivez et réactivez les taux, et voyez les actifs et les inactifs séparément.',
-          'Devises : les cours de change utilisés par vos documents.',
-          'Audit : consultez qui a fait quoi et quand — y compris chaque modification d\'un taux de taxe ou des accès de quelqu\'un.'
+          'Taxes et Impression : gérez les taux actifs/inactifs, configurez des profils d\'impression et logos indépendants par application, et personnalisez les modèles dans le Studio de personnalisation.',
+          'Devises : configurez la devise de base (verrouillée dès la première écriture validée), activez des devises ISO 4217 (dont XAF/RWF sans décimales) et saisissez des cours de change datés.',
+          'Audit : consultez qui a fait quoi et quand — y compris chaque modification d\'entreprise, de devise, de taux de taxe, de profil d\'impression ou d\'accès.'
         ],
         expected: 'Chaque utilisateur voit et peut faire uniquement ce que son rôle autorise — dans l\'interface comme sur le serveur.',
         notes: [
-          'Un taux de taxe qui a servi dans un document ne peut pas être supprimé : désactivez-le à la place. Le désactiver ne change rien aux documents déjà établis — ils gardent le taux avec lequel ils ont été faits — et le taux retiré n\u2019est simplement plus proposé pour les nouveaux.',
-          'Les administrateurs doivent être peu nombreux : un administrateur peut tout faire, y compris restaurer une sauvegarde.',
+          'Un taux de taxe ou de change qui a servi dans un document ne peut pas être supprimé : désactivez-le à la place afin de préserver les documents déjà établis.',
+          'Les administrateurs doivent être peu nombreux : un administrateur peut tout faire, y compris restaurer une sauvegarde ou supprimer une entreprise.',
           'Ne partagez jamais un mot de passe ; créez un utilisateur par personne pour que le journal d\'audit ait un sens.'
         ]
       },
       backup: {
         title: 'Sauvegardes, restauration et sécurité des données',
-        purpose: 'Pouvoir récupérer vos comptes après une erreur, une panne d\'ordinateur ou une coupure de courant.',
-        where: 'Paramètres → Sauvegarde (Exporter / Importer).',
+        purpose: 'Pouvoir récupérer vos comptes après une erreur, une panne d\'ordinateur ou une coupure de courant sans perturber les autres entreprises ni modifier les comptes utilisateurs.',
+        where: 'Paramètres → Sauvegarde et restauration (sauvegardes logiques Format v3) et JENESIS Réseau & Maintenance → Sauvegardes (instantanés SQLite .db et vérification).',
         steps: [
-          'Exportez une sauvegarde régulièrement (chaque jour pour un magasin actif) et conservez le fichier hors de l\'ordinateur — sur une clé USB ou un autre disque.',
-          'Pour restaurer : ouvrez le fichier de sauvegarde, ressaisissez votre mot de passe et tapez RESTORE pour confirmer.',
-          'JENESIS crée automatiquement une copie de sécurité avant une restauration et avant toute mise à jour de la base.'
+          'Exportez régulièrement une sauvegarde d\'entreprise Format v3 vérifiée par SHA-256 (couvrant les 44 tables : multi-devises, réévaluations FX, entrepôts, couches FIFO, caisse, profils d\'impression, logos et modèles) et conservez des copies hors de l\'ordinateur.',
+          'Pour restaurer : sélectionnez un fichier Format v3 ou hérité JENESIS 1.0.3 Format v2 (.json), contrôlez l\'inspection préalable automatique (empreinte, format, correspondance d\'entreprise et comptages), ressaisissez votre mot de passe Administrateur et tapez RESTORE.',
+          'JENESIS écrit automatiquement une copie de sécurité VACUUM INTO vérifiée par PRAGMA integrity_check dans le dossier configuré avant toute restauration ; vous pouvez aussi vérifier chaque fichier .db en un clic dans Réseau & Maintenance.'
         ],
-        expected: 'L\'export télécharge un seul fichier contenant toute la société. Après une restauration, les chiffres sont exactement ceux de la sauvegarde et l\'état précédent reste disponible comme copie de sécurité.',
+        expected: 'L\'export télécharge un fichier vérifié contenant toute l\'entreprise. Après restauration, les données reviennent exactement à l\'état sauvegardé avec livres équilibrés, seules les sessions de cette entreprise sont déconnectées et les autres entreprises restent intactes.',
         notes: [
-          'Restaurer remplace les données actuelles de la société — c\'est pourquoi la confirmation et le mot de passe sont exigés.',
-          'Vos données se trouvent dans le dossier JENESIS de votre profil Windows ; sauvegardez aussi ce dossier si vous voulez une copie complète.'
+          'Les sauvegardes logiques n\'incluent ni n\'écrasent jamais les comptes utilisateurs, mots de passe, sessions, permissions, accès applicatifs ou journaux d\'audit.',
+          'Configurez un dossier de sauvegarde dédié dans Réseau & Maintenance ou au démarrage, et copiez régulièrement vos fichiers .db et .json vérifiés sur une clé USB ou un support externe.'
         ]
       },
       maintenance: {
@@ -1082,50 +1082,50 @@ export const HELP = {
       accounting: {
         title: 'Ibaruramari na raporo',
         purpose: 'Kureba imiterere nyayo y\'amafaranga: buri nyandiko yinjizwa mu ibaruramari riringaniye, kandi raporo zubakwa kuri izo nyandiko.',
-        where: 'Ibaruramari → Inyandiko z\'igitabo, Urutonde rwa konti. Raporo → Inyandiko y\'uburinganire (Balance), Inyungu n\'igihombo, Uburinganire bw\'umutungo n\'izindi raporo.',
+        where: 'Ibaruramari → Inyandiko z\'igitabo, Urutonde rwa konti, Isuzuma rya FX. Raporo → Inyandiko y\'uburinganire (Balance), Inyungu n\'igihombo, Uburinganire bw\'umutungo n\'izindi raporo.',
         steps: [
           'Fungura Raporo → Inyandiko y\'uburinganire kugira ngo urebe ko ibyo twinjije n\'ibyasohotse bingana igihe cyose.',
-          'Fungura Inyungu n\'igihombo cyangwa Uburinganire bw\'umutungo ku gihe ushaka.',
+          'Fungura Inyungu n\'igihombo cyangwa Uburinganire bw\'umutungo ku gihe ushaka, unakore Isuzuma rya FX ku musozo w\'igihe ku myenda, amafaranga akwiye kwishyurwa n\'aya banki mu mafaranga y\'amahanga.',
           'Fungura Ibaruramari → Inyandiko z\'igitabo kugira ngo urebe inyandiko ziri inyuma y\'inyandiko, n\'uwabikoze n\'itariki.'
         ],
-        expected: 'Inyandiko y\'uburinganire iraringaniye — iki ni cyo kimenyetso ko ibitabo ari ukuri. Raporo zishobora gucapwa (F3) cyangwa koherezwa hanze.',
+        expected: 'Inyandiko y\'uburinganire iraringaniye — iki ni cyo kimenyetso ko ibitabo ari ukuri. Raporo zerekana buri faranga ku rugero nyarwo rw\'ibice (harimo XAF na RWF adafite ibice) kandi zishobora gucapwa (F3) cyangwa koherezwa hanze.',
         notes: [
           'Inyandiko yemejwe ntishobora guhindurwa; yihindure wongere uyinjize kugira ngo amateka akomeze kuba yuzuye.',
-          'Amafaranga ahora yandikwa mu ifaranga shingiro rya sosiyete; inyandiko ikoresha ifaranga ry\'amahanga igumana ifaranga ryayo, igipimo cyayo n\'igiteranyo cyahinduwe.'
+          'Amafaranga ahora yandikwa mu ifaranga shingiro rya sosiyete; inyandiko ikoresha ifaranga ry\'amahanga igumana ifaranga ryayo, igipimo cyayo, igiteranyo cyahinduwe n\'inyungu cyangwa igihombo cy\'ivunjisha igihe cyo kwishyura.'
         ]
       },
       settings: {
         title: 'Igenamiterere, abakoresha n\'uburenganzira',
-        purpose: 'Guhuza porogaramu na sosiyete yawe no guha buri muntu gusa uburenganzira akeneye.',
-        where: 'JENESIS Igenamiterere & Ahantu ho Kwinjirira (umuhondo) — Sosiyete, Abakoresha, Imisoro, Amadovize, Igenzura, Ububiko, Isura.',
+        purpose: 'Guhuza porogaramu n\'ibigo byawe no guha buri muntu gusa uburenganzira na porogaramu akeneye.',
+        where: 'JENESIS Igenamiterere & Ahantu ho Kwinjirira (umuhondo) — Sosiyete, Amadovize, Imisoro, Abakoresha n\'Uburenganzira, Icapo, Igenzura, Ububiko, Isura.',
         steps: [
-          'Sosiyete: izina, aderesi, ifaranga shingiro n\'amategeko y\'ibaruramari.',
+          'Sosiyete: cunga ibigo byinshi byigenga (gushinga, guhindura, kuvugurura umwirondoro, kubika mu mateka, kugarura cyangwa gusiba mu mutekano ukoresheje ijambo ry\'ibanga, kode y\'ikigo, kwandika DELETE na kopi y\'umutekano ikorwa mbere).',
           'Abakoresha: kora ukoresha, umuhe uruhare (umuyobozi, umubitsi, ubucuruzi, amagura, ububiko, umucungamutungo) kandi uhagarike ukoresha ugiye. Ijambo ry\'ibanga ryibagiranye rihindurwa hano, utazi irya kera.',
           'Uburenganzira: hitamo porogaramu enye buri muntu ashobora gufungura, kandi wongere cyangwa ukureho uburenganzira ku giti cye hejuru y\'uruhare rwe. Gufunga porogaramu bisohora amadirishya yayo afunguye.',
-          'Imisoro: kora, hindura, zimya kandi uhembure ibipimo, urebe ibikora n\'ibidakora ukwayo.',
-          'Amadovize: ibiciro by\'ivunjisha bikoreshwa n\'inyandiko zawe.',
-          'Igenzura: reba uwakoze iki n\'igihe — harimo n\'ihinduka ryose ryakozwe ku gipimo cy\'umusoro cyangwa ku burenganzira bw\'umuntu.'
+          'Imisoro n\'Icapo: cunga ibipimo by\'imisoro bikora n\'ibidakora, gena imyirondoro y\'icapiro n\'ibirango byigenga kuri buri porogaramu, kandi utegure imiterere y\'inyandiko mu Cyumba cyo gutegura inyandiko.',
+          'Amadovize: gena ifaranga shingiro (rifungwa iyo inyandiko za mbere zimaze kwemezwa), fungura amafaranga ya ISO 4217 (harimo XAF/RWF adafite ibice) kandi wandike ibiciro by\'ivunjisha bifite itariki.',
+          'Igenzura: reba uwakoze iki n\'igihe — harimo n\'ihinduka ryose ryakozwe ku kigo, ifaranga, igipimo cy\'umusoro, umwirondoro w\'icapiro cyangwa uburenganzira bw\'umuntu.'
         ],
         expected: 'Buri ukoresha areba kandi ashobora gukora gusa ibyo uruhare rwe rwemera — haba mu ishusho no kuri seriveri.',
         notes: [
-          'Igipimo cy\'umusoro cyakoreshejwe mu nyandiko ntigishobora gusibwa: kizimye ahubwo. Kukizimya ntigihindura inyandiko zamaze gukorwa — zigumana igipimo zakoreweho — kandi icyo gipimo ntikiba kigihabwa ibishya.',
-          'Abayobozi bagomba kuba bake: umuyobozi ashobora gukora byose, harimo no gusubiza ububiko.',
+          'Igipimo cy\'umusoro cyangwa icy\'ivunjisha cyakoreshejwe mu nyandiko ntigishobora gusibwa: kizimye ahubwo kugira ngo inyandiko zamaze gukorwa zigume ari ukuri.',
+          'Abayobozi bagomba kuba bake: umuyobozi ashobora gukora byose, harimo no gusubiza ububiko cyangwa gusiba ikigo.',
           'Ntuzigere usangira ijambo ry\'ibanga; kora ukoresha umwe kuri buri muntu kugira ngo igitabo cy\'igenzura kigire icyo kivuze.'
         ]
       },
       backup: {
         title: 'Ububiko, gusubiza no kurinda amakuru',
-        purpose: 'Gushobora kugaruza ibitabo byawe nyuma y\'ikosa, mudasobwa yangiritse cyangwa umuriro wabuze.',
-        where: 'Igenamiterere → Ububiko (Kohereza hanze / Kwinjiza).',
+        purpose: 'Gushobora kugaruza ibitabo byawe nyuma y\'ikosa, mudasobwa yangiritse cyangwa umuriro wabuze utahungabanyije ibindi bigo cyangwa konti z\'abakoresha.',
+        where: 'Igenamiterere → Kubika Kopi n\'Igarura ry\'Amakuru (kopi za Format v3) na JENESIS Umuyoboro & Kubungabunga → Ubwirinzi (kopi zose za SQLite .db n\'isuzuma).',
         steps: [
-          'Kohereza ububiko hanze buri gihe (buri munsi ku iduka rihuze) kandi ubike dosiye hanze ya mudasobwa — kuri clé USB cyangwa disiki yindi.',
-          'Kugira ngo usubize: fungura dosiye y\'ububiko, ongera wandike ijambo ry\'ibanga hanyuma wandike RESTORE kugira ngo wemeze.',
-          'JENESIS ifata kopi y\'umutekano ubwayo mbere yo gusubiza na mbere yo kuzamura ububiko bw\'amakuru.'
+          'Kura buri gihe kopi y\'ikigo ya Format v3 yemejwe na SHA-256 (irimo imbonerahamwe 44 zose: amadovize, isuzuma rya FX, ububiko bwinshi, FIFO, isanduku, imyirondoro y\'icapiro, ibirango n\'imiterere) kandi ubike kopi hanze ya mudasobwa.',
+          'Kugira ngo usubize: hitamo dosiye ya Format v3 cyangwa iya kera ya JENESIS 1.0.3 Format v2 (.json), reba icyapa cy\'isuzuma ry\'ibanze (SHA-256, imiterere, ikigo gihura n\'imibare), ongera wandike ijambo ry\'ibanga ry\'Umuyobozi hanyuma wandike RESTORE kugira ngo wemeze.',
+          'JENESIS ibanza gukora kopi y\'umutekano ya VACUUM INTO yemejwe na PRAGMA integrity_check mu bubiko bwagenwe mbere yo gusubiza; ushobora kandi gusuzuma buri dosiye ya .db muri Umuyoboro & Kubungabunga.'
         ],
-        expected: 'Kohereza hanze bijyana dosiye imwe irimo sosiyete yose. Nyuma yo gusubiza, imibare iba ari nk\'iy\'ububiko, kandi imiterere yabanje iguma nka kopi y\'umutekano.',
+        expected: 'Kohereza hanze bijyana dosiye imwe yemejwe irimo sosiyete yose. Nyuma yo gusubiza, imibare isubira neza uko yari imeze ibitabo biringaniye, amasesiyo y\'iki kigo gusa agasohoka naho ibindi bigo bigakomeza akazi.',
         notes: [
-          'Gusubiza bisimbuza amakuru ariho ya sosiyete — ni cyo gituma icyemezo n\'ijambo ry\'ibanga bisabwa.',
-          'Amakuru yawe aba mu bubiko bwa JENESIS mu mwirondoro wawe wa Windows; ujye ubika na bwo niba ushaka kopi yuzuye.'
+          'Kopi za JSON ntizigera zirimo cyangwa ngo zisimbuze konti z\'abakoresha, amagambobanga, amasesiyo, uburenganzira, ububasha kuri porogaramu cyangwa amakuru y\'igenzura.',
+          'Hitamo ububiko bwihariye bwa kopi muri Umuyoboro & Kubungabunga cyangwa ku ntangiriro, kandi ukoporore kenshi dosiye za .db na .json zemejwe kuri USB cyangwa ubundi bubiko bwo hanze.'
         ]
       },
       maintenance: {

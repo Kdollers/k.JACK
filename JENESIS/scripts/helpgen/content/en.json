@@ -9,6 +9,7 @@
       "seller_printing",
       "seller_returns",
       "seller_stock",
+      "seller_tools",
       "seller_shortcuts",
       "seller_troubleshooting",
       "credits"
@@ -21,6 +22,9 @@
       "admin_taxes",
       "admin_reports",
       "admin_records",
+      "admin_companies",
+      "admin_currencies",
+      "admin_backup",
       "admin_permissions",
       "admin_functions",
       "admin_shortcuts",
@@ -31,6 +35,7 @@
       "maint_network",
       "maint_connect",
       "maint_manage",
+      "maint_backups",
       "maint_troubleshooting",
       "maint_settings",
       "maint_shortcuts",
@@ -38,8 +43,12 @@
     ],
     "settings": [
       "set_overview",
+      "set_companies",
+      "set_currencies",
+      "set_access_point",
       "set_printers",
       "set_receipts",
+      "set_backup",
       "set_languages",
       "set_theme",
       "set_preferences",
@@ -133,20 +142,20 @@
           ]
         },
         "seller_printing": {
-          "title": "Printing a receipt",
-          "purpose": "Print a receipt for the customer on whatever printer is at the counter, shaped the way your shop needs.",
-          "where": "The Print receipt button on a sale or on a saved invoice, and JENESIS Settings & Access Point → Printing to set it up.",
+          "title": "Printing a receipt and using templates",
+          "purpose": "Print a receipt or invoice for the customer on the counter printer using JENESIS Seller's independent printing profile, company logo and customized document template.",
+          "where": "The Print receipt button on a sale or saved invoice, configured in JENESIS Settings & Access Point → Printing.",
           "steps": [
-            "On a sale, press Print receipt. The receipt is sent straight to the printer you chose.",
-            "To change how it looks, open JENESIS Settings & Access Point, go to Printing, and choose the printer, the paper (58 mm, 80 mm, A4 or a custom width), the text size and what appears on it.",
-            "Press Show the preview to see the receipt exactly as it will print, and Print a test receipt to check the printer before a customer is waiting.",
-            "Press Save these settings when you are happy."
+            "On a sale or saved invoice, press Print receipt (or F3 / Ctrl+P). The document prints using the active Seller printing profile.",
+            "To adjust paper size (58 mm, 80 mm, A4 or custom width), typography, margins, independent company logo or custom document template, open JENESIS Settings & Access Point → Printing and select the JENESIS Seller profile.",
+            "Use the live preview and Print a test receipt to verify alignment before serving customers.",
+            "Save the profile settings; JENESIS Seller automatically picks up the updated profile."
           ],
-          "expected": "The receipt prints on the paper you chose, with the details you chose, and is remembered for next time.",
+          "expected": "Receipts and invoices print cleanly on the chosen paper with the company logo, exact currency formatting (including zero-decimal currencies such as XAF and RWF) and custom footer.",
           "notes": [
-            "The settings you save belong to JENESIS Seller on this computer. Saving them does not change how JENESIS Accounting & Business prints.",
-            "Decimals print as you type them — 1.25 stays 1.25 — and a returned item is shown with a minus and marked as returned.",
-            "Printing a receipt does not change the sale. Printing it twice gives two pieces of paper, not two sales."
+            "Printing profiles and company logos are independent per application: changes to JENESIS Seller do not overwrite JENESIS Accounting & Business printing settings.",
+            "Zero-decimal currencies (such as XAF/FCFA and RWF) display whole amounts with no trailing .00, while decimal currencies show their exact minor units.",
+            "Printing a receipt never duplicates the sale."
           ]
         },
         "seller_returns": {
@@ -226,6 +235,22 @@
           "expected": "You know who the program belongs to and who develops it.",
           "notes": [
             "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "seller_tools": {
+          "title": "Tools, active company, startup connection and boundaries",
+          "purpose": "Use the built-in Calculator and LAN Messenger at the counter, understand active company and currency display, and know which tasks belong to other JENESIS applications.",
+          "where": "The top header bar (Company indicator, Calculator icon, Messenger icon) and the Startup Database & Network screen shown before sign-in.",
+          "steps": [
+            "Before signing in, choose either a local company database on this computer (Host / Local mode) or connect to a JENESIS Host computer over the local network (Network Client mode over HTTPS/TLS).",
+            "After sign-in, check the active company name and currency in the header. If your administrator granted access to more than one company, switch companies cleanly from the company selector.",
+            "Press Ctrl+Shift+C (or click the Calculator icon) to open the built-in Calculator for quick counter calculations.",
+            "Press Ctrl+Shift+M (or click the Messenger icon) to exchange internal messages with colleagues connected to the same JENESIS service."
+          ],
+          "expected": "You work in the right company and currency with Calculator and Messenger always one shortcut away, connected either locally or securely over LAN.",
+          "notes": [
+            "JENESIS Seller is intentionally restricted to counter sales, customers, returns, receipts and stock checks. Purchasing, banking, company creation, currency setup, user management and backup/restore belong to JENESIS Accounting & Business or JENESIS Settings & Access Point.",
+            "Every sale you record uses the active company's configured currency and tax rules automatically."
           ]
         }
       }
@@ -361,19 +386,19 @@
           ]
         },
         "admin_functions": {
-          "title": "Administrator functions",
-          "purpose": "The jobs only an administrator does: setting the company up, and keeping the data safe.",
-          "where": "JENESIS Settings & Access Point, and Settings in JENESIS Accounting & Business.",
+          "title": "Administrator functions, printing profiles and startup mode",
+          "purpose": "Handle Administrator-level configuration including startup database selection, LAN sharing, independent printing profiles, document customization, record lifecycle protection and backup policy.",
+          "where": "Startup Database Selector (before sign-in), Settings inside JENESIS Accounting & Business, and JENESIS Settings & Access Point.",
           "steps": [
-            "Set the company up: the name, the address, the tax number and the currency.",
-            "Make a backup before anything risky, and keep the backup file somewhere other than this computer.",
-            "Restore from a backup only when you mean to, and understand that it replaces the data.",
-            "Add the users and decide what each of them may do."
+            "On launch, choose between Local / Host Database mode (opening a local company database and optionally sharing it over LAN via HTTPS/TLS) or Network Client mode (connecting to a JENESIS Host computer).",
+            "Configure independent printing profiles, company logos and customized invoice/statement/receipt templates under Settings → Printing.",
+            "Use Record Lifecycle controls (Deactivate / Reactivate) to retire customers, suppliers, products, accounts or rates with transaction history; JENESIS blocks deletion of any record referenced by posted history.",
+            "Run regular Format v3 backups and verify full SQLite snapshots in JENESIS Network & Maintenance, keeping copies on external media."
           ],
-          "expected": "The company is set up correctly and there is always a copy of the data to fall back on.",
+          "expected": "The installation operates reliably on one computer or over a secure office LAN, with protected historical records and verified recovery copies.",
           "notes": [
-            "A backup is only a backup if you have checked it restores. Test it before you need it.",
-            "Changing a user's access ends their current session, so warn them first."
+            "Calculator (Ctrl+Shift+C) and LAN Messenger (Ctrl+Shift+M) are available in JENESIS Accounting & Business.",
+            "Changing a user's role, password or application access revokes their active session immediately so new rules take effect right away."
           ]
         },
         "admin_shortcuts": {
@@ -406,6 +431,56 @@
           "notes": [
             "This guide documents the program as it is. It describes only features that exist in JENESIS."
           ]
+        },
+        "admin_companies": {
+          "title": "Multi-company management",
+          "purpose": "Create, switch between, archive, restore and safely delete separate companies inside the same JENESIS database without mixing their books, customers, inventory or numbering.",
+          "where": "Header company switcher (to switch companies) and Settings → Company Management (or JENESIS Settings & Access Point → Company).",
+          "steps": [
+            "Open Settings → Company Management and click Create Company to register a new business with its own name, code, base currency, tax configuration and isolated Chart of Accounts.",
+            "Use the company selector in the top bar at any time to switch your active session between companies you are permitted to access.",
+            "Edit company details (legal name, address, tax ID, email, phone, fiscal year) directly in the Company tab.",
+            "Archive an inactive company to hide it from daily work while keeping its full history, or restore an archived company back to active status.",
+            "To permanently delete a company (Administrator only), confirm with your current password, the company code and typing DELETE; JENESIS automatically writes a verified safety backup before deletion."
+          ],
+          "expected": "Each company keeps completely isolated accounts, invoices, bills, warehouses, currencies, exchange rates, printing profiles and reports inside one database.",
+          "notes": [
+            "Switching companies updates all screens and financial reports immediately to reflect only the selected company.",
+            "The currently active last remaining company cannot be deleted without first ensuring business continuity."
+          ]
+        },
+        "admin_currencies": {
+          "title": "Multi-currency, exchange rates and FX revaluation",
+          "purpose": "Configure the company's base currency, activate foreign currencies from the ISO 4217 catalog, record dated exchange rates, settle multi-currency documents and run period-end FX revaluation.",
+          "where": "Settings → Currencies & Exchange Rates (setup), Sales/Purchases/Banking (foreign-currency transactions) and Accounting → FX Revaluation.",
+          "steps": [
+            "Open Settings → Currencies to review the company base currency and activate additional ISO 4217 currencies (including zero-decimal currencies such as XAF/FCFA, RWF and JPY as well as 2-decimal currencies like USD and EUR).",
+            "Change the company base currency only before posted accounting transactions exist; once posted entries exist, JENESIS locks base currency changes to protect historical ledger integrity.",
+            "Record dated exchange rates between foreign currencies and the base currency; inactive rates can be deactivated without breaking historical documents.",
+            "Create foreign-currency sales invoices, supplier bills and payments: JENESIS converts amounts at the active rate and posts realized FX gain or loss automatically when payment settles at a different rate.",
+            "At period end, run FX Revaluation to revalue open foreign-currency receivables, payables and bank balances at closing rates and post balanced unrealized FX gain/loss journal entries."
+          ],
+          "expected": "All amounts format according to each currency's true decimal precision, realized FX gains/losses post automatically at settlement, and period-end revaluations balance the ledger.",
+          "notes": [
+            "Zero-decimal currencies (such as XAF and RWF) round and display to whole numbers everywhere — screens, invoices, receipts and financial reports.",
+            "Managing currencies and rates requires fx:write permission; running period-end FX revaluation requires fx:revalue permission."
+          ]
+        },
+        "admin_backup": {
+          "title": "Backup, dry-run inspection and disaster recovery",
+          "purpose": "Export complete SHA-256 verified Format v3 company backups covering all 44 company tables, inspect backup files before restoring, and recover safely without disrupting other companies.",
+          "where": "Settings → Backup & Restoration (logical company backups) and JENESIS Network & Maintenance → Backups (full SQLite database snapshots).",
+          "steps": [
+            "Open Settings → Backup & Restoration to view the configured safety backup folder and click Download Full Backup (.json) to export a Format v3 backup covering all 44 company tables (accounting, currencies, FX revaluations, sales, purchases, goods receipts, banking, cash sessions, multi-warehouse stock, FIFO layers, printing profiles, logos and document templates).",
+            "To restore, choose a .json backup file (Format v3 or a legacy JENESIS 1.0.3 Format v2 file). JENESIS automatically runs a read-only Dry-Run Inspection showing checksum validity, format version, company match, export date, table counts and record breakdown.",
+            "Review any compatibility notice (for Format v2 files, existing v10 currencies, warehouses and printing assets are preserved automatically).",
+            "Confirm restoration by entering your current Administrator password and typing RESTORE. JENESIS first creates a transaction-safe VACUUM INTO safety copy verified with PRAGMA integrity_check in the configured backup folder, then restores the company atomically in one transaction."
+          ],
+          "expected": "All company records return to the exact backed-up state with balanced Trial Balance and Balance Sheet and zero foreign-key errors; active sessions on the restored company sign out automatically while users on unrelated companies remain unaffected.",
+          "notes": [
+            "Logical backups never contain or overwrite user accounts, password hashes, sessions, user permissions, app access or audit logs.",
+            "Restoring Company A never alters Company B in a multi-company database. If any consistency check fails, the entire restore rolls back cleanly and nothing changes."
+          ]
         }
       }
     },
@@ -415,33 +490,35 @@
       "closingNote": "Everything this application does concerns the service and the network. It never changes the accounts.",
       "sections": {
         "maint_interface": {
-          "title": "The Maintenance screen",
-          "purpose": "Keep the JENESIS service running and the computers on the network talking to it.",
-          "where": "JENESIS Network & Maintenance (the green application).",
+          "title": "The Maintenance screen and application boundaries",
+          "purpose": "Monitor the running JENESIS service, inspect database file status, manage LAN Host/Client connections, configure the backup folder, create and verify SQLite snapshots, and inspect logs.",
+          "where": "The main window of JENESIS Network & Maintenance (green theme).",
           "steps": [
-            "Open the application to see whether the service is running and which computers are connected.",
-            "The screen shows the state of the service, the address other computers use, and the list of computers found on the network.",
-            "Use the buttons to restart the service or to check the network again."
+            "Open JENESIS Network & Maintenance and sign in with an account granted Maintenance access.",
+            "Review the Service card for application version, uptime, active database file path, file size and configured data/backup folders.",
+            "Use the Network section to configure Host LAN HTTPS/TLS access or connect to another JENESIS Host computer on the office network.",
+            "Use the Backups, Checks and Logs cards to create/verify database snapshots, run live integrity checks and read service logs."
           ],
-          "expected": "You can see at a glance whether other computers can reach JENESIS, and act if they cannot.",
+          "expected": "Every technical diagnostic and recovery tool is available in one focused screen without exposing business or financial records.",
           "notes": [
-            "This application deliberately holds no accounting, sales, customer or product screens. It looks after the service, not the books.",
-            "Restarting the service briefly disconnects anyone using JENESIS on another computer, so do it when the shop is quiet."
+            "JENESIS Network & Maintenance deliberately contains no accounting, sales, purchasing, customer, supplier, product, inventory, reporting or logical JSON backup restore screens.",
+            "Calculator and Messenger are intentionally disabled inside Network & Maintenance; use JENESIS Accounting & Business or JENESIS Seller for internal messaging."
           ]
         },
         "maint_network": {
-          "title": "Network configuration",
-          "purpose": "Set the address and the port other computers use to reach JENESIS.",
-          "where": "The network section of JENESIS Network & Maintenance.",
+          "title": "Network configuration and secure LAN HTTPS/TLS sharing",
+          "purpose": "Allow or block other computers on your local office network from reaching this JENESIS Host service over encrypted HTTPS/TLS.",
+          "where": "The Network section of JENESIS Network & Maintenance and the Startup Host configuration.",
           "steps": [
-            "Check the address shown: it is the address of this computer on the local network.",
-            "The port is the number JENESIS listens on. Other computers need the same one.",
-            "Restart the service after changing anything, so the change takes effect."
+            "Review the Host network status showing local IP addresses, HTTP/HTTPS ports and whether LAN access is currently enabled.",
+            "Turn LAN sharing on when this computer acts as the Host for other workstations; JENESIS automatically generates and serves a self-signed TLS certificate and displays its certificate fingerprint.",
+            "Share the Host IP address, TLS port and fingerprint with client workstations so they can verify and trust the Host securely.",
+            "Turn LAN sharing off whenever this computer should accept local connections only (127.0.0.1)."
           ],
-          "expected": "The service comes back up on the address and port you set.",
+          "expected": "Client computers connect over encrypted HTTPS/TLS to the shared Host database, while local-only mode keeps the service unreachable from the network.",
           "notes": [
-            "Sharing JENESIS with other computers is switched off until you turn it on. Nothing is shared by accident.",
-            "If the address of this computer changes, other computers will need to be pointed at the new one."
+            "Changing LAN network settings requires the network:manage permission.",
+            "Ensure your operating system firewall permits the configured JENESIS LAN port on private office networks only."
           ]
         },
         "maint_connect": {
@@ -531,6 +608,23 @@
           "notes": [
             "This guide documents the program as it is. It describes only features that exist in JENESIS."
           ]
+        },
+        "maint_backups": {
+          "title": "Backup folder, SQLite snapshots and integrity verification",
+          "purpose": "Configure the dedicated backup storage directory, create verified full-database SQLite snapshots on demand, verify any existing .db snapshot with PRAGMA integrity_check, and run live database consistency checks.",
+          "where": "The Backups and Checks cards in JENESIS Network & Maintenance.",
+          "steps": [
+            "Inspect the configured Safety Backup Folder displayed in the Backups card. Administrators with backup:export or company:manage permission can enter a custom writable folder path (kept separate from the active database directory) and click Save.",
+            "Click Create a backup copy now to generate a transaction-safe SQLite VACUUM INTO snapshot (.db) inside the configured backup folder; JENESIS automatically checks its integrity before reporting success.",
+            "In the listed backup files, click Verify next to any .db snapshot to run a read-only PRAGMA integrity_check and foreign-key check. JENESIS displays Integrity OK (or Integrity issue), schema version, company count and record count inline.",
+            "In the Checks card, click Run the database check to run live SQLite PRAGMA integrity_check and foreign-key verification against the active database without interrupting work."
+          ],
+          "expected": "Full-database .db snapshots are stored in your chosen backup folder, every snapshot can be verified read-only in one click, and corrupt or unreadable files are flagged immediately.",
+          "notes": [
+            "Pre-restore safety copies created during company restoration in Settings are also stored in this same configured backup folder and can be verified here.",
+            "For real disaster protection, periodically copy verified .db snapshots from the backup folder onto an external USB drive or secure off-machine storage.",
+            "Snapshot verification is strictly read-only and restricted to .db files inside the configured backup folder; logical company JSON restore is performed in JENESIS Settings & Access Point, not here."
+          ]
         }
       }
     },
@@ -540,55 +634,50 @@
       "closingNote": "Everything you change here is about how JENESIS behaves. None of it erases what has already been recorded.",
       "sections": {
         "set_overview": {
-          "title": "What Settings is for",
-          "purpose": "Configure JENESIS: the company, the users, the taxes, the currencies, the backup, the appearance and printing.",
-          "where": "JENESIS Settings & Access Point (the yellow application), or Settings inside JENESIS Accounting & Business.",
+          "title": "What Settings & Access Point is for (and its boundaries)",
+          "purpose": "Centralize administration of companies, currencies, taxes, users, 4-app access permissions, independent printing profiles, document templates, language, theme and Format v3 company backups.",
+          "where": "JENESIS Settings & Access Point (yellow theme) — tabs across the top of the screen.",
           "steps": [
-            "The tabs across the top are: Company, Users, Taxes, Audit, Currencies, Backup, Appearance and Printing.",
-            "Open the tab you need, change what you need, and save.",
-            "Some tabs need an administrator; if you are not one, they will not open."
+            "Open JENESIS Settings & Access Point and sign in as an Administrator (or a user granted Settings & Access Point access).",
+            "Switch between tabs for Company, Currencies, Taxes, Users & Access Point, Printing, Appearance, Language and Backup & Restoration.",
+            "Every saved configuration change increments the service configuration version so other open JENESIS windows refresh automatically."
           ],
-          "expected": "JENESIS is set up the way your business works.",
+          "expected": "All company, security, currency, printing and backup configuration lives in one dedicated administrative workspace.",
           "notes": [
-            "Settings change how the program behaves. They do not change the accounts that are already recorded.",
-            "If a tab is missing, your role does not include it. Ask an administrator."
+            "JENESIS Settings & Access Point does not record sales, purchases or accounting transactions, cannot browse customer/supplier lists or financial reports, and intentionally excludes Calculator and Messenger.",
+            "Permission changes and company switches take effect across all four JENESIS applications immediately."
           ]
         },
         "set_printers": {
-          "title": "Printers",
-          "purpose": "Choose which printer prints what, and check it works before a customer is waiting.",
-          "where": "Printing, in the printer section.",
+          "title": "Printers, independent profiles and company logos",
+          "purpose": "Configure independent printing profiles and separate company logos for JENESIS Seller, JENESIS Accounting & Business and JENESIS Settings & Access Point.",
+          "where": "JENESIS Settings & Access Point → Printing tab.",
           "steps": [
-            "Open the Printing tab. The list shows every printer on this computer, both those plugged in and those on the network.",
-            "Choose the printer you want from the list; leaving it on the default uses the one Windows would use.",
-            "Press Print a test receipt to check it works and is aligned.",
-            "Press Save these settings."
+            "Select the target printing profile (JENESIS Seller, JENESIS Accounting & Business or JENESIS Settings & Access Point). Each profile is stored independently per company.",
+            "Choose the system printer (or default browser/OS printer) and select paper size: 58 mm thermal, 80 mm thermal, A4 or custom width.",
+            "Upload an independent company logo (PNG, JPEG, WebP or SVG) for the selected profile, or remove it without affecting other profiles.",
+            "Adjust copies, font family, font size, line spacing and page margins (top, right, bottom, left), inspect the live preview, print a test receipt and click Save."
           ],
-          "expected": "Receipts go to the printer you chose, and you have seen a test page come out of it.",
+          "expected": "Each application prints cleanly on its own printer, paper width and logo configuration without overwriting another workstation or application profile.",
           "notes": [
-            "A printer that is switched off, out of paper or jammed is shown in the list rather than hidden, so you can see it is there and not ready.",
-            "The printer you choose is remembered on this computer. Another computer keeps its own choice.",
-            "In a browser, without the JENESIS desktop application, printing goes through the browser's own print window."
+            "Printing profiles and company logos are included automatically in Format v3 company backups.",
+            "Printing always uses a crisp light palette regardless of whether Light Mode or Dark Mode is active on screen."
           ]
         },
         "set_receipts": {
-          "title": "Receipt layouts",
-          "purpose": "Decide what a receipt looks like: the paper, the text, and which details appear.",
-          "where": "Printing, in the paper, appearance and content sections.",
+          "title": "Receipt layouts and Document Customization Studio",
+          "purpose": "Choose which fields print on receipts and customize reusable templates for invoices, receipts, quotes, orders and statements.",
+          "where": "JENESIS Settings & Access Point → Printing tab and Document Customization Studio.",
           "steps": [
-            "Choose the paper: a 58 mm roll, an 80 mm roll, an A4 sheet, or a custom width if yours is different.",
-            "Set the text: the size, the typeface, whether it is bold, the line spacing and the four margins.",
-            "Type the title the receipt carries and the message at the bottom.",
-            "Tick the pieces of information you want: the logo, the business name, the address, the telephone, the email, the tax number, the document number, the date, the cashier, the customer, the item details, the tax breakdown, the totals, the payment method, the footer and the cut line.",
-            "Press Show the preview to see it exactly as it will print, and whether it fits the paper.",
-            "Press Save these settings."
+            "Toggle receipt switches to show or hide the logo, company address, telephone, email, cashier, customer, totals and footer message, and set custom header title and footer text.",
+            "Open the Document Customization Studio to create, edit, duplicate or set default templates for Invoices, Receipts, Purchase Orders and Customer Statements.",
+            "Customize accent colors, header layout, visible columns, signature/notes blocks and footer notices while reviewing the live document preview.",
+            "Save the template so printing across the active company uses your tailored layout immediately."
           ],
-          "expected": "The receipt prints the way you designed it, and stays that way.",
+          "expected": "Printed receipts and A4 business documents match your company branding and layout standards consistently.",
           "notes": [
-            "These settings belong to the application you are in. Saving them in JENESIS Seller does not change JENESIS Accounting & Business, and the other way round.",
-            "The preview is the real print document at true size, so if a line is cut off there it will be cut off on paper.",
-            "Decimals and returns print correctly: 1.25 stays 1.25, and a returned item carries a minus and is marked as returned.",
-            "Printing never changes a sale, a payment or an entry. It only produces paper."
+            "All custom document templates are scoped per company and included in Format v3 backups.",
+            "Every toggle and field shown in Printing maps directly to the live receipt and document renderers."
           ]
         },
         "set_languages": {
@@ -634,19 +723,22 @@
           ]
         },
         "set_options": {
-          "title": "Configuration options",
-          "purpose": "The settings that shape how the whole business is recorded.",
-          "where": "The Company, Taxes, Currencies and Backup tabs.",
+          "title": "Configuration options overview",
+          "purpose": "Quick map of every administrative tab in JENESIS Settings & Access Point and how each setting impacts daily work.",
+          "where": "Top navigation tabs inside JENESIS Settings & Access Point.",
           "steps": [
-            "Company — the name, the address, the tax number, the financial year, the currency and how stock is valued.",
-            "Taxes — the rates you charge and pay, and whether prices include tax.",
-            "Currencies — the currencies you trade in and the exchange rates.",
-            "Backup — making a copy of the data and restoring it."
+            "Company — create, switch, archive or delete companies and maintain legal profile and fiscal settings.",
+            "Currencies — configure base currency, active ISO 4217 currencies and dated exchange rates.",
+            "Taxes — maintain sales and purchase tax/VAT rates (deactivating unused rates preserves historical accuracy).",
+            "Users & Access — manage the six roles, 4-app access switches and granular permissions.",
+            "Printing — configure independent printing profiles, company logos and Document Customization Studio templates.",
+            "Appearance & Language — choose Light Mode, Dark Mode or System Default and English, Français or Ikinyarwanda.",
+            "Backup & Restoration — export Format v3 backups, run dry-run inspection and execute verified company restores."
           ],
-          "expected": "Sales, purchases and reports behave the way your business needs them to.",
+          "expected": "Every configuration area is easy to locate, and saved updates propagate immediately to all open JENESIS applications.",
           "notes": [
-            "These settings affect everybody, so an administrator is the one who changes them.",
-            "A rate that is no longer used is switched off rather than deleted, so old documents stay correct."
+            "Network sharing, backup storage directory path changes and full-database .db snapshot verification are managed in JENESIS Network & Maintenance.",
+            "Inactive tax rates and exchange rates are deactivated rather than deleted so historical invoices remain accurate."
           ]
         },
         "set_troubleshooting": {
@@ -675,6 +767,71 @@
           "expected": "You know who the program belongs to and who develops it.",
           "notes": [
             "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "set_companies": {
+          "title": "Multi-company setup and lifecycle",
+          "purpose": "Create new isolated companies, switch the active company, edit legal profile details, archive inactive companies and safely delete obsolete companies.",
+          "where": "JENESIS Settings & Access Point → Company tab.",
+          "steps": [
+            "Edit the active company's name, address, telephone, email, tax registration number, fiscal year and inventory valuation method, then click Save.",
+            "Click Create Company to provision a new company with its own Chart of Accounts, base currency, default warehouse, tax rates and isolated sequences.",
+            "Use Archive to retire an unused company while keeping its records intact, or Restore to reactivate an archived company.",
+            "Use Permanent Delete (Administrator only) with password re-entry, company code and typed DELETE confirmation; JENESIS creates a verified pre-delete backup automatically before removing the company."
+          ],
+          "expected": "Multiple legal entities coexist cleanly in one JENESIS database with zero data leakage between companies.",
+          "notes": [
+            "Each company maintains its own independent currencies, exchange rates, printing profiles, company logos and document templates.",
+            "Company management requires company:manage permission."
+          ]
+        },
+        "set_currencies": {
+          "title": "Currencies and exchange rates",
+          "purpose": "Manage the active company's base currency, enable foreign currencies from the ISO 4217 catalog and maintain dated exchange rates.",
+          "where": "JENESIS Settings & Access Point → Currencies tab.",
+          "steps": [
+            "Inspect the active company's Base Currency. Before any accounting entries are posted, you can switch the base currency to any ISO 4217 currency (including zero-decimal currencies such as XAF/FCFA, RWF or JPY).",
+            "Add foreign currencies you buy or sell in from the built-in ISO 4217 list, or deactivate currencies no longer in use.",
+            "Enter dated exchange rates between foreign currencies and the base currency, noting optional rate source and remarks.",
+            "Deactivate outdated rates rather than deleting them so historical invoices and reports keep exact audit traceability."
+          ],
+          "expected": "Every JENESIS application formats amounts with the currency's exact decimal precision and uses the latest effective exchange rate for multi-currency documents.",
+          "notes": [
+            "Once posted accounting entries exist for a company, changing the base currency is permanently locked to preserve ledger integrity.",
+            "Period-end unrealized FX revaluation is executed inside JENESIS Accounting & Business."
+          ]
+        },
+        "set_access_point": {
+          "title": "Users, roles and 4-application Access Point",
+          "purpose": "Create user accounts, assign one of the six built-in roles, control which of the four JENESIS applications each person can open, and customize granular permissions.",
+          "where": "JENESIS Settings & Access Point → Users & Access tab.",
+          "steps": [
+            "Add a new user with username, full name, email, role (Administrator, Accountant, Sales, Purchases, Inventory or Manager) and temporary password.",
+            "Toggle which of the four JENESIS applications the user may open: JENESIS Seller, JENESIS Accounting & Business, JENESIS Network & Maintenance and JENESIS Settings & Access Point.",
+            "Optionally fine-tune individual permissions for the user if their daily duties differ from the role defaults.",
+            "Deactivate accounts for staff who leave, or trigger a password reset that requires the user to choose a new strong password at next sign-in."
+          ],
+          "expected": "Every staff member signs into only the JENESIS applications and actions they are authorized to use, enforced on both the screen and the server.",
+          "notes": [
+            "Server-side application boundaries are always enforced: even an Administrator inside JENESIS Seller cannot reach accounting or backup endpoints.",
+            "Updating a user's role, status or app access immediately revokes their active sessions."
+          ]
+        },
+        "set_backup": {
+          "title": "Backup export, dry-run inspection and company restore",
+          "purpose": "Export SHA-256 verified Format v3 company backups (all 44 tables), inspect any backup file before restoring, and restore Format v3 or legacy JENESIS 1.0.3 Format v2 backups safely.",
+          "where": "JENESIS Settings & Access Point → Backup & Restoration tab.",
+          "steps": [
+            "Review the active Safety Backup Folder displayed on the Export card (configured in JENESIS Network & Maintenance or Startup setup) and click Download Full Backup (.json) to save a Format v3 backup covering all 44 company tables.",
+            "To restore, click Choose backup file (.json) and select either a Format v3 backup or a legacy JENESIS 1.0.3 Format v2 (28-table) backup.",
+            "Review the automatic Dry-Run Inspection panel: confirm green verification status, SHA-256 checksum validity, target company match, format version, table/row counts and any Format v2 compatibility notice. Invalid, tampered, wrong-company or unbalanced files are rejected immediately and cannot be restored.",
+            "Enter your current Administrator password, type RESTORE in capital letters and click Restore backup. JENESIS writes a verified VACUUM INTO safety copy to the configured backup folder first, restores the company in one atomic transaction, and signs out active sessions on the restored company."
+          ],
+          "expected": "The selected company is restored cleanly with verified ledger balance and foreign-key integrity while unrelated companies and all user credentials remain untouched.",
+          "notes": [
+            "Logical backups never contain or overwrite user accounts, passwords, sessions, user permissions, app access or audit logs.",
+            "Only active sessions on the restored company are signed out (including your own Administrator session); colleagues working in unrelated companies stay connected without interruption.",
+            "Restore attempts are rate-limited and audited for security."
           ]
         }
       }

@@ -9,6 +9,7 @@
       "seller_printing",
       "seller_returns",
       "seller_stock",
+      "seller_tools",
       "seller_shortcuts",
       "seller_troubleshooting",
       "credits"
@@ -21,6 +22,9 @@
       "admin_taxes",
       "admin_reports",
       "admin_records",
+      "admin_companies",
+      "admin_currencies",
+      "admin_backup",
       "admin_permissions",
       "admin_functions",
       "admin_shortcuts",
@@ -31,6 +35,7 @@
       "maint_network",
       "maint_connect",
       "maint_manage",
+      "maint_backups",
       "maint_troubleshooting",
       "maint_settings",
       "maint_shortcuts",
@@ -38,8 +43,12 @@
     ],
     "settings": [
       "set_overview",
+      "set_companies",
+      "set_currencies",
+      "set_access_point",
       "set_printers",
       "set_receipts",
+      "set_backup",
       "set_languages",
       "set_theme",
       "set_preferences",
@@ -133,20 +142,20 @@
           ]
         },
         "seller_printing": {
-          "title": "Gucapa inyemezabwishyu",
-          "purpose": "Gucapira umukiriya inyemezabwishyu ku icapa iri ku meza yo kwishyuriraho, mu buryo iduka ryawe rikeneye.",
-          "where": "Buto Capa inyemezabwishyu ku igurisha cyangwa ku nyemezabuguzi yabitswe, na JENESIS Igenamiterere & Ahantu ho Kwinjirira → Gucapa kugira ngo uyishyireho.",
+          "title": "Gucapa inyemezabuguzi no gukoresha imiterere",
+          "purpose": "Gucapa inyemezabuguzi cyangwa fagitire y’umukiriya ku icapiro ryo ku meza ukoresheje umwirondoro w’icapiro wigenga wa JENESIS Umucuruzi, ikirango cy’ikigo n’imiterere yihariye.",
+          "where": "Buto yo gucapa inyemezabuguzi ku igurisha cyangwa fagitire yabitswe, ishyirwaho muri JENESIS Igenamiterere & Ahantu ho Kwinjirira → Icapo.",
           "steps": [
-            "Ku igurisha, kanda Capa inyemezabwishyu. Inyemezabwishyu ijya ku icapa wahisemo.",
-            "Kugira ngo uhindure uko isa, fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira, jya mu Gucapa, hanyuma uhitemo icapa, impapuro (58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo), ingano y'inyandiko n'ibizagaragaraho.",
-            "Kanda Erekana igerageza kugira ngo urebe inyemezabwishyu nk'uko izacapwa, na Capa inyemezabwishyu yo kugerageza kugira ngo urebe icapa mbere y'uko umukiriya ategereza.",
-            "Kanda Bika iyi miterere iyo bikunejeje."
+            "Ku igurisha cyangwa fagitire yabitswe, kanda Gucapa inyemezabuguzi (cyangwa F3 / Ctrl+P). Inyandiko icapwa hakurikijwe umwirondoro w’icapiro wa JENESIS Umucuruzi.",
+            "Kugira ngo uhindure ingano y’urupapuro (58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo), inyuguti, imbibi, ikirango cyigenga cy’ikigo cyangwa imiterere y’inyandiko, fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira → Icapo uhitemo umwirondoro wa JENESIS Umucuruzi.",
+            "Koresha kureba mbere yo gucapa no Gucapa inyemezabuguzi y’igerageza mbere yo kwakira abakiriya.",
+            "Bika amagenamiterere ; JENESIS Umucuruzi ihita ikoresha impinduka nshya."
           ],
-          "expected": "Inyemezabwishyu icapa ku rupapuro wahisemo, ifite ibisobanuro wahisemo, kandi bikomeza bityo ubutaha.",
+          "expected": "Inyemezabuguzi na fagitire bicapwa neza ku rupapuro wahisemo bifite ikirango, imigaragarire nyayo y’amafaranga (harimo amafaranga adafite ibice nka XAF na RWF) n’ubutumwa bwo hasi.",
           "notes": [
-            "Imiterere ubitse ni iya JENESIS Umucuruzi kuri iyi mudasobwa. Kubika ntibihindura icapa rya JENESIS Ibaruramari & Ubucuruzi.",
-            "Imibare y'ibice icapa nk'uko uyanditse — 1.25 iguma 1.25 — kandi igicuruzwa cyasubijwe cyerekana akamenyetso k'ubusa n'ijambo « byasubijwe ».",
-            "Gucapa inyemezabwishyu ntibihindura igurisha. Kuyicapa kabiri bita impapuro ebyiri, atari igurisha kabiri."
+            "Imyirondoro y’icapiro n’ibirango birigenga kuri buri porogaramu : guhindura JENESIS Umucuruzi ntibihindura imicapiro ya JENESIS Ibaruramari & Ubucuruzi.",
+            "Amafaranga adafite ibice by’inyuma y’akitso (nka XAF/FCFA na RWF) agaragara nk’imibare yuzuye nta .00 idakenewe.",
+            "Kongera gucapa inyemezabuguzi ntibikora igurisha rya kabiri."
           ]
         },
         "seller_returns": {
@@ -226,6 +235,22 @@
           "expected": "Uzi uwo porogaramu ari we n'uyiteza imbere.",
           "notes": [
             "Ubu bufasha busobanura porogaramu uko iri. Busobanura gusa ibikorwa bihari muri JENESIS."
+          ]
+        },
+        "seller_tools": {
+          "title": "Ibikoresho, ikigo gikora, ihuza ry’umuyoboro n’imbibi",
+          "purpose": "Gukoresha Mubarampuzandengo iri muri porogaramu n’Ubutumwa bw’imbere ku meza, kureba ikigo n’amafaranga bikora, no kumenya imirimo yagenewe izindi porogaramu za JENESIS.",
+          "where": "Umurongo wo hejuru (izina ry’ikigo, Mubarampuzandengo, Ubutumwa) n’ikirahure cyo gutangira cyerekanwa mbere yo kwinjira.",
+          "steps": [
+            "Mbere yo kwinjira, hitamo ububiko bw’ikigo buri kuri iyi mudasobwa (Uburyo bwa mudasobwa y’ibanze) cyangwa uhuze na mudasobwa Nyir’ububiko ya JENESIS ku muyoboro w’imbere ukoresheje HTTPS/TLS.",
+            "Umaze kwinjira, genzura izina ry’ikigo n’amafaranga bikora hejuru. Niba umuyobozi yaguhaye uburenganzira ku bigo birenze kimwe, hindura ikigo neza ukoresheje urutonde rw’ibigo.",
+            "Kanda Ctrl+Shift+C (cyangwa ikimenyetso cya Mubarampuzandengo) kugira ngo ufungure mubarampuzandengo ihita ikora.",
+            "Kanda Ctrl+Shift+M (cyangwa ikimenyetso cy’Ubutumwa) kugira ngo uhererekanye ubutumwa bw’imbere n’abakozi mukorana ku muyoboro umwe wa JENESIS."
+          ],
+          "expected": "Ukorera mu kigo nyacyo n’amafaranga nyayo, ufite Mubarampuzandengo n’Ubutumwa hafi yawe, haba kuri mudasobwa imwe cyangwa ku muyoboro wizewe.",
+          "notes": [
+            "JENESIS Umucuruzi yagenewe gusa kugurisha ku meza, abakiriya, ibyasubijwe, inyemezabuguzi no kugenzura ububiko. Kugura, banki, gushinga ikigo, kugena amafaranga, gucunga abakoresha no kubika kopi bikorerwa muri JENESIS Ibaruramari & Ubucuruzi cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+            "Buri gurisha rihita rikoresha amafaranga n’imisoro byashyizweho ku kigo gikora."
           ]
         }
       }
@@ -361,19 +386,19 @@
           ]
         },
         "admin_functions": {
-          "title": "Imirimo y'umuyobozi",
-          "purpose": "Imirimo umuyobozi gusa akora: gushyiraho sosiyete, no kurinda amakuru.",
-          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira, na Imiterere muri JENESIS Ibaruramari & Ubucuruzi.",
+          "title": "Imirimo y’umuyobozi, imyirondoro y’icapiro n’uburyo bwo gutangira",
+          "purpose": "Gucunga imikorere yo ku rwego rw’umuyobozi : guhitamo ububiko ku ntangiriro, gusangira ku muyoboro wa LAN, imyirondoro y’icapiro yigenga, imiterere y’inyandiko, kurinda amateka no kubika kopi.",
+          "where": "Ikirahure cyo gutangira (mbere yo kwinjira), Amagenamiterere muri JENESIS Ibaruramari & Ubucuruzi na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
           "steps": [
-            "Shyiraho sosiyete: izina, aderesi, nimero y'umusoro n'ifaranga.",
-            "Kora ububiko bw'amakuru (backup) mbere yo gukora ikintu gishobora guteza akaga, kandi ubike dosiye ahandi hatari kuri iyi mudasobwa.",
-            "Subiza amakuru uvuye mu bubiko gusa igihe ubishaka, wumva ko asimbura ayari ahari.",
-            "Ongeraho abakoresha kandi wemeze ibyo buri wese ashobora gukora."
+            "Ufunguye porogaramu, hitamo uburyo bw’ububiko bwa mudasobwa (Hôte / Local, hamwe no gusangira ku muyoboro binyuze muri HTTPS/TLS) cyangwa uburyo bw’Umukiriya ku muyoboro uhuza na mudasobwa Nyir’ububiko.",
+            "Gena imyirondoro y’icapiro yigenga, ibirango by’ikigo n’imiterere yihariye ya fagitire n’inyemezabuguzi muri Amagenamiterere → Icapo.",
+            "Koresha guhagarika no kongera gukoresha ku bakiriya, abagurisha, ibicuruzwa, konti cyangwa ibipimo bifite amateka ; JENESIS ibuza gusiba icyo ari cyo cyose gifite inyandiko zakozweho.",
+            "Kora kenshi kopi za Format v3 kandi usuzume kopi zose za SQLite muri JENESIS Umuyoboro & Kubungabunga, ubike na kopi hanze ya mudasobwa."
           ],
-          "expected": "Sosiyete ishyizweho neza kandi hari kopi y'amakuru yo kugarukaho.",
+          "expected": "Sisitemu ikora neza kuri mudasobwa imwe cyangwa ku muyoboro w’ibiro utekanye, amateka arinzwe kandi kopi zo kugarura zemejwe.",
           "notes": [
-            "Ububiko bw'amakuru ni ububiko gusa niba warebye ko busubiza. Bwipime mbere yo kubukenera.",
-            "Guhindura uburenganzira bw'ukoresha bihagarika umwanya arimo: banza umubwire."
+            "Mubarampuzandengo (Ctrl+Shift+C) n’Ubutumwa bw’imbere (Ctrl+Shift+M) biboneka muri JENESIS Ibaruramari & Ubucuruzi.",
+            "Guhindura uruhare, ijambobanga cyangwa uburenganzira bw’umukoresha bihita bisohora isesiyo ye irimo gukora."
           ]
         },
         "admin_shortcuts": {
@@ -406,6 +431,56 @@
           "notes": [
             "Ubu bufasha busobanura porogaramu uko iri. Busobanura gusa ibikorwa bihari muri JENESIS."
           ]
+        },
+        "admin_companies": {
+          "title": "Gucunga ibigo byinshi",
+          "purpose": "Gushinga, guhinduranya, kubika mu bubiko bw’amateka, kugarura no gusiba mu mutekano ibigo bitandukanye muri dosiye imwe y’ububiko bwa JENESIS utavangiye amakuru yabyo.",
+          "where": "Ihitamo ry’ikigo hejuru n’Amagenamiterere → Gucunga ibigo (cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira → Ikigo).",
+          "steps": [
+            "Fungura Amagenamiterere → Gucunga ibigo ukande Gushinga ikigo gishya kugira ngo wandike ikigo gifite izina, kode, amafaranga shingiro, imisoro n’urutonde rwa konti byihariye.",
+            "Koresha urutonde rw’ibigo hejuru igihe icyo ari cyo cyose kugira ngo wimukire ku kindi kigo wemerewe gukoreramo.",
+            "Hindura umwirondoro w’ikigo (izina, aderesi, nomero y’umusoro, imeri, telefoni, umwaka w’imari) mu gice cy’Ikigo.",
+            "Shyira ikigo kidakoreshwa mu bubiko bw’amateka kugira ngo kigume kibitse amateka yacyo yose, cyangwa ukigarure mu bikora.",
+            "Kugira ngo usibe burundu ikigo (Umuyobozi gusa), emeza ukoresheje ijambobanga ryawe, kode y’ikigo no kwandika DELETE ; JENESIS ihita ibanza kubika kopi y’umutekano yemejwe mbere yo gusiba."
+          ],
+          "expected": "Buri kigo kigumana konti, fagitire, ibyaguzwe, ububiko bw’ibicuruzwa, amafaranga, ibipimo by’ivunjisha, imyirondoro y’icapiro na raporo byacyo byigenga.",
+          "notes": [
+            "Guhindura ikigo bihita bivugurura amashusho yose na raporo z’imari bikerekana ikigo cyahiswemo gusa.",
+            "Ikigo kimwe rukumbi gisigaye gikora ntigishobora gusibwa utabanje kubungabunga imikorere."
+          ]
+        },
+        "admin_currencies": {
+          "title": "Amafaranga menshi, ibipimo by’ivunjisha n’isuzuma rya FX",
+          "purpose": "Kugena ifaranga shingiro ry’ikigo, gufungura andi mafaranga yo ku rutonde rwa ISO 4217, kwandika ibipimo by’ivunjisha bifite itariki, kwishyura mu mafaranga atandukanye no gukora isuzuma rya FX ku musozo w’igihe.",
+          "where": "Amagenamiterere → Amafaranga n’ivunjisha, Ubucuruzi/Gura/Banki (ibikorwa mu mafaranga y’amahanga) n’Ibaruramari → Isuzuma rya FX.",
+          "steps": [
+            "Fungura Amagenamiterere → Amafaranga urebe ifaranga shingiro hanyuma wongereho andi mafaranga ya ISO 4217 (harimo amafaranga adafite ibice nka XAF/FCFA, RWF na JPY kimwe na USD na EUR).",
+            "Hindura ifaranga shingiro gusa mbere y’uko inyandiko z’ibaruramari zishyirwa mu bitabo ; iyo zashyizwemo, JENESIS ifunga iryo hinduka kugira ngo amateka atavangirwa.",
+            "Andika ibipimo by’ivunjisha bifite itariki hagati y’amafaranga y’amahanga n’ifaranga shingiro ; ibitakoreshwa birahagarikwa ntibisibwe.",
+            "Kora fagitire z’ubucuruzi, iz’abagurisha n’ubwishyu mu mafaranga y’amahanga : JENESIS ivunja ku gipimo gikora ikanashyira mu bitabo inyungu cyangwa igihombo cy’ivunjisha igihe cyo kwishyura.",
+            "Ku musozo w’igihe, kora Isuzuma rya FX kugira ngo usuzume imyenda, amafaranga akwiye kwishyurwa n’aya banki yo mu mafaranga y’amahanga ku gipimo cyo gusoza, unashyire mu bitabo inyandiko ziringaniye."
+          ],
+          "expected": "Imibare yose igaragara ku rugero nyarwo rw’ibice bya buri faranga, inyungu cyangwa igihombo cy’ivunjisha byandikwa ubwabyo kandi ibitabo bikaguma biringaniye.",
+          "notes": [
+            "Amafaranga adafite ibice (nka XAF na RWF) abarwa kandi akagaragara nk’imibare yuzuye hose : ku kirahure, kuri fagitire, ku nyemezabuguzi no muri raporo.",
+            "Gucunga amafaranga n’ivunjisha bisaba uburenganzira bwa fx:write ; isuzuma rya FX risaba fx:revalue."
+          ]
+        },
+        "admin_backup": {
+          "title": "Kubika kopi, gusuzuma mbere no kugarura amakuru",
+          "purpose": "Gukura kopi z’ikigo zo mu miterere ya Format v3 zemejwe na SHA-256 zirimo imbonerahamwe 44 zose, gusuzuma dosiye mbere yo kugarura no kugarura amakuru utahungabanyije ibindi bigo.",
+          "where": "Amagenamiterere → Kubika Kopi n’Igarura ry’Amakuru (kopi za JSON) na JENESIS Umuyoboro & Kubungabunga → Ubwirinzi (kopi zose za SQLite).",
+          "steps": [
+            "Fungura Amagenamiterere → Kubika Kopi n’Igarura ry’Amakuru urebe ububiko bwa kopi z’umutekano hanyuma ukande Kura Kopi Yuzuye (.json) kugira ngo ukure kopi ya Format v3 ikubiyemo imbonerahamwe 44 zose z’ikigo (ibaruramari, amafaranga, isuzuma rya FX, ubucuruzi, gura, kwakira ibicuruzwa, banki, isanduku, ububiko bwinshi, FIFO, imyirondoro y’icapiro, ibirango n’imiterere).",
+            "Kugira ngo ugarure, hitamo dosiye ya .json (Format v3 cyangwa kopi ya kera ya JENESIS 1.0.3 Format v2). JENESIS ihita ikora isuzuma ry’ibanze ryerekana ko SHA-256 ari nzima, imiterere, ko ikigo gihura, itariki n’umubare w’amakuru.",
+            "Soma ubutumwa bw’ibihuza (kuri Format v2, amafaranga, ububiko n’imiterere y’icapiro ya v10 bisanzweho bigumaho).",
+            "Emeza ukoresheje ijambobanga ry’Umuyobozi ririho no kwandika RESTORE mu nyuguti nkuru. JENESIS ibanza gukora kopi y’umutekano ya VACUUM INTO yemejwe na PRAGMA integrity_check mu bubiko bwagenwe, ikabona kugarura ikigo mu gikorwa kimwe cyuzuye."
+          ],
+          "expected": "Amakuru yose y’ikigo agaruka neza uko yari ameze, ibitabo biringaniye kandi nta makosa ya FK ; amasesiyo akora kuri iki kigo arasohoka naho abakorera mu bindi bigo bakomeza akazi nta nkomyi.",
+          "notes": [
+            "Kopi za JSON ntizigera zirimo cyangwa ngo zisimbuze konti z’abakoresha, amagambobanga, amasesiyo, uburenganzira, ububasha kuri porogaramu cyangwa amakuru y’igenzura.",
+            "Kugarura Ikigo A ntibihindura na gato Ikigo B. Habaye ikibazo cy’ubuziranenge, igikorwa cyose gihita gisubira inyuma ntihagire ikihinduka."
+          ]
         }
       }
     },
@@ -415,33 +490,35 @@
       "closingNote": "Ibyo iyi porogaramu ikora byose bireba serivisi na réseau. Ntihindura ibaruramari na rimwe.",
       "sections": {
         "maint_interface": {
-          "title": "Ipaji yo gufata neza",
-          "purpose": "Kugumisha serivisi ya JENESIS ikora n'amamudasobwa yo kuri réseau avugana na yo.",
-          "where": "JENESIS Umuyoboro & Kubungabunga (porogaramu y'icyatsi).",
+          "title": "Ikirahure cya Kubungabunga n’imbibi za porogaramu",
+          "purpose": "Gukurikirana serivisi ya JENESIS irimo gukora, kureba uko dosiye y’ububiko ihagaze, gucunga ihuza ry’umuyoboro, kugena ububiko bwa kopi, gukora no gusuzuma kopi za SQLite no gusoma inyandiko z’imikorere.",
+          "where": "Idirishya nyamukuru rya JENESIS Umuyoboro & Kubungabunga (ibara ry’icyatsi).",
           "steps": [
-            "Fungura porogaramu kugira ngo urebe niba serivisi irimo gukora n'amamudasobwa ahujwe.",
-            "Ipaji yerekana imiterere ya serivisi, aderesi andi mamudasobwa akoresha, n'urutonde rw'amamudasobwa abonetse kuri réseau.",
-            "Koresha utubuto kugira ngo wongere utangize serivisi cyangwa wongere urebe réseau."
+            "Fungura JENESIS Umuyoboro & Kubungabunga winjire ukoresheje konti ifite uburenganzira bwa Kubungabunga.",
+            "Reba ikarita ya Serivisi yereka verisiyo, igihe imaze ikora, inzira n’ingano ya dosiye y’ububiko n’ububiko bwa kopi.",
+            "Koresha igice cy’Umuyoboro kugira ngo ufungure gusangira kwa HTTPS/TLS ku muyoboro w’imbere cyangwa uhuze n’indi mudasobwa Nyir’ububiko ya JENESIS.",
+            "Koresha amakarita y’Ubwirinzi, Isuzuma n’Inyandiko z’imikorere kugira ngo ukore cyangwa usuzume kopi za SQLite."
           ],
-          "expected": "Ubona mu kanya gato niba andi mamudasobwa ashobora kugera kuri JENESIS, kandi ugakora niba atabishobora.",
+          "expected": "Ibikoresho byose bya tekiniki byo kugenzura no kugarura biri hamwe hatagaragajwe amakuru y’ubucuruzi cyangwa y’ibaruramari.",
           "notes": [
-            "Iyi porogaramu nta mapaji y'ibaruramari, yo kugurisha, y'abakiriya cyangwa y'ibicuruzwa igira ku bushake. Yita kuri serivisi, atari ku bitabo.",
-            "Kongera gutangiza serivisi bihagarika gato abari gukoresha JENESIS ku yindi mudasobwa: bikore igihe iduka rituje."
+            "JENESIS Umuyoboro & Kubungabunga nta gice na kimwe ifite cy’ibaruramari, kugurisha, kugura, abakiriya, abagurisha, ibicuruzwa, ububiko, raporo cyangwa kugarura kopi za JSON.",
+            "Mubarampuzandengo n’Ubutumwa ntibikora muri Umuyoboro & Kubungabunga."
           ]
         },
         "maint_network": {
-          "title": "Imiterere ya réseau",
-          "purpose": "Gushyiraho aderesi n'umuryango andi mamudasobwa akoresha kugira ngo agere kuri JENESIS.",
-          "where": "Igice cya réseau muri JENESIS Umuyoboro & Kubungabunga.",
+          "title": "Igenamiterere ry’umuyoboro no gusangira kuri LAN binyuze muri HTTPS/TLS",
+          "purpose": "Kwemerera cyangwa guhagarika izindi mudasobwa zo ku muyoboro w’ibiro kugera kuri iyi serivisi Nyir’ububiko ya JENESIS hakoreshejwe umutekano wa HTTPS/TLS.",
+          "where": "Igice cy’Umuyoboro muri JENESIS Umuyoboro & Kubungabunga n’igenamiterere ryo gutangira.",
           "steps": [
-            "Reba aderesi yerekanwe: ni aderesi y'iyi mudasobwa kuri réseau y'aho.",
-            "Umuryango ni numero JENESIS yumviraho. Andi mamudasobwa akeneye umwe.",
-            "Ongera utangize serivisi nyuma yo guhindura ikintu, kugira ngo bihinduke."
+            "Reba uko umuyoboro uhagaze : aderesi za IP z’imbere, imiryango ya HTTP/HTTPS n’uko gusangira kuri LAN bihagaze.",
+            "Fungura gusangira kuri LAN igihe iyi mudasobwa ikora nk’ububiko rusange ; JENESIS ihita ikora icyemezo cya TLS yikoreye ikanerekana ikimenyetso cyacyo.",
+            "Sangiza aderesi ya IP, umuryango wa TLS n’ikimenyetso cy’icyemezo ku zindi mudasobwa zizahuzwa kugira ngo zibyemeze mu mutekano.",
+            "Funga gusangira kuri LAN igihe ushaka ko iyi mudasobwa ikora yonyine (127.0.0.1)."
           ],
-          "expected": "Serivisi yongera gutangira kuri aderesi n'umuryango washyizeho.",
+          "expected": "Izindi mudasobwa zihuzwa mu mutekano wa HTTPS/TLS ku bubiko rusange, naho uburyo bw’imbere gusa bukayikingira umuyoboro.",
           "notes": [
-            "Gusangira JENESIS n'andi mamudasobwa birahagaritswe kugeza ubikongeje. Nta kintu gisangirwa ku bw'impanuka.",
-            "Niba aderesi y'iyi mudasobwa ihindutse, andi mamudasobwa azakenera kuyoborwa ku nshya."
+            "Guhindura amagenamiterere y’umuyoboro bisaba uburenganzira bwa network:manage.",
+            "Emerera umuryango wa LAN wa JENESIS mu ruzitiro rw’umutekano ku muyoboro w’imbere w’ibiro gusa."
           ]
         },
         "maint_connect": {
@@ -531,6 +608,23 @@
           "notes": [
             "Ubu bufasha busobanura porogaramu uko iri. Busobanura gusa ibikorwa bihari muri JENESIS."
           ]
+        },
+        "maint_backups": {
+          "title": "Ububiko bwa kopi, kopi za SQLite n’isuzuma ry’ubuziranenge",
+          "purpose": "Guhitamo ububiko bwihariye bwa kopi z’umutekano, gukora kopi zose z’ububiko bwa SQLite igihe ubishakiye, gusuzuma buri dosiye ya .db hakoreshejwe PRAGMA integrity_check no gusuzuma ububiko burimo gukora.",
+          "where": "Amakarita y’Ubwirinzi n’Isuzuma muri JENESIS Umuyoboro & Kubungabunga.",
+          "steps": [
+            "Reba ububiko bwa kopi z’umutekano bwerekanwa mu ikarita y’Ubwirinzi. Abayobozi bafite uburenganzira bwa backup:export cyangwa company:manage bashobora kwandika inzira nshya ishobora kwandikwamo bagakanda Bika.",
+            "Kanda Kora ubwirinzi nonaha kugira ngo ukore kopi yuzuye ya SQLite hakoreshejwe VACUUM INTO (.db) mu bubiko bwagenwe ; JENESIS ibanza kugenzura ubuziranenge bwayo.",
+            "Ku rutonde rwa kopi, kanda Suzuma iruhande rwa dosiye ya .db iyo ari yo yose kugira ngo ukore PRAGMA integrity_check n’isuzuma rya FK utahinduye dosiye : JENESIS yerekana Ubuziranenge OK (cyangwa Ikibazo cy’ubuziranenge), verisiyo y’imiterere n’imibare.",
+            "Mu ikarita y’Isuzuma, kanda Kora isuzuma ry’ububiko kugira ngo usuzume ububiko burimo gukora udakumiriye akazi."
+          ],
+          "expected": "Kopi zose za .db zibikwa mu bubiko wahisemo, zisuzumwa mu kanya gato kandi dosiye yangiritse ihita itahurwa.",
+          "notes": [
+            "Kopi z’umutekano zikorwa mbere yo kugarura ikigo muri Igenamiterere nazo zibikwa muri ubu bubiko kandi zishobora gusuzumirwa hano.",
+            "Koporora kenshi dosiye za .db zemejwe kuri USB cyangwa ubundi bubiko bwo hanze kugira ngo urinde amakuru igihe mudasobwa yangiritse.",
+            "Isuzuma riba gusa mu gusoma no kuri dosiye za .db ziri mu bubiko bwagenwe ; kugarura ikigo hakoreshejwe JSON bikorerwa muri JENESIS Igenamiterere & Ahantu ho Kwinjirira."
+          ]
         }
       }
     },
@@ -540,55 +634,50 @@
       "closingNote": "Ibyo uhindura hano byose bireba imyitwarire ya JENESIS. Nta na kimwe gisiba ibyanditswe.",
       "sections": {
         "set_overview": {
-          "title": "Icyo Imiterere imariye",
-          "purpose": "Gushyiraho JENESIS: sosiyete, abakoresha, imisoro, amafaranga, ububiko bw'amakuru, imiterere n'icapa.",
-          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira (porogaramu y'umuhondo), cyangwa Imiterere muri JENESIS Ibaruramari & Ubucuruzi.",
+          "title": "Umumaro n’imbibi za Igenamiterere & Ahantu ho Kwinjirira",
+          "purpose": "Guhuza ubuyobozi bw’ibigo, amafaranga, imisoro, abakoresha, uburenganzira kuri porogaramu 4, imyirondoro y’icapiro yigenga, imiterere y’inyandiko, ururimi, isura no kubika kopi za Format v3.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira (ibara ry’umuhondo) — ibice biri hejuru ku kirahure.",
           "steps": [
-            "Udupapuro two hejuru ni: Sosiyete, Abakoresha, Imisoro, Igenzura, Amafaranga, Ububiko, Imiterere n'Icapa.",
-            "Fungura igipapuro ushaka, hindura ibyo ukeneye, hanyuma ubike.",
-            "Udupapuro tumwe dusaba umuyobozi; niba utari we, ntidufunguka."
+            "Fungura JENESIS Igenamiterere & Ahantu ho Kwinjirira winjire nk’Umuyobozi (cyangwa umukoresha wemerewe).",
+            "Simbuka hagati y’ibice by’Ikigo, Amafaranga, Imisoro, Abakoresha n’uburenganzira, Icapo, Isura, Ururimi no Kubika Kopi n’Igarura.",
+            "Buri mpinduka yabitswe izamura nomero y’igenamiterere kugira ngo andi madirishya ya JENESIS afunguye ahite avugurura amakuru."
           ],
-          "expected": "JENESIS ishyizweho uko ubucuruzi bwawe bukora.",
+          "expected": "Amagenamiterere yose y’ikigo, umutekano, amafaranga, icapiro no kubika kopi ari mu gice kimwe cyihariye.",
           "notes": [
-            "Imiterere ihindura imyitwarire ya porogaramu. Ntihindura ibaruramari ryanditswe.",
-            "Niba igipapuro kibuze, inshingano zawe ntizirimo. Saba umuyobozi."
+            "JENESIS Igenamiterere & Ahantu ho Kwinjirira ntishyiraho igurisha, kugura cyangwa inyandiko z’ibaruramari, ntigaragaza urutonde rw’abakiriya cyangwa raporo z’imari, kandi Mubarampuzandengo n’Ubutumwa ntibibamo.",
+            "Impinduka z’uburenganzira n’iz’ikigo zihita zikora kuri porogaramu enye zose za JENESIS."
           ]
         },
         "set_printers": {
-          "title": "Ibyapa",
-          "purpose": "Guhitamo icapa rica iki, no kureba ko rikora mbere y'uko umukiriya ategereza.",
-          "where": "Icapa, mu gice cy'icapa.",
+          "title": "Amacapiro, imyirondoro yigenga n’ibirango by’ikigo",
+          "purpose": "Kugena imyirondoro y’icapiro yigenga n’ibirango bitandukanye bya JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Icapo.",
           "steps": [
-            "Fungura igipapuro Gucapa. Urutonde rwerekana ibyapa byose by'iyi mudasobwa, ibyinjijwe n'ibiri kuri réseau.",
-            "Hitamo icapa ushaka; kurisiga ku icapa ryo ku ntangiriro bikoresha iryo Windows yakoresha.",
-            "Kanda Capa inyemezabwishyu yo kugerageza kugira ngo urebe ko rikora kandi rihuye.",
-            "Kanda Bika iyi miterere."
+            "Hitamo umwirondoro w’icapiro ugamije (JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi cyangwa JENESIS Igenamiterere & Ahantu ho Kwinjirira) ; buri mwirondoro ubikwa ukwabo kuri buri kigo.",
+            "Hitamo icapiro n’ingano y’urupapuro : 58 mm, 80 mm, A4 cyangwa ubugari wihitiyemo.",
+            "Shyiraho ikirango cy’ikigo cyigenga (PNG, JPEG, WebP cyangwa SVG) kuri uwo mwirondoro cyangwa ugikureho bitabangamiye indi myirondoro.",
+            "Tunganya umubare wa kopi, ubwoko n’ingano y’inyuguti, intera n’imbibi, reba ishusho mbere yo gucapa, capa inyemezabuguzi y’igerageza hanyuma ukande Bika."
           ],
-          "expected": "Inyemezabwishyu zijya ku icapa wahisemo, kandi wabonye urupapuro rwo kugerageza rusohoka.",
+          "expected": "Buri porogaramu icapa neza ku icapiro ryayo, ingano y’urupapuro n’ikirango cyayo itahinduye amagenamiterere y’indi porogaramu.",
           "notes": [
-            "Icapa ryazimye, ritagira impapuro cyangwa ryafashwe n'ikibazo cyerekanwa ku rutonde aho guhishwa, kugira ngo ubone ko rihari ari rititeguye.",
-            "Icapa wahisemo ryibukwa kuri iyi mudasobwa. Indi mudasobwa igumana icyo yahisemo.",
-            "Muri navigateur, hatari porogaramu ya JENESIS ya mudasobwa, icapa rinyura mu idirishya ry'icapa rya navigateur."
+            "Imyirondoro y’icapiro n’ibirango bijyana na kopi za Format v3.",
+            "Icapo rikomeza gukoresha ibara ryera risomeka neza n’iyo Uburyo bw’umwijima bwaba bufunguye ku kirahure."
           ]
         },
         "set_receipts": {
-          "title": "Imiterere y'inyemezabwishyu",
-          "purpose": "Kwemeza uko inyemezabwishyu isa: urupapuro, inyandiko, n'amakuru agaragara.",
-          "where": "Icapa, mu bice by'impapuro, imiterere n'ibirimo.",
+          "title": "Imiterere y’inyemezabuguzi n’Icyumba cyo gutegura inyandiko",
+          "purpose": "Guhitamo amakuru agaragara ku nyemezabuguzi no gutegura imiterere yihariye ya fagitire, inyemezabuguzi, ibiciro by’agateganyo, amategeko n’incamake za konti.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Icapo n’Icyumba cyo gutegura inyandiko.",
           "steps": [
-            "Hitamo urupapuro: umuzingo wa 58 mm, umuzingo wa 80 mm, urupapuro rwa A4, cyangwa ubugari wihitiyemo niba uwanyu utandukanye.",
-            "Shyiraho inyandiko: ingano, ubwoko bw'inyuguti, inyuguti zijimye, intera hagati y'imirongo n'uturimbo tune.",
-            "Andika umutwe inyemezabwishyu ifite n'ubutumwa bwo hasi.",
-            "Tora amakuru ushaka: ikirango, izina ry'ubucuruzi, aderesi, telefoni, imeyili, nimero y'umusoro, numero y'inyandiko, itariki, umucuruzi, umukiriya, ibisobanuro by'ibicuruzwa, uko imisoro iteye, ibiteranyo, uburyo bwo kwishyura, ibiri hasi n'umurongo wo kugabanya.",
-            "Kanda Erekana igerageza kugira ngo uyibone nk'uko izacapwa, kandi niba ihagije ku rupapuro.",
-            "Kanda Bika iyi miterere."
+            "Fungura cyangwa uhishe ku nyemezabuguzi ikirango, aderesi, telefoni, imeri, umukozi wakiriye, umukiriya, igiteranyo n’ubutumwa bwo hasi, unashyireho umutwe n’ubutumwa wihitiyemo.",
+            "Fungura Icyumba cyo gutegura inyandiko kugira ngo uhange, uhindure, ukoporore cyangwa ugire iy’ibanze imiterere ya fagitire, inyemezabuguzi, amategeko yo kugura n’incamake z’abakiriya.",
+            "Hindura ibara ry’ibanze, umutwe, inkingi zigaragara, imikono/ibisobanuro n’amagambo yo hasi urebera ku ishusho y’ako kanya.",
+            "Bika imiterere kugira ngo ihite ikoreshwa mu gucapa kw’ikigo gikora."
           ],
-          "expected": "Inyemezabwishyu icapa uko wayiteguye, kandi igumaho.",
+          "expected": "Inyemezabuguzi n’inyandiko za A4 bihura neza n’isura n’amabwiriza by’ikigo cyawe.",
           "notes": [
-            "Iyi miterere ni iya porogaramu urimo. Kuyibika muri JENESIS Umucuruzi ntibihindura JENESIS Ibaruramari & Ubucuruzi, no mu buryo bunyuranye.",
-            "Igerageza ni inyandiko nyayo yo gucapa ku ngayo nyayo: niba umurongo uciweyo, uzacibwa no ku rupapuro.",
-            "Imibare y'ibice n'ibyasubijwe bicapa neza: 1.25 iguma 1.25, kandi igicuruzwa cyasubijwe gifite akamenyetso k'ubusa n'ijambo « byasubijwe ».",
-            "Gucapa ntibihindura igurisha, ubwishyu cyangwa inyandiko. Bikora impapuro gusa."
+            "Imiterere yose yihariye ibikwa kuri buri kigo kandi ikajyana muri kopi za Format v3.",
+            "Buri kintu cyose kigaragara mu Icapo gikora ako kanya ku nyandiko zicapwa."
           ]
         },
         "set_languages": {
@@ -634,19 +723,22 @@
           ]
         },
         "set_options": {
-          "title": "Amahitamo yo gushyiraho",
-          "purpose": "Imimerere igena uko ubucuruzi bwose bwanzikwa.",
-          "where": "Udupapuro Sosiyete, Imisoro, Amafaranga n'Ububiko bw'amakuru.",
+          "title": "Incamake y’amagenamiterere",
+          "purpose": "Ikarita yihuse y’ibice byose by’ubuyobozi muri JENESIS Igenamiterere & Ahantu ho Kwinjirira n’uko buri kimwe gifasha imikorere ya buri munsi.",
+          "where": "Ibice byo hejuru muri JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
           "steps": [
-            "Sosiyete — izina, aderesi, nimero y'umusoro, umwaka w'ibaruramari, ifaranga n'igiciro cy'ububiko.",
-            "Imisoro — ibipimo wishyuza kandi wishyura, kandi niba ibiciro birimo umusoro.",
-            "Amafaranga — amafaranga ukoreramo n'ibipimo byo guhana.",
-            "Ububiko bw'amakuru — gukora kopi y'amakuru no kuyasubiza."
+            "Ikigo — gushinga, guhindura, kubika mu mateka cyangwa gusiba ikigo no gucunga umwirondoro w’amategeko n’imari.",
+            "Amafaranga — kugena ifaranga shingiro, amafaranga akora ya ISO 4217 n’ibipimo by’ivunjisha bifite itariki.",
+            "Imisoro — gucunga imisoro/TVA ku igurisha no kugura (guhagarika ibishaje bibungabunga amateka).",
+            "Abakoresha n’uburenganzira — gucunga inshingano esheshatu, uburenganzira kuri porogaramu 4 n’ububasha burambuye.",
+            "Icapo — kugena imyirondoro yigenga, ibirango by’ikigo n’imiterere y’inyandiko.",
+            "Isura n’Ururimi — guhitamo Uburyo bw’umucyo, Uburyo bw’umwijima cyangwa Sisitemu, no guhitamo English, Français cyangwa Ikinyarwanda.",
+            "Kubika Kopi n’Igarura — gukura kopi za Format v3, gukora isuzuma ry’ibanze no kugarura hamwe na kopi y’umutekano yemejwe."
           ],
-          "expected": "Igurisha, kugura na raporo byitwara uko ubucuruzi bwawe bubikeneye.",
+          "expected": "Buri gice cy’amagenamiterere kiboneka byoroshye kandi impinduka zihita zigera ku zindi porogaramu za JENESIS zifunguye.",
           "notes": [
-            "Iyi mimerere igira buri weseho: umuyobozi ni we uyihindura.",
-            "Igipimo kitagikoreshwa kirahagarikwa aho guhanagurwa, kugira ngo inyandiko za kera zigume ari ukuri."
+            "Gusangira ku muyoboro, guhindura inzira y’ububiko bwa kopi no gusuzuma dosiye za .db bikorerwa muri JENESIS Umuyoboro & Kubungabunga.",
+            "Imisoro cyangwa ibipimo by’ivunjisha bitagikoreshwa birahagarikwa ntibisibwe kugira ngo fagitire za kera zigume ari ukuri."
           ]
         },
         "set_troubleshooting": {
@@ -675,6 +767,71 @@
           "expected": "Uzi uwo porogaramu ari we n'uyiteza imbere.",
           "notes": [
             "Ubu bufasha busobanura porogaramu uko iri. Busobanura gusa ibikorwa bihari muri JENESIS."
+          ]
+        },
+        "set_companies": {
+          "title": "Gushyiraho no gucunga ibigo byinshi",
+          "purpose": "Gushinga ibigo byigenga, guhindura ikigo gikora, kuvugurura umwirondoro w’amategeko, kubika mu mateka ikigo kidakora no gusiba mu mutekano ikigo kitagikenewe.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Ikigo.",
+          "steps": [
+            "Vugurura izina ry’ikigo, aderesi, telefoni, imeri, nomero y’umusoro, umwaka w’imari n’uburyo bwo kubara ububiko hanyuma ukande Bika.",
+            "Kanda Gushinga ikigo gishya kugira ngo utangize ikigo gifite urutonde rwa konti, ifaranga shingiro, ububiko bw’ibanze, imisoro n’urutonde rwa nomero byacyo.",
+            "Koresha Kubika mu mateka ku kigo kidakoreshwa kugira ngo amateka yacyo agumeho, cyangwa Kugarura kugira ngo cyongere gikore.",
+            "Koresha Gusiba burundu (Umuyobozi gusa) utanze ijambobanga, kode y’ikigo no kwandika DELETE ; JENESIS ibanza gukora kopi y’umutekano yemejwe mbere yo gusiba."
+          ],
+          "expected": "Ibigo byinshi bikorera neza muri dosiye imwe y’ububiko bwa JENESIS nta kuvangirana kw’amakuru.",
+          "notes": [
+            "Buri kigo kigira amafaranga, ibipimo by’ivunjisha, imyirondoro y’icapiro, ibirango n’imiterere y’inyandiko byacyo byihariye.",
+            "Gucunga ibigo bisaba uburenganzira bwa company:manage."
+          ]
+        },
+        "set_currencies": {
+          "title": "Amafaranga n’ibipimo by’ivunjisha",
+          "purpose": "Gucunga ifaranga shingiro ry’ikigo gikora, gufungura andi mafaranga yo ku rutonde rwa ISO 4217 no kubika ibipimo by’ivunjisha bifite itariki.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Amafaranga.",
+          "steps": [
+            "Reba Ifaranga shingiro rikora. Mbere y’uko inyandiko y’ibaruramari ya mbere yemezwa, ushobora guhindura ifaranga shingiro ukoresheje ifaranga iryo ari ryo ryose rya ISO 4217 (harimo XAF/FCFA, RWF na JPY adafite ibice).",
+            "Ongeraho amafaranga y’amahanga ukoresha mu kugurisha cyangwa kugura uyakuye ku rutonde rwa ISO 4217, cyangwa uhagarike atagikoreshwa.",
+            "Andika ibipimo by’ivunjisha bifite itariki hagati y’ifaranga ry’amahanga n’ifaranga shingiro, wongereho inkomoko n’ibisobanuro ubishatse.",
+            "Hagarika ibipimo bishaje aho kubisiba kugira ngo fagitire na raporo za kera bigumane ukuri."
+          ],
+          "expected": "Porogaramu zose za JENESIS zerekana imibare ku rugero nyarwo rw’ibice bya buri faranga kandi zigakoresha igipimo giheruka.",
+          "notes": [
+            "Iyo inyandiko z’ibaruramari zimaze kwemezwa mu kigo, guhindura ifaranga shingiro birafungwa kugira ngo ibitabo bitangirikira.",
+            "Isuzuma rya FX ryo ku musozo w’igihe rikorerwa muri JENESIS Ibaruramari & Ubucuruzi."
+          ]
+        },
+        "set_access_point": {
+          "title": "Abakoresha, inshingano n’Uburyo bwo kwinjira muri porogaramu 4",
+          "purpose": "Gushinga konti z’abakoresha, gutanga rumwe mu nshingano esheshatu zisanzweho, kugena porogaramu enye za JENESIS buri muntu yemerewe gufungura no kunoza uburenganzira burambuye.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cy’Abakoresha n’uburenganzira.",
+          "steps": [
+            "Ongeraho umukoresha ufite izina ryo kwinjira, amazina yose, imeri, uruhare (Umuyobozi, Umubaruramari, Ubucuruzi, Gura, Ububiko cyangwa Umucungamutungo) n’ijambobanga ry’agateganyo.",
+            "Hitamo porogaramu za JENESIS uwo mukoresha yemerewe gufungura : JENESIS Umucuruzi, JENESIS Ibaruramari & Ubucuruzi, JENESIS Umuyoboro & Kubungabunga na JENESIS Igenamiterere & Ahantu ho Kwinjirira.",
+            "Niba bikenewe, hindura uburenganzira bumwe na bumwe bwihariye ku mukoresha.",
+            "Hagarika konti z’abakozi bavuye mu kazi cyangwa usabe guhindura ijambobanga kugira ngo umukoresha ahitemo irishya rikomeye ubutaha."
+          ],
+          "expected": "Buri mukozi yinjira gusa muri porogaramu n’ibikorwa yemerewe, bigenzurwa ku kirahure no kuri seriveri.",
+          "notes": [
+            "Imbibi za porogaramu zigenzurwa kuri seriveri : n’Umuyobozi uri muri JENESIS Umucuruzi ntashobora kugera ku mirimo y’ibaruramari cyangwa kubika kopi.",
+            "Guhindura uruhare, imimerere cyangwa uburenganzira bihita bisohora amasesiyo akora y’uwo mukoresha."
+          ]
+        },
+        "set_backup": {
+          "title": "Gukura kopi, isuzuma ry’ibanze no kugarura ikigo",
+          "purpose": "Gukura kopi za Format v3 zemejwe na SHA-256 (imbonerahamwe 44), gusuzuma buri dosiye mbere yo kugarura no kugarura mu mutekano dosiye ya Format v3 cyangwa iya kera ya JENESIS 1.0.3 Format v2.",
+          "where": "JENESIS Igenamiterere & Ahantu ho Kwinjirira → igice cyo Kubika Kopi n’Igarura ry’Amakuru.",
+          "steps": [
+            "Reba ububiko bwa kopi z’umutekano bwerekanwa ku ikarita yo Gukura kopi hanyuma ukande Kura Kopi Yuzuye (.json) kugira ngo ukure dosiye ya Format v3 irimo imbonerahamwe 44 zose z’ikigo.",
+            "Kugira ngo ugarure, kanda Hitamo dosiye yo gusubiza inyuma (.json) uhitemo kopi ya Format v3 cyangwa iya kera ya JENESIS 1.0.3 Format v2 (imbonerahamwe 28).",
+            "Reba icyapa cy’isuzuma ry’ibanze : ireme ryemejwe, SHA-256 nzima, ko ikigo gihura, imiterere, umubare w’imbonerahamwe/amakuru n’ubutumwa bwa Format v2. Dosiye yangiritse, idahura n’ikigo cyangwa idashyitse ihita yangwa.",
+            "Andika ijambobanga ry’Umuyobozi ririho, wandike RESTORE mu nyuguti nkuru hanyuma ukande Subiza inyuma backup. JENESIS ibanza gukora kopi ya VACUUM INTO yemejwe mu bubiko bwagenwe, igasubiza ikigo mu gikorwa kimwe, igasohora amasesiyo y’iki kigo gusa."
+          ],
+          "expected": "Ikigo kigarurwa neza ibitabo biringaniye kandi nta makosa ya FK, mu gihe ibindi bigo n’amakonti y’abakoresha bitahungabanye.",
+          "notes": [
+            "Konti z’abakoresha, amagambobanga, amasesiyo, uburenganzira, ububasha kuri porogaramu n’amakuru y’igenzura ntibishyirwa cyangwa ngo bisimbuzwe na kopi za JSON.",
+            "Amasesiyo akora muri iki kigo gusa ni yo asohoka (harimo n’iyawe) ; abakorera mu bindi bigo bakomeza akazi nta nkomyi.",
+            "Ibikorwa byo kugarura bigira umubare ntarengwa mu gihe kandi byandikwa mu igenzura."
           ]
         }
       }

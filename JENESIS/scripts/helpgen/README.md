@@ -1,8 +1,8 @@
 # The JENESIS Help guides — how to change them
 
 Each of the four JENESIS applications shows its own Help guide, in English,
-French and Kinyarwanda. That is twelve guides: 39 sections each,
-117 sections in total.
+French and Kinyarwanda. That is twelve guides: 48 sections per language,
+144 sections in total.
 
 They are generated. **Do not edit `src/views/appHelpContent.js` by hand** —
 the next build overwrites it, and `npm run test:helpgen` fails the moment the
