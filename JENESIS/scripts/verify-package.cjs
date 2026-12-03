@@ -73,17 +73,30 @@ function run(unpackedDir) {
 
   const asar = path.join(unpackedDir, 'resources', 'app.asar');
   need(fs.existsSync(asar), 'resources/app.asar present');
+  if (fs.existsSync(exe)) {
+    const exeBuf = fs.readFileSync(exe);
+    const hasSupportedElectron = exeBuf.includes(Buffer.from('Electron/44.')) || exeBuf.includes(Buffer.from('Electron/45.'));
+    const hasEolElectron33 = exeBuf.includes(Buffer.from('Electron/33.'));
+    need(hasSupportedElectron && !hasEolElectron33, 'JENESIS.exe embeds security-supported Electron 44+ runtime (not EOL Electron 33)');
+  }
   need(!fs.existsSync(path.join(unpackedDir, 'resources', 'seed')), 'no bundled seed database folder');
 
-  // better-sqlite3 loads either a node-gyp build (build/Release) or its shipped prebuild (prebuilds/win32-x64.node).
+  // better-sqlite3 >=13 ships N-API prebuilds (prebuilds/win32-x64.node); v12 uses build/Release/better_sqlite3.node.
   const sqliteDir = path.join(unpackedDir, 'resources', 'app.asar.unpacked', 'node_modules', 'better-sqlite3');
   const candidates = [
-    path.join(sqliteDir, 'build', 'Release', 'better_sqlite3.node'),
-    path.join(sqliteDir, 'prebuilds', 'win32-x64.node')
+    path.join(sqliteDir, 'prebuilds', 'win32-x64.node'),
+    path.join(sqliteDir, 'build', 'Release', 'better_sqlite3.node')
   ];
   const nativeBinary = candidates.find((c) => fs.existsSync(c));
   need(Boolean(nativeBinary), 'SQLite native binary unpacked (better_sqlite3.node or prebuilds/win32-x64.node)');
-  if (nativeBinary) console.log(`SQLite native binary found at ${path.relative(unpackedDir, nativeBinary)}`);
+  if (nativeBinary) {
+    console.log(`SQLite native binary found at ${path.relative(unpackedDir, nativeBinary)}`);
+    const magic = Buffer.alloc(2);
+    const nfd = fs.openSync(nativeBinary, 'r');
+    try { fs.readSync(nfd, magic, 0, 2, 0); } finally { fs.closeSync(nfd); }
+    const isWindowsPe = magic[0] === 0x4d && magic[1] === 0x5a; // 'MZ' Windows PE32/PE32+ header
+    need(isWindowsPe, 'SQLite native binary is a valid Windows PE DLL (MZ header, not a Linux ELF binary)');
+  }
   if (!nativeBinary) {
     const dir = path.join(unpackedDir, 'resources', 'app.asar.unpacked', 'node_modules', 'better-sqlite3');
     if (fs.existsSync(dir)) {
@@ -91,6 +104,13 @@ function run(unpackedDir) {
     } else {
       console.log('no better-sqlite3 folder under app.asar.unpacked/node_modules');
     }
+  }
+
+  // Verify all four application icons are unpacked for Desktop & Start Menu shortcuts.
+  const iconsDir = path.join(unpackedDir, 'resources', 'app-icons');
+  for (const ico of ['icon-seller.ico', 'icon-maintenance.ico', 'icon-admin.ico', 'icon-settings.ico']) {
+    const iconFile = path.join(iconsDir, ico);
+    need(fs.existsSync(iconFile) && fs.statSync(iconFile).size > 0, `resources/app-icons/${ico} present`);
   }
 
   if (fs.existsSync(asar)) {
@@ -102,7 +122,19 @@ function run(unpackedDir) {
       'electron/data-location.cjs',
       'server/index.js',
       'server/db.js',
+      'server/migrations.js',
       'server/auth.js',
+      'server/appScope.js',
+      'server/backup.js',
+      'server/idempotency.js',
+      'server/startupConfig.js',
+      'server/tlsManager.js',
+      'server/lanProxy.js',
+      'server/companyManager.js',
+      'server/isoCurrencies.js',
+      'server/fx.js',
+      'server/printingProfiles.js',
+      'server/documentTemplates.js',
       'server/routes/api.js',
       'dist/index.html',
       'package.json',

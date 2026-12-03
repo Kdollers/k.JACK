@@ -991,12 +991,29 @@ Step 'Trial balance is balanced' {
 }
 
 $script:BackupFile = Join-Path $env:TEMP 'genesis-smoke-backup.json'
-Step 'Full backup export is produced and contains the transaction' {
+Step 'Full Format v3 (44-table) backup export is produced and passes dry-run inspection' {
   $headers = @{ Authorization = "Bearer $script:Token" }
   Invoke-WebRequest -Uri "$baseUrl/api/backup/export" -Headers $headers -OutFile $script:BackupFile -UseBasicParsing -TimeoutSec 30
   $backup = Get-Content $script:BackupFile -Raw | ConvertFrom-Json
+  Assert ($backup.formatVersion -eq 3) "Expected Format v3 backup, got $($backup.formatVersion)"
+  Assert ($backup.tableCount -eq 44) "Expected 44 tables in Format v3 backup, got $($backup.tableCount)"
   Assert ($backup.rowCounts.journal_entries -ge 1) 'Backup does not contain the journal entry.'
   Assert ($backup.checksum -ne $null) 'Backup has no checksum.'
+
+  $rawInspect = '{"backup":' + (Get-Content $script:BackupFile -Raw).Trim() + '}'
+  $inspect = Invoke-RestMethod -Uri "$baseUrl/api/backup/inspect" -Method Post -Headers $headers -ContentType 'application/json' -Body $rawInspect -TimeoutSec 30
+  Assert ($inspect.ok -eq $true) "Dry-run inspection failed: $($inspect.error)"
+  Assert ($inspect.formatVersion -eq 3) 'Dry-run inspection did not report Format v3.'
+  Assert ($inspect.tablesIncluded -eq 44) 'Dry-run inspection did not report 44 tables.'
+}
+
+Step 'Multi-company & ISO 4217 currency endpoints respond cleanly (JENESIS 1.0.4)' {
+  $companies = Invoke-Api $baseUrl 'GET' '/companies' $null $script:Token
+  Assert (@($companies).Count -ge 1) 'Company listing returned no companies.'
+  $catalog = Invoke-Api $baseUrl 'GET' '/fx/catalog' $null $script:Token
+  $xaf = @($catalog.currencies | Where-Object { $_.code -eq 'XAF' })
+  $xof = @($catalog.currencies | Where-Object { $_.code -eq 'XOF' })
+  Assert ($xaf.Count -eq 1 -and $xof.Count -eq 1) 'ISO 4217 catalog must distinguish XAF and XOF.'
 }
 
 Step 'Graceful shutdown: window closes and all processes exit' {
@@ -1017,15 +1034,17 @@ Step 'Relaunch: business data persists after restart' {
   $script:Token = $login.token
 }
 
-Step 'Backup restore protection: a restore first keeps a copy of the database' {
-  # Restoring the exported file must be accepted and must leave a pre-restore copy on disk.
+Step 'Backup restore protection: verified pre-restore safety copy, company-scoped sign-out and snapshot check' {
+  # Restoring the exported file must be accepted (including with X-Idempotency-Key) and leave a verified pre-restore copy on disk.
   # Restore contract: the backup document, the current password and the word RESTORE.
   # The exported file is sent byte-for-byte inside the envelope, so the checksum still matches.
   $raw = (Get-Content $script:BackupFile -Raw).Trim()
   $payload = '{"backup":' + $raw + ',"password":' + (ConvertTo-Json $script:Password) + ',"confirm":"RESTORE"}'
-  $result = Invoke-RestMethod -Uri "$script:baseUrl/api/backup/import" -Method Post -Headers @{ Authorization = "Bearer $script:Token" } -ContentType 'application/json' -Body $payload -TimeoutSec 60
+  $headers = @{ Authorization = "Bearer $script:Token"; 'X-Idempotency-Key' = ('smoke-restore-' + [guid]::NewGuid().ToString()) }
+  $result = Invoke-RestMethod -Uri "$script:baseUrl/api/backup/import" -Method Post -Headers $headers -ContentType 'application/json' -Body $payload -TimeoutSec 60
   Assert ($result.success -eq $true) 'The restore was not accepted.'
   Assert ($result.signedOut -eq $true) 'The restore did not sign the users out.'
+  Assert ($result.sessionScope -eq 'COMPANY_ONLY') 'Expected company-scoped session revocation.'
   $copies = Get-ChildItem (Join-Path $DataDir 'backups') -Filter 'pre-restore-*.db' -ErrorAction SilentlyContinue
   Assert ($copies.Count -ge 1) 'No pre-restore database copy was written.'
   # The session used for the restore must now be revoked.
@@ -1033,6 +1052,9 @@ Step 'Backup restore protection: a restore first keeps a copy of the database' {
   try { Invoke-Api $script:baseUrl 'GET' '/auth/me' $null $script:Token | Out-Null } catch { $revoked = $true }
   Assert $revoked 'The session used for the restore is still valid.'
   $script:Token = (Invoke-Api $script:baseUrl 'POST' '/auth/login' @{ username = 'smoke.admin'; password = $script:Password }).token
+  # Verify the newly created pre-restore SQLite snapshot via PRAGMA integrity_check endpoint.
+  $snapVerify = Invoke-Api $script:baseUrl 'POST' ("/system/backup/$([uri]::EscapeDataString($result.safetyCopy))/verify") $null $script:Token
+  Assert ($snapVerify.fileIntegrityOk -eq $true) "Pre-restore safety copy integrity check failed: $($snapVerify.error)"
 }
 
 Step 'Close again and confirm clean shutdown' {

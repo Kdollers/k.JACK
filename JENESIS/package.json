@@ -1,7 +1,10 @@
 {
   "name": "genesis-accounting",
   "productName": "JENESIS",
-  "version": "1.0.3",
+  "version": "1.0.4",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "description": "JENESIS - Professional Business Accounting & Management Software",
   "author": "JENESIS",
   "license": "UNLICENSED",
@@ -82,6 +85,13 @@
       "electron/**/*",
       "server/**/*",
       "dist/**/*",
+      {
+        "from": "dist",
+        "to": "dist",
+        "filter": [
+          "**/*"
+        ]
+      },
       "build/icon-*.ico",
       "build/icon-*.png",
       "package.json",
@@ -136,7 +146,7 @@
     ]
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.2.0",
     "cors": "^2.8.5",
     "express": "^4.21.2"
   },
@@ -144,7 +154,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "clsx": "^2.1.1",
-    "electron": "^33.4.11",
+    "electron": "^44.7.0",
     "electron-builder": "^25.1.8",
     "lucide-react": "^0.475.0",
     "postcss": "^8.5.1",
