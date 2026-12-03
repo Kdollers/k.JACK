@@ -1,0 +1,840 @@
+{
+  "order": {
+    "seller": [
+      "seller_interface",
+      "seller_sales",
+      "seller_search",
+      "seller_customers",
+      "seller_receipts",
+      "seller_printing",
+      "seller_returns",
+      "seller_stock",
+      "seller_tools",
+      "seller_shortcuts",
+      "seller_troubleshooting",
+      "credits"
+    ],
+    "admin": [
+      "admin_dashboard",
+      "admin_accounting",
+      "admin_purchases",
+      "admin_parties",
+      "admin_taxes",
+      "admin_reports",
+      "admin_records",
+      "admin_companies",
+      "admin_currencies",
+      "admin_backup",
+      "admin_permissions",
+      "admin_functions",
+      "admin_shortcuts",
+      "credits"
+    ],
+    "maintenance": [
+      "maint_interface",
+      "maint_network",
+      "maint_connect",
+      "maint_manage",
+      "maint_backups",
+      "maint_troubleshooting",
+      "maint_settings",
+      "maint_shortcuts",
+      "credits"
+    ],
+    "settings": [
+      "set_overview",
+      "set_companies",
+      "set_currencies",
+      "set_access_point",
+      "set_printers",
+      "set_receipts",
+      "set_backup",
+      "set_languages",
+      "set_theme",
+      "set_preferences",
+      "set_options",
+      "set_troubleshooting",
+      "credits"
+    ]
+  },
+  "guides": {
+    "seller": {
+      "guideTitle": "Comment utiliser JENESIS Vendeur",
+      "guideIntro": "Un guide court pour vendre au comptoir : enregistrer une vente, trouver un produit, encaisser, imprimer un reçu, et reprendre des marchandises lorsqu'un client les rapporte.",
+      "closingNote": "Chaque vente que vous enregistrez est équilibrée dans les comptes pour vous. Ce guide couvre le comptoir ; tout ce qui concerne les livres appartient à JENESIS Comptabilité & Gestion.",
+      "sections": {
+        "seller_interface": {
+          "title": "L'écran du vendeur",
+          "purpose": "Vendre au comptoir. Tout ce dont vous avez besoin pour une vente est sur cet écran, et rien d'autre ne vous gêne.",
+          "where": "JENESIS Vendeur (l'application rouge). Elle s'ouvre sur l'écran des ventes.",
+          "steps": [
+            "Regardez la colonne de gauche : elle indique où vous pouvez aller — Tableau de bord, Ventes, Clients, Stocks, Aide.",
+            "La barre du haut montre l'entreprise dans laquelle vous travaillez, la date du jour, la calculatrice, le Messenger, la langue et votre nom.",
+            "Le milieu de l'écran est l'endroit où la vente se construit : le client, puis les articles."
+          ],
+          "expected": "Vous voyez les chiffres du jour et pouvez commencer une vente sans ouvrir un autre écran.",
+          "notes": [
+            "La couleur de l'application est le rouge. Si la barre est bleue, vous êtes dans JENESIS Comptabilité & Gestion, qui contient la comptabilité et non la caisse.",
+            "Votre nom s'affiche en haut à droite. Chaque vente que vous enregistrez est conservée sous ce nom."
+          ]
+        },
+        "seller_sales": {
+          "title": "Enregistrer une vente",
+          "purpose": "Enregistrer ce qu'un client achète. La vente, le stock et la comptabilité sont mis à jour ensemble, vous ne saisissez donc pas deux fois la même chose.",
+          "where": "Ventes → Nouvelle vente (ou appuyez sur F2).",
+          "steps": [
+            "Choisissez le client, ou laissez le client de passage s'il n'a pas de compte.",
+            "Ajoutez chaque article : choisissez le produit, puis la quantité. Les quantités peuvent être fractionnaires — un demi-kilo s'écrit 0,5.",
+            "Vérifiez le prix et le total en bas.",
+            "Choisissez comment le client paie : espèces, banque ou argent mobile.",
+            "Appuyez sur Enregistrer (ou enregistrez le paiement) pour terminer."
+          ],
+          "expected": "La vente est enregistrée, le stock de chaque article baisse exactement de ce qui a été vendu, et l'écriture comptable est faite pour vous. Une vente de 1,25 kg retire 1,25 kg du stock — pas un kilo, ni deux.",
+          "notes": [
+            "Vous ne pouvez pas vendre plus que ce que vous avez. Si le programme refuse la vente, vérifiez d'abord le stock de cet article.",
+            "Une vente est enregistrée dès que vous la sauvegardez. Pour corriger une vente déjà enregistrée, faites un retour plutôt que de la modifier."
+          ]
+        },
+        "seller_search": {
+          "title": "Trouver un produit",
+          "purpose": "Trouver rapidement ce que le client demande, par son nom ou par le code qui y figure.",
+          "where": "La case produit sur une vente, ou Stocks → Produits.",
+          "steps": [
+            "Tapez une partie du nom, ou le code entier, dans la case produit.",
+            "La liste se raccourcit au fur et à mesure ; choisissez l'article voulu.",
+            "Si rien n'apparaît, le produit n'est peut-être pas encore créé — un administrateur ajoute les produits dans JENESIS Comptabilité & Gestion."
+          ],
+          "expected": "Le produit est ajouté à la vente avec son prix et le stock qu'il vous reste.",
+          "notes": [
+            "La recherche porte sur le nom et sur le code : le code, plus court, est souvent plus rapide quand il y a du monde.",
+            "Le stock restant s'affiche à côté du produit, vous pouvez donc répondre au client sans quitter la vente."
+          ]
+        },
+        "seller_customers": {
+          "title": "Les clients",
+          "purpose": "Vendre à crédit à un client que vous connaissez, et voir ce qu'il doit.",
+          "where": "Clients dans la colonne de gauche.",
+          "steps": [
+            "Ouvrez Clients pour voir chaque client et le solde de ce qu'il doit.",
+            "Pour en ajouter un, appuyez sur Nouveau client et remplissez le nom et, si vous l'avez, le numéro de téléphone.",
+            "Choisissez le client sur une vente lorsqu'il achète à crédit plutôt que de payer tout de suite."
+          ],
+          "expected": "Une vente à crédit augmente ce que ce client doit. Lorsqu'il vous paie plus tard, le solde baisse.",
+          "notes": [
+            "Un client qui paie à chaque fois n'a pas besoin de compte : laissez la vente sur le client de passage.",
+            "Vous pouvez voir ce qu'un client doit, mais seul un administrateur peut annuler une dette."
+          ]
+        },
+        "seller_receipts": {
+          "title": "Les reçus et l'encaissement",
+          "purpose": "Prendre l'argent et donner au client un reçu conforme à ce qu'il a acheté.",
+          "where": "La partie paiement d'une vente, et Ventes → la liste des ventes.",
+          "steps": [
+            "Choisissez comment le client paie : espèces, banque ou argent mobile.",
+            "Tapez ce qu'il vous a donné ; la monnaie est calculée pour vous.",
+            "Enregistrez la vente, puis imprimez le reçu.",
+            "Pour rendre de l'argent, enregistrez un remboursement : c'est un paiement avec un montant négatif, et l'argent sort de la caisse, de la banque ou du compte d'argent mobile que vous choisissez."
+          ],
+          "expected": "L'argent est enregistré sur le compte choisi, et le solde du client baisse de ce qu'il a payé.",
+          "notes": [
+            "Un remboursement s'écrit avec un montant négatif. Il retire l'argent du compte, et le reçu comme la comptabilité le présentent comme un remboursement.",
+            "Vous ne pouvez pas rendre plus que ce que le client a payé sur cette vente."
+          ]
+        },
+        "seller_printing": {
+          "title": "Imprimer un reçu et utiliser les modèles",
+          "purpose": "Imprimer un reçu ou une facture client sur l’imprimante du comptoir grâce au profil d’impression indépendant, au logo et au modèle personnalisé de JENESIS Vendeur.",
+          "where": "Le bouton Imprimer le reçu sur une vente ou une facture enregistrée, configuré dans JENESIS Paramètres & Point d’accès → Impression.",
+          "steps": [
+            "Sur une vente ou une facture enregistrée, appuyez sur Imprimer le reçu (ou F3 / Ctrl+P). Le document s’imprime selon le profil actif de JENESIS Vendeur.",
+            "Pour régler le format de papier (58 mm, 80 mm, A4 ou largeur personnalisée), la police, les marges, le logo indépendant de l’entreprise ou le modèle de document, ouvrez JENESIS Paramètres & Point d’accès → Impression et choisissez le profil JENESIS Vendeur.",
+            "Utilisez l’aperçu en direct et Imprimer un reçu de test pour contrôler l’alignement avant de servir les clients.",
+            "Enregistrez le profil ; JENESIS Vendeur applique automatiquement les réglages mis à jour."
+          ],
+          "expected": "Les reçus et factures s’impriment proprement sur le papier choisi avec le logo, le format exact de la devise (y compris sans décimales pour XAF et RWF) et le pied de page personnalisé.",
+          "notes": [
+            "Les profils d’impression et logos sont indépendants par application : modifier JENESIS Vendeur ne change pas les réglages de JENESIS Comptabilité & Gestion.",
+            "Les devises sans décimales (comme XAF/FCFA et RWF) s’affichent en nombres entiers sans .00 superflu.",
+            "Réimprimer un reçu ne crée jamais de doublon de vente."
+          ]
+        },
+        "seller_returns": {
+          "title": "Les retours et les remboursements",
+          "purpose": "Reprendre des marchandises et rendre de l'argent, pour que le stock et la caisse disent tous les deux la vérité.",
+          "where": "Une nouvelle vente, ou un avoir sur une facture enregistrée.",
+          "steps": [
+            "Pour reprendre des marchandises à la caisse, enregistrez l'article avec une quantité négative — pour un demi-kilo rendu, tapez -0,5.",
+            "Pour rembourser une facture entière, ouvrez la vente et créez un avoir. Indiquez si les marchandises reviennent en stock.",
+            "Pour rendre de l'argent, enregistrez un paiement avec un montant négatif."
+          ],
+          "expected": "Les marchandises retournées rentrent en stock, et l'argent que vous rendez sort de la caisse, de la banque ou du compte d'argent mobile.",
+          "notes": [
+            "L'avoir est la bonne façon de reprendre des marchandises sur une facture : il enregistre pourquoi, et il peut remettre le stock en même temps.",
+            "Une ligne négative sur une vente est la correction rapide à la caisse. Les deux fonctionnent ; l'avoir est celui qui laisse une explication complète.",
+            "Un reçu qui comporte un retour le dit, afin que le client voie que des marchandises sont revenues plutôt qu'une quantité négative vendue."
+          ]
+        },
+        "seller_stock": {
+          "title": "Vérifier ce qu'il y a en stock",
+          "purpose": "Répondre à la question d'un client, ou vérifier avant de promettre quelque chose, sans quitter le comptoir.",
+          "where": "Stocks → Produits, et le chiffre de stock affiché à côté de chaque produit sur une vente.",
+          "steps": [
+            "Ouvrez Stocks → Produits pour voir ce que vous avez de tout.",
+            "Sur une vente, le stock restant s'affiche à côté du produit quand vous le choisissez.",
+            "Utilisez la recherche pour trouver vite un produit."
+          ],
+          "expected": "Vous voyez combien vous avez d'un article avant de le vendre.",
+          "notes": [
+            "Le chiffre du stock est ce qui reste après tout ce qui a déjà été vendu : c'est la vérité à cet instant.",
+            "Les fractions sont conservées : si vous avez 2,5 kg, vous voyez 2,5 et non 2.",
+            "Seul un administrateur peut modifier ce que vous avez ; un inventaire est la bonne façon de le corriger."
+          ]
+        },
+        "seller_shortcuts": {
+          "title": "Les raccourcis clavier",
+          "purpose": "Travailler plus vite au comptoir sans chercher la souris.",
+          "where": "N'importe où dans JENESIS Vendeur. Appuyez sur F1 pour la liste complète.",
+          "steps": [
+            "F1 — ouvrir ce guide.",
+            "F2 — commencer une nouvelle vente.",
+            "Ctrl+Maj+K — la calculatrice.",
+            "Ctrl+Maj+C — les clients.",
+            "Alt+T — changer l'apparence claire ou sombre.",
+            "Alt+L — changer la langue."
+          ],
+          "expected": "L'écran demandé s'ouvre immédiatement.",
+          "notes": [
+            "Les raccourcis ne se déclenchent pas pendant que vous tapez : écrire un nom de produit n'en déclenche aucun par accident.",
+            "Un raccourci ne fonctionne que si vous avez le droit de faire ce qu'il fait."
+          ]
+        },
+        "seller_troubleshooting": {
+          "title": "Quand quelque chose ne va pas",
+          "purpose": "Régler les quelques problèmes qui arrivent à un comptoir, ou savoir qui appeler.",
+          "where": "N'importe où dans JENESIS Vendeur.",
+          "steps": [
+            "« Je ne peux pas vendre cet article » — vous n'en avez plus, ou vous en avez moins que ce que vous essayez de vendre. Vérifiez le stock.",
+            "« L'imprimante n'a rien fait » — vérifiez qu'elle est allumée, qu'elle a du papier et qu'elle n'affiche pas d'erreur. Imprimez un reçu de test depuis Paramètres → Impression pour vérifier.",
+            "« Le reçu est coupé » — le format de papier ne correspond peut-être pas à votre imprimante. Ouvrez Paramètres → Impression et choisissez 58 mm ou 80 mm selon le rouleau.",
+            "« Je me suis trompé de montant » — ne modifiez pas la vente enregistrée. Faites un retour ou un remboursement pour que la comptabilité garde un historique fidèle.",
+            "« Je suis bloqué » — attendez quelques minutes et réessayez, ou demandez à un administrateur de réinitialiser votre mot de passe."
+          ],
+          "expected": "Vous savez ce que le message signifie et quoi faire ensuite.",
+          "notes": [
+            "Rien de ce que vous faites au comptoir ne peut perdre la comptabilité : une correction est toujours enregistrée comme une correction, jamais effacée.",
+            "Si le programme ne démarre pas du tout, ou si un écran est blanc, c'est le travail de JENESIS Réseau & Maintenance."
+          ]
+        },
+        "credits": {
+          "title": "Qui a fait JENESIS",
+          "purpose": "Savoir qui contacter au sujet du programme.",
+          "where": "Cette section figure à la fin de chaque guide JENESIS.",
+          "steps": [
+            "JENESIS est créé et développé par KAYIGANWA JACQUES."
+          ],
+          "expected": "Vous savez à qui appartient le programme et qui le développe.",
+          "notes": [
+            "Ce guide documente le programme tel qu'il est. Il ne décrit que des fonctions qui existent dans JENESIS."
+          ]
+        },
+        "seller_tools": {
+          "title": "Outils, entreprise active, connexion réseau et limites",
+          "purpose": "Utiliser la Calculatrice intégrée et la Messagerie locale au comptoir, vérifier l’entreprise et la devise actives, et connaître les fonctions réservées aux autres applications JENESIS.",
+          "where": "La barre supérieure (indicateur d’entreprise, Calculatrice, Messagerie) et l’écran de démarrage affiché avant la connexion.",
+          "steps": [
+            "Avant la connexion, choisissez soit une base locale sur cet ordinateur (Mode Hôte / Local), soit la connexion à un poste Hôte JENESIS sur le réseau local (Mode Client réseau via HTTPS/TLS).",
+            "Après connexion, vérifiez le nom de l’entreprise active et sa devise dans l’en-tête. Si votre administrateur vous autorise plusieurs entreprises, basculez proprement depuis le sélecteur d’entreprise.",
+            "Appuyez sur Ctrl+Maj+C (ou cliquez sur l’icône Calculatrice) pour ouvrir la calculatrice intégrée au comptoir.",
+            "Appuyez sur Ctrl+Maj+M (ou cliquez sur l’icône Messagerie) pour échanger des messages internes avec vos collègues reliés au même service JENESIS."
+          ],
+          "expected": "Vous travaillez dans la bonne entreprise et la bonne devise, avec la Calculatrice et la Messagerie accessibles en un raccourci, en mode local ou réseau sécurisé.",
+          "notes": [
+            "JENESIS Vendeur est volontairement limité aux ventes au comptoir, aux clients, aux retours, aux reçus et à la consultation du stock. Les achats, la banque, la création d’entreprise, les devises, les utilisateurs et les sauvegardes relèvent de JENESIS Comptabilité & Gestion ou JENESIS Paramètres & Point d’accès.",
+            "Chaque vente applique automatiquement la devise et les taxes configurées pour l’entreprise active."
+          ]
+        }
+      }
+    },
+    "admin": {
+      "guideTitle": "Comment utiliser JENESIS Comptabilité & Gestion",
+      "guideIntro": "Un guide court pour tenir les comptes : passer des écritures, enregistrer des achats, produire les rapports, et décider ce que chacun a le droit de faire.",
+      "closingNote": "Chaque écriture que vous validez est équilibrée avant d'être acceptée, afin que les rapports correspondent toujours aux livres.",
+      "sections": {
+        "admin_dashboard": {
+          "title": "Le tableau de bord",
+          "purpose": "Voir l'état de l'entreprise d'un coup d'œil avant d'entrer dans le détail.",
+          "where": "Tableau de bord dans la colonne de gauche de JENESIS Comptabilité & Gestion (l'application bleue).",
+          "steps": [
+            "Ouvrez le tableau de bord pour voir les ventes, les achats, ce que les clients doivent, ce que vous devez aux fournisseurs et le bénéfice à ce jour.",
+            "Utilisez la période en haut pour regarder un autre intervalle.",
+            "Ouvrez un chiffre pour aller aux écritures qui le composent."
+          ],
+          "expected": "Vous voyez comment va l'entreprise et pouvez aller droit sur ce qui semble faux.",
+          "notes": [
+            "Chaque chiffre est calculé à partir des écritures comptables : il correspond donc aux rapports au centime près.",
+            "Le tableau de bord montre l'entreprise dans laquelle vous travaillez. Changez d'entreprise en haut à gauche si vous en gérez plusieurs."
+          ]
+        },
+        "admin_accounting": {
+          "title": "Les opérations comptables",
+          "purpose": "Passer des écritures : journaux, ajustements et corrections qui tiennent les comptes droits.",
+          "where": "Comptabilité dans la colonne de gauche.",
+          "steps": [
+            "Ouvrez le plan comptable pour voir chaque compte et son solde.",
+            "Pour passer une écriture à la main, ouvrez une nouvelle écriture de journal : choisissez les comptes, puis les débits et les crédits.",
+            "Vérifiez que les débits et les crédits sont égaux avant de valider — le programme refuse une écriture qui n'est pas équilibrée.",
+            "Pour réduire un côté plutôt que l'augmenter, écrivez le montant en négatif : il est enregistré du côté opposé, c'est cela une correction."
+          ],
+          "expected": "L'écriture est validée, et la balance comme les rapports la reprennent immédiatement.",
+          "notes": [
+            "Une écriture qui n'est pas équilibrée ne peut pas être validée. C'est cette règle qui garde les comptes justes.",
+            "Les montants peuvent être décimaux, et une correction est un négatif du côté à réduire.",
+            "Les écritures issues d'une vente, d'un achat ou d'un paiement apparaissent aussi ici ; ce ne sont pas des livres séparés."
+          ]
+        },
+        "admin_purchases": {
+          "title": "Les achats et les factures fournisseurs",
+          "purpose": "Enregistrer ce que vous achetez et ce que vous devez, et garder le stock et la comptabilité au même rythme.",
+          "where": "Achats dans la colonne de gauche.",
+          "steps": [
+            "Enregistrez une facture d'un fournisseur : le fournisseur, la date, puis ce que vous avez acheté et à quel prix.",
+            "Si les marchandises sont arrivées, réceptionnez-les pour que le stock monte.",
+            "Enregistrez le paiement quand vous payez le fournisseur ; ce que vous lui devez baisse.",
+            "Pour renvoyer des marchandises, créez un retour d'achat sur la facture."
+          ],
+          "expected": "L'achat, le stock et ce que vous devez sont à jour, et la charge est dans la comptabilité.",
+          "notes": [
+            "Les quantités peuvent être décimales : acheter 2,5 kg s'enregistre 2,5.",
+            "Pour corriger une facture déjà enregistrée, créez un retour ou un avoir plutôt que de modifier l'original.",
+            "Une quantité réceptionnée ne peut pas être négative ; utilisez un retour d'achat, qui enregistre pourquoi."
+          ]
+        },
+        "admin_parties": {
+          "title": "Les clients et les fournisseurs",
+          "purpose": "Tenir à jour les personnes avec qui vous travaillez, et savoir exactement qui doit quoi.",
+          "where": "Clients et Fournisseurs dans la colonne de gauche.",
+          "steps": [
+            "Ouvrez Clients pour voir chaque client et ce qu'il doit ; ouvrez Fournisseurs pour ce que vous devez.",
+            "Ajoutez ou modifiez une fiche avec le nom, les coordonnées et, si vous l'avez, le numéro fiscal.",
+            "Imprimez un relevé pour montrer ce qui reste dû."
+          ],
+          "expected": "Les soldes correspondent à la comptabilité, car les deux viennent des mêmes écritures.",
+          "notes": [
+            "Un solde augmente quand vous vendez ou achetez à crédit, et baisse quand le paiement est enregistré.",
+            "Supprimer un client qui a un historique n'est pas autorisé ; la fiche est clôturée à la place, pour que les comptes restent complets."
+          ]
+        },
+        "admin_taxes": {
+          "title": "Les taxes et la TVA",
+          "purpose": "Facturer la bonne taxe et la déclarer correctement.",
+          "where": "Paramètres → Taxes, et la colonne taxe sur toute vente ou tout achat.",
+          "steps": [
+            "Créez chaque taux de taxe une fois : le nom et le pourcentage.",
+            "Le taux s'applique à une ligne quand vous enregistrez une vente ou un achat.",
+            "Les prix peuvent inclure la taxe ou non ; le réglage de l'entreprise en décide, il se fait dans Paramètres → Entreprise.",
+            "Lancez le rapport de TVA pour voir ce que vous avez collecté et ce que vous avez payé."
+          ],
+          "expected": "La taxe est facturée sur chaque ligne au taux défini, et le rapport de TVA correspond à la comptabilité.",
+          "notes": [
+            "Un taux qui n'est plus utilisé est désactivé plutôt que supprimé, pour que les anciens documents restent justes.",
+            "Le taux est enregistré sur chaque ligne au moment de la vente : changer un taux plus tard ne réécrit pas l'historique."
+          ]
+        },
+        "admin_reports": {
+          "title": "Les rapports financiers",
+          "purpose": "Produire les chiffres dont l'entreprise et l'administration fiscale ont besoin.",
+          "where": "Rapports dans la colonne de gauche.",
+          "steps": [
+            "Choisissez le rapport : Grand Livre, Journal, Balance, Compte de résultat, Bilan, Flux de trésorerie, Balance âgée clients, Balance âgée fournisseurs, TVA, ou Valorisation du stock.",
+            "Définissez la période voulue.",
+            "Lisez-le à l'écran, imprimez-le ou exportez-le."
+          ],
+          "expected": "Le rapport correspond à la comptabilité, car il est produit à partir des mêmes écritures.",
+          "notes": [
+            "Chaque rapport traite les montants négatifs et décimaux : un remboursement ou une quantité fractionnaire s'affiche tel qu'il a été enregistré.",
+            "La Balance et le Bilan doivent être équilibrés. Si ce n'est pas le cas, c'est une écriture à trouver, pas un rapport à mettre en doute."
+          ]
+        },
+        "admin_records": {
+          "title": "Les écritures comptables",
+          "purpose": "Retrouver n'importe quelle écriture, et voir qui l'a faite et quand.",
+          "where": "Comptabilité → la liste des écritures, et Paramètres → Journal d'audit.",
+          "steps": [
+            "Cherchez dans la liste des écritures par date, par compte, ou par la référence du document.",
+            "Ouvrez une écriture pour voir ses deux côtés et le document qui l'a produite.",
+            "Le journal d'audit montre qui a fait quoi et quand."
+          ],
+          "expected": "Tout chiffre de tout rapport peut être retracé jusqu'à l'écriture qui l'a produit.",
+          "notes": [
+            "Les écritures ne sont jamais effacées. Une erreur se corrige par une écriture inverse, l'historique reste donc complet.",
+            "Chaque écriture porte le nom de l'utilisateur qui l'a validée."
+          ]
+        },
+        "admin_permissions": {
+          "title": "Les utilisateurs, les rôles et les droits",
+          "purpose": "Permettre à chacun de faire son travail et rien de plus, et savoir qui a fait quoi.",
+          "where": "Paramètres → Utilisateurs. Seul un administrateur peut l'ouvrir.",
+          "steps": [
+            "Ajoutez un utilisateur avec un nom et un mot de passe provisoire ; il le change à sa première connexion.",
+            "Donnez-lui un rôle — Administrateur, Comptable, Ventes, Achats ou Stocks — qui décide ce qu'il voit et ce qu'il peut faire.",
+            "Désactivez un utilisateur qui part plutôt que de le supprimer."
+          ],
+          "expected": "Chacun voit les écrans dont son travail a besoin, et chaque action est enregistrée sous son nom.",
+          "notes": [
+            "Les droits sont appliqués par le programme et pas seulement par les menus : masquer un bouton n'est pas la seule protection.",
+            "Donnez le plus petit rôle qui permette à quelqu'un de faire son travail."
+          ]
+        },
+        "admin_functions": {
+          "title": "Fonctions administrateur, profils d’impression et mode de démarrage",
+          "purpose": "Assurer les réglages d’administration : choix de base au démarrage, partage réseau LAN, profils d’impression indépendants, personnalisation des documents, cycle de vie des fiches et politique de sauvegarde.",
+          "where": "Écran de démarrage (avant connexion), Paramètres dans JENESIS Comptabilité & Gestion et JENESIS Paramètres & Point d’accès.",
+          "steps": [
+            "Au démarrage, choisissez le mode Base locale / Hôte (avec partage réseau LAN sécurisé HTTPS/TLS en option) ou le mode Client réseau vers un poste Hôte JENESIS.",
+            "Configurez des profils d’impression indépendants, les logos d’entreprise et des modèles personnalisés de factures, relevés et reçus dans Paramètres → Impression.",
+            "Utilisez la désactivation / réactivation du cycle de vie des enregistrements pour retirer clients, fournisseurs, articles, comptes ou taux ayant un historique ; JENESIS empêche la suppression des fiches liées à des écritures.",
+            "Exportez régulièrement des sauvegardes Format v3 et vérifiez les instantanés SQLite complets dans JENESIS Réseau & Maintenance en conservant des copies hors de l’ordinateur."
+          ],
+          "expected": "L’installation fonctionne de façon fiable sur un poste seul ou en réseau local sécurisé, avec historique protégé et copies de reprise vérifiées.",
+          "notes": [
+            "La Calculatrice (Ctrl+Maj+C) et la Messagerie locale (Ctrl+Maj+M) sont disponibles dans JENESIS Comptabilité & Gestion.",
+            "Toute modification de rôle, de mot de passe ou d’accès révoque immédiatement la session active de l’utilisateur concerné."
+          ]
+        },
+        "admin_shortcuts": {
+          "title": "Les raccourcis clavier",
+          "purpose": "Se déplacer dans la comptabilité sans chercher la souris.",
+          "where": "N'importe où dans JENESIS Comptabilité & Gestion. Appuyez sur F1 pour la liste complète.",
+          "steps": [
+            "F1 — ouvrir ce guide.",
+            "Ctrl+Maj+L — le grand livre.",
+            "Ctrl+Maj+T — les transferts.",
+            "Ctrl+Maj+K — la calculatrice.",
+            "Ctrl+Maj+M — le Messenger.",
+            "Alt+T — changer l'apparence claire ou sombre.",
+            "Alt+L — changer la langue."
+          ],
+          "expected": "L'écran demandé s'ouvre immédiatement.",
+          "notes": [
+            "Les raccourcis ne se déclenchent pas pendant que vous tapez.",
+            "Un raccourci ne fonctionne que si votre rôle permet ce qu'il fait."
+          ]
+        },
+        "credits": {
+          "title": "Qui a fait JENESIS",
+          "purpose": "Savoir qui contacter au sujet du programme.",
+          "where": "Cette section figure à la fin de chaque guide JENESIS.",
+          "steps": [
+            "JENESIS est créé et développé par KAYIGANWA JACQUES."
+          ],
+          "expected": "Vous savez à qui appartient le programme et qui le développe.",
+          "notes": [
+            "Ce guide documente le programme tel qu'il est. Il ne décrit que des fonctions qui existent dans JENESIS."
+          ]
+        },
+        "admin_companies": {
+          "title": "Gestion multi-entreprises",
+          "purpose": "Créer, changer, archiver, restaurer et supprimer en toute sécurité plusieurs entreprises distinctes dans la même base JENESIS sans mélanger leurs livres, clients, stocks ou numérotations.",
+          "where": "Le sélecteur d’entreprise dans l’en-tête et Paramètres → Gestion des entreprises (ou JENESIS Paramètres & Point d’accès → Entreprise).",
+          "steps": [
+            "Ouvrez Paramètres → Gestion des entreprises puis cliquez sur Créer une entreprise pour enregistrer une nouvelle société avec son nom, son code, sa devise de base, ses taxes et son plan comptable isolé.",
+            "Utilisez le sélecteur d’entreprise dans la barre supérieure pour basculer à tout moment entre les entreprises auxquelles vous avez accès.",
+            "Modifiez les informations légales (raison sociale, adresse, numéro fiscal, courriel, téléphone, exercice) dans l’onglet Entreprise.",
+            "Archivez une entreprise inactive pour la masquer au quotidien tout en conservant son historique complet, ou restaurez-la vers le statut actif.",
+            "Pour supprimer définitivement une entreprise (Administrateur uniquement), confirmez avec votre mot de passe, le code de l’entreprise et le mot DELETE ; JENESIS crée automatiquement une copie de sécurité vérifiée avant suppression."
+          ],
+          "expected": "Chaque entreprise conserve des comptes, factures, achats, entrepôts, devises, taux de change, profils d’impression et rapports entièrement séparés dans une seule base.",
+          "notes": [
+            "Le changement d’entreprise actualise immédiatement tous les écrans et états financiers pour l’entreprise sélectionnée uniquement.",
+            "L’unique entreprise active restante ne peut pas être supprimée sans garantir la continuité."
+          ]
+        },
+        "admin_currencies": {
+          "title": "Multi-devises, taux de change et réévaluation FX",
+          "purpose": "Configurer la devise de base, activer des devises étrangères du catalogue ISO 4217, saisir des taux de change datés, régler les pièces en devises et lancer la réévaluation FX de fin de période.",
+          "where": "Paramètres → Devises et taux de change (configuration), Ventes/Achats/Banque (opérations en devises) et Comptabilité → Réévaluation FX.",
+          "steps": [
+            "Ouvrez Paramètres → Devises pour consulter la devise de base et activer d’autres devises ISO 4217 (y compris des devises sans décimales telles que XAF/FCFA, RWF et JPY ainsi que USD ou EUR).",
+            "Modifiez la devise de base uniquement avant toute écriture comptable validée ; dès qu’une écriture est validée, JENESIS verrouille la devise de base pour préserver l’intégrité historique.",
+            "Enregistrez des taux de change datés entre les devises étrangères et la devise de base ; désactivez les anciens taux sans altérer les pièces passées.",
+            "Établissez des factures clients, factures fournisseurs et règlements en devises : JENESIS convertit au taux en vigueur et comptabilise automatiquement les écarts de change réalisés lors du règlement.",
+            "En fin de période, exécutez la Réévaluation FX pour réévaluer les créances, dettes et soldes bancaires ouverts en devises au cours de clôture et passer des écritures équilibrées de gains ou pertes latents."
+          ],
+          "expected": "Tous les montants respectent la précision décimale réelle de chaque devise, les gains/pertes réalisés sont comptabilisés automatiquement et la réévaluation de clôture équilibre le grand livre.",
+          "notes": [
+            "Les devises sans décimales (comme XAF et RWF) s’arrondissent et s’affichent en nombres entiers partout : écrans, factures, reçus et rapports.",
+            "La gestion des devises et taux requiert la permission fx:write ; la réévaluation FX de fin de période requiert fx:revalue."
+          ]
+        },
+        "admin_backup": {
+          "title": "Sauvegarde, inspection préalable et reprise après sinistre",
+          "purpose": "Exporter des sauvegardes d’entreprise Format v3 vérifiées par empreinte SHA-256 couvrant les 44 tables, inspecter un fichier avant restauration et restaurer sans perturber les autres entreprises.",
+          "where": "Paramètres → Sauvegarde et restauration (sauvegardes logiques) et JENESIS Réseau & Maintenance → Sauvegardes (instantanés SQLite complets).",
+          "steps": [
+            "Ouvrez Paramètres → Sauvegarde et restauration pour voir le dossier de copies de sécurité configuré puis cliquez sur Télécharger la sauvegarde complète (.json) afin d’exporter un fichier Format v3 couvrant les 44 tables de l’entreprise (comptabilité, devises, réévaluations FX, ventes, achats, réceptions, banque, sessions de caisse, stocks multi-entrepôts, couches FIFO, profils d’impression, logos et modèles).",
+            "Pour restaurer, choisissez un fichier .json (Format v3 ou sauvegarde héritée JENESIS 1.0.3 Format v2). JENESIS lance automatiquement une inspection préalable en lecture seule affichant la validité SHA-256, le format, la correspondance d’entreprise, la date d’export et le nombre d’enregistrements.",
+            "Consultez l’éventuel avertissement de compatibilité (pour les fichiers Format v2, les devises, entrepôts et modèles d’impression v10 existants sont préservés automatiquement).",
+            "Confirmez avec votre mot de passe Administrateur actuel et le mot RESTORE en majuscules. JENESIS crée d’abord une copie de sécurité VACUUM INTO vérifiée par PRAGMA integrity_check dans le dossier configuré, puis restaure l’entreprise en une transaction atomique."
+          ],
+          "expected": "Toutes les données de l’entreprise reviennent à leur état exact avec balance et bilan équilibrés et zéro erreur de clé étrangère ; les sessions actives de cette entreprise sont déconnectées tandis que les autres entreprises restent intactes.",
+          "notes": [
+            "Les sauvegardes logiques n’incluent ni n’écrasent jamais les comptes utilisateurs, mots de passe, sessions, permissions, accès applicatifs ou journaux d’audit.",
+            "Restaurer l’Entreprise A ne modifie jamais l’Entreprise B. En cas d’anomalie, la transaction entière est annulée proprement."
+          ]
+        }
+      }
+    },
+    "maintenance": {
+      "guideTitle": "Comment utiliser JENESIS Réseau & Maintenance",
+      "guideIntro": "Un guide court pour garder le service JENESIS en marche : les réglages réseau, la connexion des autres ordinateurs de la boutique, et quoi vérifier quand l'un d'eux n'atteint pas JENESIS.",
+      "closingNote": "Tout ce que fait cette application concerne le service et le réseau. Elle ne modifie jamais les comptes.",
+      "sections": {
+        "maint_interface": {
+          "title": "L’écran Maintenance et le périmètre de l’application",
+          "purpose": "Surveiller le service JENESIS actif, consulter l’état du fichier de base de données, gérer les connexions réseau Hôte/Client, configurer le dossier de sauvegarde, créer/vérifier des instantanés SQLite et lire les journaux.",
+          "where": "La fenêtre principale de JENESIS Réseau & Maintenance (thème vert).",
+          "steps": [
+            "Ouvrez JENESIS Réseau & Maintenance et connectez-vous avec un compte autorisé pour Maintenance.",
+            "Consultez la carte Service : version de l’application, durée d’activité, chemin et taille de la base active, dossier de données et dossier de sauvegarde.",
+            "Utilisez la section Réseau pour activer le partage Hôte HTTPS/TLS sur le réseau local ou relier ce poste à un autre Hôte JENESIS.",
+            "Utilisez les cartes Sauvegardes, Contrôles et Journaux pour créer/vérifier les copies SQLite, exécuter le contrôle d’intégrité en direct et consulter les journaux."
+          ],
+          "expected": "Tous les outils techniques de diagnostic et de reprise sont réunis dans une interface dédiée sans exposer les données commerciales ou comptables.",
+          "notes": [
+            "JENESIS Réseau & Maintenance ne contient volontairement aucun écran de comptabilité, vente, achat, client, fournisseur, produit, stock, rapport ni restauration JSON logique.",
+            "La Calculatrice et la Messagerie sont volontairement désactivées dans Réseau & Maintenance."
+          ]
+        },
+        "maint_network": {
+          "title": "Configuration réseau et partage LAN sécurisé HTTPS/TLS",
+          "purpose": "Autoriser ou bloquer l’accès des autres ordinateurs du réseau local à ce service Hôte JENESIS via une connexion chiffrée HTTPS/TLS.",
+          "where": "La section Réseau de JENESIS Réseau & Maintenance et la configuration Hôte au démarrage.",
+          "steps": [
+            "Vérifiez l’état réseau du poste Hôte : adresses IP locales, ports HTTP/HTTPS et état actuel du partage réseau.",
+            "Activez le partage LAN lorsque cet ordinateur sert de poste Hôte ; JENESIS génère automatiquement un certificat TLS auto-signé et affiche son empreinte.",
+            "Communiquez l’adresse IP, le port TLS et l’empreinte du certificat aux postes clients afin qu’ils valident le poste Hôte de manière fiable.",
+            "Désactivez le partage LAN lorsque cet ordinateur doit rester strictement local (127.0.0.1)."
+          ],
+          "expected": "Les postes clients accèdent à la base partagée en HTTPS/TLS chiffré, tandis que le mode local isole totalement le service.",
+          "notes": [
+            "La modification du réseau requiert la permission network:manage.",
+            "Autorisez le port LAN JENESIS uniquement sur le pare-feu du réseau privé de l’entreprise."
+          ]
+        },
+        "maint_connect": {
+          "title": "Connecter les ordinateurs du réseau",
+          "purpose": "Permettre aux autres ordinateurs de la boutique d'utiliser les mêmes données JENESIS.",
+          "where": "La liste des ordinateurs dans JENESIS Réseau & Maintenance, et les réglages de connexion sur l'autre ordinateur.",
+          "steps": [
+            "Assurez-vous que chaque ordinateur est sur le même réseau local.",
+            "Sur l'autre ordinateur, ouvrez JENESIS et pointez-le vers l'adresse et le port affichés ici.",
+            "Vérifiez que l'ordinateur apparaît dans la liste comme joignable."
+          ],
+          "expected": "L'autre ordinateur ouvre JENESIS et travaille sur les mêmes données que celui-ci.",
+          "notes": [
+            "Les deux ordinateurs doivent être sur le même réseau. Un ordinateur sur un autre réseau, ou éteint, ne sera pas trouvé.",
+            "La recherche d'ordinateurs sur le réseau est désactivée par défaut pour la confidentialité ; activez-la ici quand vous en avez besoin."
+          ]
+        },
+        "maint_manage": {
+          "title": "Gérer les connexions",
+          "purpose": "Voir qui est connecté, et traiter un ordinateur qui ne devrait pas l'être.",
+          "where": "La liste des ordinateurs dans JENESIS Réseau & Maintenance.",
+          "steps": [
+            "La liste montre chaque ordinateur trouvé, s'il répond, et s'il est connecté maintenant.",
+            "Appuyez sur Actualiser pour chercher à nouveau.",
+            "Utilisez les commandes de connexion pour autoriser ou refuser un ordinateur."
+          ],
+          "expected": "Vous savez quels ordinateurs atteignent JENESIS et vous pouvez en couper un.",
+          "notes": [
+            "Un ordinateur jamais vérifié s'affiche comme inconnu jusqu'à ce que vous le cherchiez.",
+            "Un appareil du réseau qui n'exécute pas JENESIS est signalé comme tel plutôt que pris pour une caisse."
+          ]
+        },
+        "maint_troubleshooting": {
+          "title": "Dépannage réseau",
+          "purpose": "Comprendre pourquoi un ordinateur n'atteint pas JENESIS, et corriger le problème.",
+          "where": "JENESIS Réseau & Maintenance.",
+          "steps": [
+            "« L'autre ordinateur n'arrive pas à se connecter » — vérifiez que les deux sont sur le même réseau, que cet ordinateur est allumé, et qu'un pare-feu ne bloque pas le port.",
+            "« Un ordinateur a disparu de la liste » — il est peut-être éteint ou en veille. Appuyez sur Actualiser pour chercher à nouveau.",
+            "« Ça marchait hier » — l'adresse de cet ordinateur a peut-être changé. Vérifiez qu'elle correspond à celle que l'autre ordinateur utilise.",
+            "« JENESIS ne démarre pas » — redémarrez le service depuis cet écran et guettez le message disant qu'il tourne.",
+            "« Un écran est blanc » — signalez-le avec le journal de démarrage, que cette application écrit pour qu'un échec puisse toujours être expliqué après coup."
+          ],
+          "expected": "Vous savez laquelle des quelques causes habituelles c'est, et quoi faire.",
+          "notes": [
+            "Ce que vous ne pouvez pas résoudre ici est une question de comptabilité pour JENESIS Comptabilité & Gestion, pas une question de réseau.",
+            "Le service écrit un journal. C'est le premier endroit où regarder quand quelque chose ne démarre pas."
+          ]
+        },
+        "maint_settings": {
+          "title": "Les paramètres",
+          "purpose": "Les quelques réglages qui appartiennent au service plutôt qu'à la comptabilité.",
+          "where": "La section paramètres de JENESIS Réseau & Maintenance.",
+          "steps": [
+            "Ouvrez la section paramètres pour voir ce qui peut être changé ici.",
+            "Ne changez que ce qui est nécessaire, et redémarrez le service ensuite si on vous le demande."
+          ],
+          "expected": "Le service fonctionne comme vous l'avez réglé.",
+          "notes": [
+            "Les coordonnées de l'entreprise, les utilisateurs, les taxes, les devises et l'impression se règlent dans JENESIS Paramètres & Point d'accès, pas ici.",
+            "Cette application ne modifie jamais la comptabilité."
+          ]
+        },
+        "maint_shortcuts": {
+          "title": "Les raccourcis clavier",
+          "purpose": "Se déplacer à l'écran sans chercher la souris.",
+          "where": "N'importe où dans JENESIS Réseau & Maintenance. Appuyez sur F1 pour la liste complète.",
+          "steps": [
+            "F1 — ouvrir ce guide.",
+            "Alt+T — changer l'apparence claire ou sombre.",
+            "Alt+L — changer la langue."
+          ],
+          "expected": "L'écran demandé s'ouvre immédiatement.",
+          "notes": [
+            "Les raccourcis ne se déclenchent pas pendant que vous tapez.",
+            "Il y a volontairement peu de raccourcis ici : cette application a peu d'écrans."
+          ]
+        },
+        "credits": {
+          "title": "Qui a fait JENESIS",
+          "purpose": "Savoir qui contacter au sujet du programme.",
+          "where": "Cette section figure à la fin de chaque guide JENESIS.",
+          "steps": [
+            "JENESIS est créé et développé par KAYIGANWA JACQUES."
+          ],
+          "expected": "Vous savez à qui appartient le programme et qui le développe.",
+          "notes": [
+            "Ce guide documente le programme tel qu'il est. Il ne décrit que des fonctions qui existent dans JENESIS."
+          ]
+        },
+        "maint_backups": {
+          "title": "Dossier de sauvegarde, instantanés SQLite et vérification d’intégrité",
+          "purpose": "Configurer le dossier de stockage des copies de sécurité, créer des instantanés SQLite complets à la demande, vérifier chaque fichier .db via PRAGMA integrity_check et lancer le contrôle de la base active.",
+          "where": "Les cartes Sauvegardes et Contrôles de JENESIS Réseau & Maintenance.",
+          "steps": [
+            "Consultez le dossier de sauvegarde actif affiché dans la carte Sauvegardes. Les administrateurs disposant de backup:export ou company:manage peuvent saisir un dossier personnalisé accessible en écriture et cliquer sur Enregistrer.",
+            "Cliquez sur Créer une sauvegarde maintenant pour produire une copie SQLite autonome via VACUUM INTO (.db) dans le dossier configuré ; JENESIS vérifie automatiquement son intégrité.",
+            "Dans la liste des copies, cliquez sur Vérifier à côté de n’importe quel fichier .db pour lancer un PRAGMA integrity_check et une vérification de clés étrangères en lecture seule : JENESIS affiche Intégrité OK (ou Problème d’intégrité), la version du schéma et les compteurs.",
+            "Dans la carte Contrôles, cliquez sur Lancer la vérification pour exécuter PRAGMA integrity_check et le contrôle des clés étrangères sur la base active."
+          ],
+          "expected": "Les copies complètes .db résident dans le dossier choisi, se vérifient en un clic sans risque de modification et tout fichier corrompu est détecté immédiatement.",
+          "notes": [
+            "Les copies pré-restauration créées depuis Paramètres sont également enregistrées dans ce dossier configuré et peuvent y être vérifiées.",
+            "Copiez régulièrement les fichiers .db vérifiés sur une clé USB ou un stockage externe pour une vraie protection contre la panne matérielle.",
+            "La vérification est strictement en lecture seule et limitée aux fichiers .db du dossier configuré ; la restauration logique d’une entreprise s’effectue dans JENESIS Paramètres & Point d’accès."
+          ]
+        }
+      }
+    },
+    "settings": {
+      "guideTitle": "Comment utiliser JENESIS Paramètres & Point d'accès",
+      "guideIntro": "Un guide court pour configurer JENESIS : les imprimantes, la forme d'un reçu, la langue, l'apparence claire ou sombre, et les options qui déterminent comment l'entreprise est enregistrée.",
+      "closingNote": "Tout ce que vous changez ici concerne le comportement de JENESIS. Rien n'efface ce qui a déjà été enregistré.",
+      "sections": {
+        "set_overview": {
+          "title": "Rôle et périmètre de Paramètres & Point d’accès",
+          "purpose": "Centraliser l’administration des entreprises, devises, taxes, utilisateurs, accès aux 4 applications, profils d’impression indépendants, modèles de documents, langue, thème et sauvegardes Format v3.",
+          "where": "JENESIS Paramètres & Point d’accès (thème jaune) — onglets en haut de l’écran.",
+          "steps": [
+            "Ouvrez JENESIS Paramètres & Point d’accès et connectez-vous en tant qu’Administrateur (ou utilisateur autorisé).",
+            "Naviguez entre les onglets Entreprise, Devises, Taxes, Utilisateurs et accès, Impression, Apparence, Langue et Sauvegarde et restauration.",
+            "Chaque réglage enregistré incrémente la version de configuration afin que les autres fenêtres JENESIS ouvertes s’actualisent automatiquement."
+          ],
+          "expected": "Toute la configuration administrative, de sécurité, de devises, d’impression et de sauvegarde est réunie dans un seul espace dédié.",
+          "notes": [
+            "JENESIS Paramètres & Point d’accès n’enregistre aucune vente, achat ou écriture comptable, n’affiche pas les listes clients/fournisseurs ni les rapports financiers, et exclut volontairement la Calculatrice et la Messagerie.",
+            "Les changements de permissions et d’entreprise s’appliquent immédiatement aux quatre applications JENESIS."
+          ]
+        },
+        "set_printers": {
+          "title": "Imprimantes, profils indépendants et logos d’entreprise",
+          "purpose": "Configurer des profils d’impression indépendants et des logos distincts pour JENESIS Vendeur, JENESIS Comptabilité & Gestion et JENESIS Paramètres & Point d’accès.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Impression.",
+          "steps": [
+            "Sélectionnez le profil d’impression cible (JENESIS Vendeur, JENESIS Comptabilité & Gestion ou JENESIS Paramètres & Point d’accès) ; chaque profil est enregistré séparément par entreprise.",
+            "Choisissez l’imprimante et le format de papier : thermique 58 mm, thermique 80 mm, A4 ou largeur personnalisée.",
+            "Importez un logo d’entreprise indépendant (PNG, JPEG, WebP ou SVG) pour ce profil ou supprimez-le sans toucher aux autres profils.",
+            "Réglez le nombre de copies, la police, la taille, l’interligne et les marges, vérifiez l’aperçu en direct, imprimez un reçu de test et cliquez sur Enregistrer."
+          ],
+          "expected": "Chaque application imprime proprement selon son imprimante, son format et son logo sans écraser les réglages d’une autre application.",
+          "notes": [
+            "Les profils d’impression et logos sont automatiquement inclus dans les sauvegardes Format v3.",
+            "L’impression conserve toujours une palette claire lisible, même si le Mode sombre est actif à l’écran."
+          ]
+        },
+        "set_receipts": {
+          "title": "Mise en page des reçus et Studio de personnalisation",
+          "purpose": "Choisir les champs visibles sur les reçus et personnaliser des modèles réutilisables pour factures, reçus, devis, commandes et relevés.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Impression et Studio de personnalisation des documents.",
+          "steps": [
+            "Activez ou masquez sur le reçu le logo, l’adresse, le téléphone, le courriel, le caissier, le client, les totaux et le message de pied de page, et personnalisez l’en-tête et le pied de page.",
+            "Ouvrez le Studio de personnalisation des documents pour créer, modifier, dupliquer ou définir par défaut des modèles pour factures, reçus, bons de commande et relevés clients.",
+            "Adaptez la couleur d’accent, l’en-tête, les colonnes visibles, les blocs de signature/notes et les mentions légales grâce à l’aperçu en direct.",
+            "Enregistrez le modèle pour l’appliquer immédiatement aux impressions de l’entreprise active."
+          ],
+          "expected": "Les reçus et documents A4 reflètent fidèlement l’identité visuelle et la mise en page choisies par votre entreprise.",
+          "notes": [
+            "Tous les modèles personnalisés sont isolés par entreprise et sauvegardés au Format v3.",
+            "Chaque option affichée dans Impression agit directement sur le rendu réel des documents."
+          ]
+        },
+        "set_languages": {
+          "title": "La langue",
+          "purpose": "Utiliser JENESIS en anglais, en français ou en kinyarwanda.",
+          "where": "Le choix de la langue en haut de l'écran, ou appuyez sur Alt+L.",
+          "steps": [
+            "Cliquez sur la langue en haut de l'écran, ou appuyez sur Alt+L pour passer de l'une à l'autre.",
+            "Choisissez English, Français ou Kinyarwanda."
+          ],
+          "expected": "Toute l'interface change de langue d'un coup, et votre choix est retenu.",
+          "notes": [
+            "La langue est la vôtre : elle ne change pas ce que les autres utilisateurs voient sur leur propre ordinateur.",
+            "Les documents déjà imprimés restent dans la langue où ils ont été imprimés."
+          ]
+        },
+        "set_theme": {
+          "title": "L'apparence claire et sombre",
+          "purpose": "Travailler en pleine lumière ou dans une pièce sombre sans fatiguer les yeux.",
+          "where": "La commande d'apparence en haut de l'écran, ou appuyez sur Alt+T.",
+          "steps": [
+            "Appuyez sur Alt+T, ou cliquez sur la commande d'apparence, pour passer de clair à sombre ou à « suivre l'ordinateur ».",
+            "Suivre l'ordinateur signifie que JENESIS adopte le réglage utilisé par Windows."
+          ],
+          "expected": "L'interface change immédiatement et votre choix est retenu.",
+          "notes": [
+            "Chaque application JENESIS retient sa propre apparence : la caisse peut être claire pendant que le bureau est sombre.",
+            "Les couleurs des quatre applications ne changent jamais : Vente est rouge, Réseau & Maintenance est verte, Comptabilité & Gestion est bleue, Paramètres & Point d'accès est jaune, en clair comme en sombre."
+          ]
+        },
+        "set_preferences": {
+          "title": "Les préférences",
+          "purpose": "Les choix qui sont les vôtres et ceux de personne d'autre.",
+          "where": "En haut de l'écran et dans l'onglet Apparence.",
+          "steps": [
+            "La langue, l'apparence, votre mot de passe et vos propres informations n'appartiennent qu'à vous.",
+            "Changez votre mot de passe depuis votre nom en haut à droite quand le programme vous le demande, ou quand vous le voulez."
+          ],
+          "expected": "JENESIS s'affiche et se lit comme vous le préférez, sans affecter les autres utilisateurs.",
+          "notes": [
+            "Votre langue et votre apparence vous suivent, pas l'ordinateur : une caisse partagée reste la vôtre.",
+            "Certains réglages, comme les coordonnées de l'entreprise et les taxes, appartiennent à tout le monde et demandent un administrateur."
+          ]
+        },
+        "set_options": {
+          "title": "Vue d’ensemble des options de configuration",
+          "purpose": "Carte rapide de chaque onglet administratif de JENESIS Paramètres & Point d’accès et de son impact au quotidien.",
+          "where": "Les onglets de navigation supérieurs de JENESIS Paramètres & Point d’accès.",
+          "steps": [
+            "Entreprise — créer, changer, archiver ou supprimer une entreprise et tenir à jour le profil légal et fiscal.",
+            "Devises — gérer la devise de base, les devises ISO 4217 actives et les taux de change datés.",
+            "Taxes — configurer les taux de TVA/taxes de vente et d’achat (la désactivation préserve l’historique).",
+            "Utilisateurs et accès — gérer les six rôles, l’accès aux 4 applications et les permissions détaillées.",
+            "Impression — configurer les profils indépendants, logos d’entreprise et modèles du Studio de documents.",
+            "Apparence et Langue — choisir Mode clair, Mode sombre ou Système, ainsi que English, Français ou Ikinyarwanda.",
+            "Sauvegarde et restauration — exporter au Format v3, inspecter avant restauration et restaurer avec copie de sécurité vérifiée."
+          ],
+          "expected": "Chaque famille de réglages se trouve immédiatement et se propage en direct vers les autres applications JENESIS.",
+          "notes": [
+            "Le partage réseau, le choix du dossier de copies de sécurité et la vérification des fichiers .db complets s’effectuent dans JENESIS Réseau & Maintenance.",
+            "Les taux de taxe ou de change obsolètes sont désactivés plutôt que supprimés afin de préserver les anciennes factures."
+          ]
+        },
+        "set_troubleshooting": {
+          "title": "Quand un réglage ne marche pas",
+          "purpose": "Comprendre pourquoi un changement n'a pas pris effet.",
+          "where": "N'importe où dans JENESIS Paramètres & Point d'accès.",
+          "steps": [
+            "« Je n'arrive pas à ouvrir un onglet » — il faut être administrateur. Demandez à l'un d'eux, ou connectez-vous comme tel.",
+            "« Mon imprimante n'est pas dans la liste » — vérifiez qu'elle est allumée et installée dans Windows. Appuyez sur Actualiser pour chercher à nouveau.",
+            "« Le reçu est coupé » — le format de papier ne correspond pas au rouleau. Essayez 58 mm ou 80 mm, et regardez l'aperçu.",
+            "« J'ai enregistré la mise en page mais la caisse imprime comme avant » — le réglage appartient à l'application où vous étiez. Refaites-le dans l'application depuis laquelle vous imprimez.",
+            "« La langue n'a pas changé partout » — un document déjà imprimé garde la langue dans laquelle il a été imprimé."
+          ],
+          "expected": "Vous savez pourquoi c'est arrivé et quoi faire.",
+          "notes": [
+            "Rien dans les Paramètres ne supprime la comptabilité. Même une restauration est un acte délibéré, appuyé sur une sauvegarde."
+          ]
+        },
+        "credits": {
+          "title": "Qui a fait JENESIS",
+          "purpose": "Savoir qui contacter au sujet du programme.",
+          "where": "Cette section figure à la fin de chaque guide JENESIS.",
+          "steps": [
+            "JENESIS est créé et développé par KAYIGANWA JACQUES."
+          ],
+          "expected": "Vous savez à qui appartient le programme et qui le développe.",
+          "notes": [
+            "Ce guide documente le programme tel qu'il est. Il ne décrit que des fonctions qui existent dans JENESIS."
+          ]
+        },
+        "set_companies": {
+          "title": "Configuration et cycle de vie multi-entreprises",
+          "purpose": "Créer des entreprises isolées, changer d’entreprise active, modifier le profil légal, archiver une société inactive et supprimer en toute sécurité une société obsolète.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Entreprise.",
+          "steps": [
+            "Mettez à jour la raison sociale, l’adresse, le téléphone, le courriel, le numéro fiscal, l’exercice et la méthode de valorisation des stocks, puis cliquez sur Enregistrer.",
+            "Cliquez sur Créer une entreprise pour initialiser une nouvelle société avec son plan comptable, sa devise de base, son entrepôt par défaut, ses taxes et ses séquences propres.",
+            "Utilisez Archiver pour retirer une entreprise inutilisée tout en conservant son historique, ou Restaurer pour la réactiver.",
+            "Utilisez Supprimer définitivement (Administrateur uniquement) avec mot de passe, code d’entreprise et saisie du mot DELETE ; JENESIS crée automatiquement une copie de sécurité vérifiée avant suppression."
+          ],
+          "expected": "Plusieurs entités juridiques coexistent proprement dans une seule base JENESIS sans aucun mélange de données.",
+          "notes": [
+            "Chaque entreprise possède ses propres devises, taux de change, profils d’impression, logos et modèles de documents.",
+            "La gestion des entreprises requiert la permission company:manage."
+          ]
+        },
+        "set_currencies": {
+          "title": "Devises et taux de change",
+          "purpose": "Gérer la devise de base de l’entreprise active, activer des devises étrangères du catalogue ISO 4217 et tenir à jour les taux de change datés.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Devises.",
+          "steps": [
+            "Consultez la Devise de base active. Avant la validation de la première écriture comptable, vous pouvez choisir n’importe quelle devise ISO 4217 (y compris XAF/FCFA, RWF ou JPY sans décimales).",
+            "Ajoutez les devises étrangères utilisées pour vos ventes ou achats depuis le catalogue ISO 4217 intégré, ou désactivez celles devenues inutiles.",
+            "Saisissez des taux de change datés entre chaque devise étrangère et la devise de base avec source et remarques facultatives.",
+            "Désactivez les anciens taux au lieu de les supprimer afin de conserver la traçabilité exacte des documents historiques."
+          ],
+          "expected": "Toutes les applications JENESIS formatent les montants selon la précision exacte de chaque devise et appliquent le dernier taux actif.",
+          "notes": [
+            "Dès que des écritures validées existent dans une entreprise, la modification de la devise de base est verrouillée pour protéger l’intégrité comptable.",
+            "La réévaluation FX de fin de période s’effectue dans JENESIS Comptabilité & Gestion."
+          ]
+        },
+        "set_access_point": {
+          "title": "Utilisateurs, rôles et Point d’accès aux 4 applications",
+          "purpose": "Créer les comptes utilisateurs, attribuer l’un des six rôles intégrés, autoriser ou bloquer chacune des quatre applications JENESIS et ajuster les permissions détaillées.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Utilisateurs et accès.",
+          "steps": [
+            "Ajoutez un utilisateur avec identifiant, nom complet, courriel, rôle (Administrateur, Comptable, Ventes, Achats, Inventaire ou Responsable) et mot de passe temporaire.",
+            "Cochez les applications JENESIS que cet utilisateur est autorisé à ouvrir : JENESIS Vendeur, JENESIS Comptabilité & Gestion, JENESIS Réseau & Maintenance et JENESIS Paramètres & Point d’accès.",
+            "Affinez si nécessaire les permissions individuelles au-delà des valeurs par défaut du rôle.",
+            "Désactivez les comptes des collaborateurs sortants ou demandez une réinitialisation obligeant le choix d’un nouveau mot de passe fort à la connexion suivante."
+          ],
+          "expected": "Chaque utilisateur accède uniquement aux applications et actions autorisées, contrôlées à la fois dans l’interface et côté serveur.",
+          "notes": [
+            "Les limites entre applications sont imposées côté serveur : même un Administrateur dans JENESIS Vendeur ne peut pas accéder aux routes comptables ou de sauvegarde.",
+            "Modifier un rôle, un statut ou un accès révoque immédiatement les sessions actives de cet utilisateur."
+          ]
+        },
+        "set_backup": {
+          "title": "Export de sauvegarde, inspection préalable et restauration",
+          "purpose": "Exporter des sauvegardes Format v3 vérifiées par SHA-256 (44 tables), inspecter chaque fichier avant restauration et restaurer en sécurité un fichier Format v3 ou hérité JENESIS 1.0.3 Format v2.",
+          "where": "JENESIS Paramètres & Point d’accès → onglet Sauvegarde et restauration.",
+          "steps": [
+            "Vérifiez le dossier de copies de sécurité affiché sur la carte Export (configuré dans Réseau & Maintenance ou au démarrage) puis cliquez sur Télécharger la sauvegarde complète (.json) pour exporter un fichier Format v3 contenant les 44 tables de l’entreprise.",
+            "Pour restaurer, cliquez sur Choisir un fichier de sauvegarde (.json) et sélectionnez un fichier Format v3 ou un fichier hérité JENESIS 1.0.3 Format v2 (28 tables).",
+            "Examinez le panneau d’inspection préalable automatique : statut vérifié, empreinte SHA-256 valide, correspondance d’entreprise, version de format, comptage des tables/enregistrements et éventuel avertissement Format v2. Tout fichier altéré, déséquilibré ou d’une autre entreprise est bloqué immédiatement.",
+            "Saisissez votre mot de passe Administrateur actuel, tapez RESTORE en majuscules et cliquez sur Restaurer la sauvegarde. JENESIS crée d’abord une copie VACUUM INTO vérifiée dans le dossier configuré, restaure l’entreprise en une transaction atomique, puis déconnecte uniquement les sessions actives de cette entreprise."
+          ],
+          "expected": "L’entreprise restaurée retrouve un état complet, équilibré et intègre sans jamais modifier les autres entreprises ni les comptes utilisateurs.",
+          "notes": [
+            "Les comptes utilisateurs, mots de passe, sessions, permissions, accès applicatifs et journaux d’audit ne sont jamais inclus ni écrasés par une sauvegarde logique.",
+            "Seules les sessions actives de l’entreprise restaurée sont déconnectées (y compris la vôtre) ; les utilisateurs connectés à une autre entreprise poursuivent leur travail sans coupure.",
+            "Les tentatives de restauration sont limitées en fréquence et enregistrées dans le journal d’audit."
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+*.db-journal
+*.db-wal
+*.db-shm
+.DS_Store
+release/
+backups/
+
+# Working copy of the database for the sandbox preview
+.preview/

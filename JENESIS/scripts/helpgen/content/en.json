@@ -1,0 +1,840 @@
+{
+  "order": {
+    "seller": [
+      "seller_interface",
+      "seller_sales",
+      "seller_search",
+      "seller_customers",
+      "seller_receipts",
+      "seller_printing",
+      "seller_returns",
+      "seller_stock",
+      "seller_tools",
+      "seller_shortcuts",
+      "seller_troubleshooting",
+      "credits"
+    ],
+    "admin": [
+      "admin_dashboard",
+      "admin_accounting",
+      "admin_purchases",
+      "admin_parties",
+      "admin_taxes",
+      "admin_reports",
+      "admin_records",
+      "admin_companies",
+      "admin_currencies",
+      "admin_backup",
+      "admin_permissions",
+      "admin_functions",
+      "admin_shortcuts",
+      "credits"
+    ],
+    "maintenance": [
+      "maint_interface",
+      "maint_network",
+      "maint_connect",
+      "maint_manage",
+      "maint_backups",
+      "maint_troubleshooting",
+      "maint_settings",
+      "maint_shortcuts",
+      "credits"
+    ],
+    "settings": [
+      "set_overview",
+      "set_companies",
+      "set_currencies",
+      "set_access_point",
+      "set_printers",
+      "set_receipts",
+      "set_backup",
+      "set_languages",
+      "set_theme",
+      "set_preferences",
+      "set_options",
+      "set_troubleshooting",
+      "credits"
+    ]
+  },
+  "guides": {
+    "seller": {
+      "guideTitle": "How to use JENESIS Seller",
+      "guideIntro": "A short guide to selling at the counter: recording a sale, finding a product, taking payment, printing a receipt, and putting goods back when a customer returns them.",
+      "closingNote": "Every sale you record is balanced in the accounts for you. This guide covers the counter; anything to do with the books belongs to JENESIS Accounting & Business.",
+      "sections": {
+        "seller_interface": {
+          "title": "The Seller screen",
+          "purpose": "Selling at the counter. Everything you need for a sale is on this screen and nothing else gets in the way.",
+          "where": "JENESIS Seller (the red application). It opens on the sales screen.",
+          "steps": [
+            "Look at the left column: it lists where you can go — Dashboard, Sales, Customers, Inventory, Help.",
+            "The top bar shows the company you are working in, today's date, the calculator, the Messenger, the language and your name.",
+            "The middle of the screen is where a sale is built up: the customer, then the items."
+          ],
+          "expected": "You can see the shop's figures for today and start a sale without opening any other screen.",
+          "notes": [
+            "The colour of the application is red. If the bar is blue you are in JENESIS Accounting & Business, which holds the books rather than the till.",
+            "Your name is shown at the top right. Every sale you record is stored against it."
+          ]
+        },
+        "seller_sales": {
+          "title": "Recording a sale",
+          "purpose": "Record what a customer buys. The sale, the stock and the accounts are all updated together, so you do not enter the same thing twice.",
+          "where": "Sales → New sale (or press F2).",
+          "steps": [
+            "Choose the customer, or leave it as the walk-in customer if they do not have an account.",
+            "Add each item: pick the product, then the quantity. Quantities can be fractions — half a kilo is 0.5.",
+            "Check the price and the total at the bottom.",
+            "Choose how the customer pays: cash, bank, or mobile money.",
+            "Press Save (or record the payment) to finish."
+          ],
+          "expected": "The sale is saved, the stock of each item falls by exactly what was sold, and the accounting entry is made for you. A sale of 1.25 kg takes 1.25 kg out of stock — not one kilo, and not two.",
+          "notes": [
+            "You cannot sell more than you hold. If the program refuses the sale, check the stock level of that item first.",
+            "A sale is recorded the moment you save it. To correct a saved sale, record a return rather than editing it."
+          ]
+        },
+        "seller_search": {
+          "title": "Finding a product",
+          "purpose": "Find what the customer is asking for quickly, by name or by the code printed on it.",
+          "where": "The product box on a sale, or Inventory → Products.",
+          "steps": [
+            "Type part of the name, or the whole code, into the product box.",
+            "The list shortens as you type; pick the item you want.",
+            "If nothing appears, the product may not be set up yet — an administrator adds products in JENESIS Accounting & Business."
+          ],
+          "expected": "The product is added to the sale with its price and the stock you have left.",
+          "notes": [
+            "Searching looks at both the name and the code, so the shorter code is often faster at a busy counter.",
+            "The stock you have left is shown next to the product, so you can answer a customer without leaving the sale."
+          ]
+        },
+        "seller_customers": {
+          "title": "Customers",
+          "purpose": "Sell on credit to a customer you know, and see what they owe.",
+          "where": "Customers in the left column.",
+          "steps": [
+            "Open Customers to see every customer and the balance each one owes.",
+            "To add one, press New customer and fill in the name and, if you have it, the telephone number.",
+            "Choose the customer on a sale when they are buying on account rather than paying now."
+          ],
+          "expected": "A sale on account raises what that customer owes. When they pay you later, the balance falls.",
+          "notes": [
+            "A customer who pays each time does not need an account: leave the sale on the walk-in customer.",
+            "You can see what a customer owes, but only an administrator can write a debt off."
+          ]
+        },
+        "seller_receipts": {
+          "title": "Receipts and taking payment",
+          "purpose": "Take the money and give the customer a receipt that matches what they bought.",
+          "where": "The payment part of a sale, and Sales → the list of sales.",
+          "steps": [
+            "Choose how the customer pays: cash, bank, or mobile money.",
+            "Type how much they gave you; the change is worked out for you.",
+            "Save the sale, then print the receipt.",
+            "To give money back, record a refund: it is a payment with a minus amount, and the money comes out of the till, the bank or the mobile money account you choose."
+          ],
+          "expected": "The money is recorded against the account you chose, and the customer's balance falls by what they paid.",
+          "notes": [
+            "A refund is written as a negative amount. It takes money out of the account, and the receipt and the accounts both show it as a refund.",
+            "You cannot give back more than the customer paid on that sale."
+          ]
+        },
+        "seller_printing": {
+          "title": "Printing a receipt and using templates",
+          "purpose": "Print a receipt or invoice for the customer on the counter printer using JENESIS Seller's independent printing profile, company logo and customized document template.",
+          "where": "The Print receipt button on a sale or saved invoice, configured in JENESIS Settings & Access Point → Printing.",
+          "steps": [
+            "On a sale or saved invoice, press Print receipt (or F3 / Ctrl+P). The document prints using the active Seller printing profile.",
+            "To adjust paper size (58 mm, 80 mm, A4 or custom width), typography, margins, independent company logo or custom document template, open JENESIS Settings & Access Point → Printing and select the JENESIS Seller profile.",
+            "Use the live preview and Print a test receipt to verify alignment before serving customers.",
+            "Save the profile settings; JENESIS Seller automatically picks up the updated profile."
+          ],
+          "expected": "Receipts and invoices print cleanly on the chosen paper with the company logo, exact currency formatting (including zero-decimal currencies such as XAF and RWF) and custom footer.",
+          "notes": [
+            "Printing profiles and company logos are independent per application: changes to JENESIS Seller do not overwrite JENESIS Accounting & Business printing settings.",
+            "Zero-decimal currencies (such as XAF/FCFA and RWF) display whole amounts with no trailing .00, while decimal currencies show their exact minor units.",
+            "Printing a receipt never duplicates the sale."
+          ]
+        },
+        "seller_returns": {
+          "title": "Returns and refunds",
+          "purpose": "Put goods back and give money back, so the stock and the till both tell the truth.",
+          "where": "A new sale, or a credit note against a saved invoice.",
+          "steps": [
+            "To take goods back on the till, record the item with a negative quantity — for half a kilo returned, type -0.5.",
+            "To refund a whole invoice, open the sale and raise a credit note. Say whether the goods are coming back into stock.",
+            "To give money back, record a payment with a minus amount."
+          ],
+          "expected": "Returned goods go back into stock, and the money you give back comes out of the till, the bank or the mobile money account.",
+          "notes": [
+            "A credit note is the proper way to return goods against an invoice: it records why, and it can put the stock back at the same time.",
+            "A negative line on a sale is the quick correction at the counter. Both work; the credit note is the one that leaves a full explanation.",
+            "A receipt that includes a return says so, so the customer can see goods went back rather than being sold a negative quantity."
+          ]
+        },
+        "seller_stock": {
+          "title": "Checking what is in stock",
+          "purpose": "Answer a customer's question, or check before you promise something, without leaving the counter.",
+          "where": "Inventory → Products, and the stock figure shown next to each product on a sale.",
+          "steps": [
+            "Open Inventory → Products to see what you hold of everything.",
+            "On a sale, the stock left is shown next to the product as you pick it.",
+            "Use the search box to find one product quickly."
+          ],
+          "expected": "You can see how much of an item you hold before you sell it.",
+          "notes": [
+            "The stock figure is what is left after everything already sold, so it is the truth at this moment.",
+            "Fractions are kept: if you hold 2.5 kg, you see 2.5 and not 2.",
+            "Only an administrator can change what you hold; a count is the proper way to correct it."
+          ]
+        },
+        "seller_shortcuts": {
+          "title": "Keyboard shortcuts",
+          "purpose": "Work faster at the counter without reaching for the mouse.",
+          "where": "Anywhere in JENESIS Seller. Press F1 for the full list.",
+          "steps": [
+            "F1 — open this guide.",
+            "F2 — start a new sale.",
+            "Ctrl+Shift+K — the calculator.",
+            "Ctrl+Shift+C — customers.",
+            "Alt+T — change the light or dark appearance.",
+            "Alt+L — change the language."
+          ],
+          "expected": "The screen you asked for opens straight away.",
+          "notes": [
+            "Shortcuts stay out of the way while you are typing, so typing a product name never triggers one by accident.",
+            "A shortcut only works if you are allowed to do what it does."
+          ]
+        },
+        "seller_troubleshooting": {
+          "title": "When something goes wrong",
+          "purpose": "Sort out the handful of problems that happen at a counter, or know who to call.",
+          "where": "Anywhere in JENESIS Seller.",
+          "steps": [
+            "'I cannot sell this item' — you are out of it, or you have less than you are trying to sell. Check the stock level.",
+            "'The printer did nothing' — check it is switched on, has paper and is not showing a fault. Print a test receipt from Settings → Printing to check.",
+            "'The receipt is cut off' — the paper size may be wrong for your printer. Open Settings → Printing and choose 58 mm or 80 mm to match the roll.",
+            "'I typed the wrong amount' — do not edit the saved sale. Record a return or a refund so the accounts keep a true history.",
+            "'I am locked out' — wait a few minutes and try again, or ask an administrator to reset your password."
+          ],
+          "expected": "You know what the message means and what to do next.",
+          "notes": [
+            "Nothing you do at the counter can lose the accounts: a correction is always recorded as a correction, never erased.",
+            "If the program will not start at all, or a screen is blank, that is a job for JENESIS Network & Maintenance."
+          ]
+        },
+        "credits": {
+          "title": "Who made JENESIS",
+          "purpose": "Know who to contact about the program.",
+          "where": "This section appears at the end of every JENESIS guide.",
+          "steps": [
+            "JENESIS is created and developed by KAYIGANWA JACQUES."
+          ],
+          "expected": "You know who the program belongs to and who develops it.",
+          "notes": [
+            "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "seller_tools": {
+          "title": "Tools, active company, startup connection and boundaries",
+          "purpose": "Use the built-in Calculator and LAN Messenger at the counter, understand active company and currency display, and know which tasks belong to other JENESIS applications.",
+          "where": "The top header bar (Company indicator, Calculator icon, Messenger icon) and the Startup Database & Network screen shown before sign-in.",
+          "steps": [
+            "Before signing in, choose either a local company database on this computer (Host / Local mode) or connect to a JENESIS Host computer over the local network (Network Client mode over HTTPS/TLS).",
+            "After sign-in, check the active company name and currency in the header. If your administrator granted access to more than one company, switch companies cleanly from the company selector.",
+            "Press Ctrl+Shift+C (or click the Calculator icon) to open the built-in Calculator for quick counter calculations.",
+            "Press Ctrl+Shift+M (or click the Messenger icon) to exchange internal messages with colleagues connected to the same JENESIS service."
+          ],
+          "expected": "You work in the right company and currency with Calculator and Messenger always one shortcut away, connected either locally or securely over LAN.",
+          "notes": [
+            "JENESIS Seller is intentionally restricted to counter sales, customers, returns, receipts and stock checks. Purchasing, banking, company creation, currency setup, user management and backup/restore belong to JENESIS Accounting & Business or JENESIS Settings & Access Point.",
+            "Every sale you record uses the active company's configured currency and tax rules automatically."
+          ]
+        }
+      }
+    },
+    "admin": {
+      "guideTitle": "How to use JENESIS Accounting & Business",
+      "guideIntro": "A short guide to keeping the books: making entries, recording purchases, running the reports, and deciding what each person is allowed to do.",
+      "closingNote": "Every entry you post is balanced before it is accepted, so the reports always agree with the books.",
+      "sections": {
+        "admin_dashboard": {
+          "title": "The dashboard",
+          "purpose": "See the state of the business at a glance before going into the detail.",
+          "where": "Dashboard in the left column of JENESIS Accounting & Business (the blue application).",
+          "steps": [
+            "Open the Dashboard to see sales, purchases, what customers owe, what you owe suppliers, and the profit so far.",
+            "Use the date range at the top to look at a different period.",
+            "Open any figure to go to the records behind it."
+          ],
+          "expected": "You can see how the business is doing and jump straight into anything that looks wrong.",
+          "notes": [
+            "Every figure is calculated from the accounting entries, so it agrees with the reports to the penny.",
+            "The dashboard shows the company you are working in. Change company at the top left if you look after more than one."
+          ]
+        },
+        "admin_accounting": {
+          "title": "Accounting operations",
+          "purpose": "Make entries in the books: journals, adjustments and the corrections that keep them straight.",
+          "where": "Accounting in the left column.",
+          "steps": [
+            "Open the chart of accounts to see every account and its balance.",
+            "To make an entry by hand, open a new journal entry: choose the accounts, then the debits and the credits.",
+            "Check that the debits and the credits are equal before you post — the program will refuse an entry that does not balance.",
+            "To reduce a side rather than increase it, write the amount as a negative; it is recorded on the opposite side, which is what a correction is."
+          ],
+          "expected": "The entry is posted and both the trial balance and the reports pick it up immediately.",
+          "notes": [
+            "An entry that does not balance cannot be posted. That rule is what keeps the books correct.",
+            "Amounts can be decimals, and a correction is a negative on the side being reduced.",
+            "Entries made by a sale, a purchase or a payment also appear here; they are not separate books."
+          ]
+        },
+        "admin_purchases": {
+          "title": "Purchases and supplier bills",
+          "purpose": "Record what you buy and what you owe, and keep the stock and the accounts in step.",
+          "where": "Purchases in the left column.",
+          "steps": [
+            "Record a bill from a supplier: the supplier, the date, then what you bought and at what price.",
+            "If the goods have arrived, receive them so the stock goes up.",
+            "Record the payment when you pay the supplier; what you owe them falls.",
+            "To send goods back, raise a purchase return against the bill."
+          ],
+          "expected": "The purchase, the stock and what you owe are all up to date, and the expense is in the accounts.",
+          "notes": [
+            "Quantities can be decimals, so buying 2.5 kg is recorded as 2.5.",
+            "To correct a bill you have already recorded, raise a return or a credit note rather than changing the original.",
+            "A received quantity cannot be negative; use a purchase return, which records why."
+          ]
+        },
+        "admin_parties": {
+          "title": "Customers and suppliers",
+          "purpose": "Keep the people you trade with, and know exactly who owes what.",
+          "where": "Customers and Suppliers in the left column.",
+          "steps": [
+            "Open Customers to see each customer and what they owe; open Suppliers for what you owe.",
+            "Add or edit a record with the name, the contact details and, where you have it, the tax number.",
+            "Print a statement for one of them to show what is outstanding."
+          ],
+          "expected": "The balances agree with the accounts, because both come from the same entries.",
+          "notes": [
+            "A balance rises when you sell or buy on account, and falls when payment is recorded.",
+            "Deleting a customer who has history is not allowed; the record is closed instead so the accounts stay whole."
+          ]
+        },
+        "admin_taxes": {
+          "title": "Taxes and VAT",
+          "purpose": "Charge the right tax, and report it correctly.",
+          "where": "Settings → Taxes, and the tax column on any sale or purchase.",
+          "steps": [
+            "Set up each tax rate once: the name and the percentage.",
+            "The rate is applied to a line when you record a sale or a purchase.",
+            "Prices can include tax or exclude it; the company setting decides, and it is set in Settings → Company.",
+            "Run the VAT report to see what you have collected and what you have paid."
+          ],
+          "expected": "Tax is charged on each line at the rate you set, and the VAT report agrees with the accounts.",
+          "notes": [
+            "A tax rate that is no longer used is switched off rather than deleted, so old documents stay correct.",
+            "The rate is stored on each line at the time of the sale, so changing a rate later does not rewrite history."
+          ]
+        },
+        "admin_reports": {
+          "title": "Financial reports",
+          "purpose": "Produce the figures the business and the tax office need.",
+          "where": "Reports in the left column.",
+          "steps": [
+            "Choose the report: General Ledger, Journal Entries, Trial Balance, Profit and Loss, Balance Sheet, Cash Flow, Aged Receivables, Aged Payables, VAT, or Inventory Valuation.",
+            "Set the date range you want.",
+            "Read it on screen, print it, or export it."
+          ],
+          "expected": "The report agrees with the accounts, because it is produced from the same entries.",
+          "notes": [
+            "Every report handles negative and decimal amounts, so a refund or a fractional quantity shows as it was recorded.",
+            "The Trial Balance and the Balance Sheet must balance. If one does not, there is an entry to find, not a report to doubt."
+          ]
+        },
+        "admin_records": {
+          "title": "Accounting records",
+          "purpose": "Find any entry again, and see who made it and when.",
+          "where": "Accounting → the list of entries, and Settings → Audit log.",
+          "steps": [
+            "Search the list of entries by date, by account, or by the reference on the document.",
+            "Open an entry to see both sides of it and the document that produced it.",
+            "The audit log shows who did what and when."
+          ],
+          "expected": "Any figure in any report can be traced back to the entry that produced it.",
+          "notes": [
+            "Entries are never erased. A mistake is corrected with a reversing entry, so the history stays complete.",
+            "Each entry records the user who posted it."
+          ]
+        },
+        "admin_permissions": {
+          "title": "Users, roles and permissions",
+          "purpose": "Let each person do their job and nothing more, and know who did what.",
+          "where": "Settings → Users. Only an administrator can open it.",
+          "steps": [
+            "Add a user with a name and a starting password; they change it when they first sign in.",
+            "Give them a role — Administrator, Accountant, Sales, Purchases, or Inventory — which decides what they can see and do.",
+            "Switch a user off when they leave rather than deleting them."
+          ],
+          "expected": "Each person sees the screens their work needs, and every action is recorded against their name.",
+          "notes": [
+            "Permissions are enforced by the program as well as by the menus, so hiding a button is not the only protection.",
+            "Give the smallest role that lets someone do their job."
+          ]
+        },
+        "admin_functions": {
+          "title": "Administrator functions, printing profiles and startup mode",
+          "purpose": "Handle Administrator-level configuration including startup database selection, LAN sharing, independent printing profiles, document customization, record lifecycle protection and backup policy.",
+          "where": "Startup Database Selector (before sign-in), Settings inside JENESIS Accounting & Business, and JENESIS Settings & Access Point.",
+          "steps": [
+            "On launch, choose between Local / Host Database mode (opening a local company database and optionally sharing it over LAN via HTTPS/TLS) or Network Client mode (connecting to a JENESIS Host computer).",
+            "Configure independent printing profiles, company logos and customized invoice/statement/receipt templates under Settings → Printing.",
+            "Use Record Lifecycle controls (Deactivate / Reactivate) to retire customers, suppliers, products, accounts or rates with transaction history; JENESIS blocks deletion of any record referenced by posted history.",
+            "Run regular Format v3 backups and verify full SQLite snapshots in JENESIS Network & Maintenance, keeping copies on external media."
+          ],
+          "expected": "The installation operates reliably on one computer or over a secure office LAN, with protected historical records and verified recovery copies.",
+          "notes": [
+            "Calculator (Ctrl+Shift+C) and LAN Messenger (Ctrl+Shift+M) are available in JENESIS Accounting & Business.",
+            "Changing a user's role, password or application access revokes their active session immediately so new rules take effect right away."
+          ]
+        },
+        "admin_shortcuts": {
+          "title": "Keyboard shortcuts",
+          "purpose": "Move around the books without reaching for the mouse.",
+          "where": "Anywhere in JENESIS Accounting & Business. Press F1 for the full list.",
+          "steps": [
+            "F1 — open this guide.",
+            "Ctrl+Shift+L — the general ledger.",
+            "Ctrl+Shift+T — transfers.",
+            "Ctrl+Shift+K — the calculator.",
+            "Ctrl+Shift+M — the Messenger.",
+            "Alt+T — change the light or dark appearance.",
+            "Alt+L — change the language."
+          ],
+          "expected": "The screen you asked for opens straight away.",
+          "notes": [
+            "Shortcuts stay out of the way while you are typing.",
+            "A shortcut only works if your role allows what it does."
+          ]
+        },
+        "credits": {
+          "title": "Who made JENESIS",
+          "purpose": "Know who to contact about the program.",
+          "where": "This section appears at the end of every JENESIS guide.",
+          "steps": [
+            "JENESIS is created and developed by KAYIGANWA JACQUES."
+          ],
+          "expected": "You know who the program belongs to and who develops it.",
+          "notes": [
+            "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "admin_companies": {
+          "title": "Multi-company management",
+          "purpose": "Create, switch between, archive, restore and safely delete separate companies inside the same JENESIS database without mixing their books, customers, inventory or numbering.",
+          "where": "Header company switcher (to switch companies) and Settings → Company Management (or JENESIS Settings & Access Point → Company).",
+          "steps": [
+            "Open Settings → Company Management and click Create Company to register a new business with its own name, code, base currency, tax configuration and isolated Chart of Accounts.",
+            "Use the company selector in the top bar at any time to switch your active session between companies you are permitted to access.",
+            "Edit company details (legal name, address, tax ID, email, phone, fiscal year) directly in the Company tab.",
+            "Archive an inactive company to hide it from daily work while keeping its full history, or restore an archived company back to active status.",
+            "To permanently delete a company (Administrator only), confirm with your current password, the company code and typing DELETE; JENESIS automatically writes a verified safety backup before deletion."
+          ],
+          "expected": "Each company keeps completely isolated accounts, invoices, bills, warehouses, currencies, exchange rates, printing profiles and reports inside one database.",
+          "notes": [
+            "Switching companies updates all screens and financial reports immediately to reflect only the selected company.",
+            "The currently active last remaining company cannot be deleted without first ensuring business continuity."
+          ]
+        },
+        "admin_currencies": {
+          "title": "Multi-currency, exchange rates and FX revaluation",
+          "purpose": "Configure the company's base currency, activate foreign currencies from the ISO 4217 catalog, record dated exchange rates, settle multi-currency documents and run period-end FX revaluation.",
+          "where": "Settings → Currencies & Exchange Rates (setup), Sales/Purchases/Banking (foreign-currency transactions) and Accounting → FX Revaluation.",
+          "steps": [
+            "Open Settings → Currencies to review the company base currency and activate additional ISO 4217 currencies (including zero-decimal currencies such as XAF/FCFA, RWF and JPY as well as 2-decimal currencies like USD and EUR).",
+            "Change the company base currency only before posted accounting transactions exist; once posted entries exist, JENESIS locks base currency changes to protect historical ledger integrity.",
+            "Record dated exchange rates between foreign currencies and the base currency; inactive rates can be deactivated without breaking historical documents.",
+            "Create foreign-currency sales invoices, supplier bills and payments: JENESIS converts amounts at the active rate and posts realized FX gain or loss automatically when payment settles at a different rate.",
+            "At period end, run FX Revaluation to revalue open foreign-currency receivables, payables and bank balances at closing rates and post balanced unrealized FX gain/loss journal entries."
+          ],
+          "expected": "All amounts format according to each currency's true decimal precision, realized FX gains/losses post automatically at settlement, and period-end revaluations balance the ledger.",
+          "notes": [
+            "Zero-decimal currencies (such as XAF and RWF) round and display to whole numbers everywhere — screens, invoices, receipts and financial reports.",
+            "Managing currencies and rates requires fx:write permission; running period-end FX revaluation requires fx:revalue permission."
+          ]
+        },
+        "admin_backup": {
+          "title": "Backup, dry-run inspection and disaster recovery",
+          "purpose": "Export complete SHA-256 verified Format v3 company backups covering all 44 company tables, inspect backup files before restoring, and recover safely without disrupting other companies.",
+          "where": "Settings → Backup & Restoration (logical company backups) and JENESIS Network & Maintenance → Backups (full SQLite database snapshots).",
+          "steps": [
+            "Open Settings → Backup & Restoration to view the configured safety backup folder and click Download Full Backup (.json) to export a Format v3 backup covering all 44 company tables (accounting, currencies, FX revaluations, sales, purchases, goods receipts, banking, cash sessions, multi-warehouse stock, FIFO layers, printing profiles, logos and document templates).",
+            "To restore, choose a .json backup file (Format v3 or a legacy JENESIS 1.0.3 Format v2 file). JENESIS automatically runs a read-only Dry-Run Inspection showing checksum validity, format version, company match, export date, table counts and record breakdown.",
+            "Review any compatibility notice (for Format v2 files, existing v10 currencies, warehouses and printing assets are preserved automatically).",
+            "Confirm restoration by entering your current Administrator password and typing RESTORE. JENESIS first creates a transaction-safe VACUUM INTO safety copy verified with PRAGMA integrity_check in the configured backup folder, then restores the company atomically in one transaction."
+          ],
+          "expected": "All company records return to the exact backed-up state with balanced Trial Balance and Balance Sheet and zero foreign-key errors; active sessions on the restored company sign out automatically while users on unrelated companies remain unaffected.",
+          "notes": [
+            "Logical backups never contain or overwrite user accounts, password hashes, sessions, user permissions, app access or audit logs.",
+            "Restoring Company A never alters Company B in a multi-company database. If any consistency check fails, the entire restore rolls back cleanly and nothing changes."
+          ]
+        }
+      }
+    },
+    "maintenance": {
+      "guideTitle": "How to use JENESIS Network & Maintenance",
+      "guideIntro": "A short guide to keeping the JENESIS service running: the network settings, connecting the other computers in the shop, and what to check when one of them cannot reach JENESIS.",
+      "closingNote": "Everything this application does concerns the service and the network. It never changes the accounts.",
+      "sections": {
+        "maint_interface": {
+          "title": "The Maintenance screen and application boundaries",
+          "purpose": "Monitor the running JENESIS service, inspect database file status, manage LAN Host/Client connections, configure the backup folder, create and verify SQLite snapshots, and inspect logs.",
+          "where": "The main window of JENESIS Network & Maintenance (green theme).",
+          "steps": [
+            "Open JENESIS Network & Maintenance and sign in with an account granted Maintenance access.",
+            "Review the Service card for application version, uptime, active database file path, file size and configured data/backup folders.",
+            "Use the Network section to configure Host LAN HTTPS/TLS access or connect to another JENESIS Host computer on the office network.",
+            "Use the Backups, Checks and Logs cards to create/verify database snapshots, run live integrity checks and read service logs."
+          ],
+          "expected": "Every technical diagnostic and recovery tool is available in one focused screen without exposing business or financial records.",
+          "notes": [
+            "JENESIS Network & Maintenance deliberately contains no accounting, sales, purchasing, customer, supplier, product, inventory, reporting or logical JSON backup restore screens.",
+            "Calculator and Messenger are intentionally disabled inside Network & Maintenance; use JENESIS Accounting & Business or JENESIS Seller for internal messaging."
+          ]
+        },
+        "maint_network": {
+          "title": "Network configuration and secure LAN HTTPS/TLS sharing",
+          "purpose": "Allow or block other computers on your local office network from reaching this JENESIS Host service over encrypted HTTPS/TLS.",
+          "where": "The Network section of JENESIS Network & Maintenance and the Startup Host configuration.",
+          "steps": [
+            "Review the Host network status showing local IP addresses, HTTP/HTTPS ports and whether LAN access is currently enabled.",
+            "Turn LAN sharing on when this computer acts as the Host for other workstations; JENESIS automatically generates and serves a self-signed TLS certificate and displays its certificate fingerprint.",
+            "Share the Host IP address, TLS port and fingerprint with client workstations so they can verify and trust the Host securely.",
+            "Turn LAN sharing off whenever this computer should accept local connections only (127.0.0.1)."
+          ],
+          "expected": "Client computers connect over encrypted HTTPS/TLS to the shared Host database, while local-only mode keeps the service unreachable from the network.",
+          "notes": [
+            "Changing LAN network settings requires the network:manage permission.",
+            "Ensure your operating system firewall permits the configured JENESIS LAN port on private office networks only."
+          ]
+        },
+        "maint_connect": {
+          "title": "Connecting computers on the network",
+          "purpose": "Let the other computers in the shop use the same JENESIS data.",
+          "where": "The list of computers in JENESIS Network & Maintenance, and the connection settings on the other computer.",
+          "steps": [
+            "Make sure every computer is on the same local network.",
+            "On the other computer, open JENESIS and point it at the address and port shown here.",
+            "Check the computer appears in the list as reachable."
+          ],
+          "expected": "The other computer opens JENESIS and works on the same data as this one.",
+          "notes": [
+            "Both computers must be on the same network. A computer on a different network, or off, will not be found.",
+            "Finding computers on the network is switched off by default for privacy; turn it on here when you need it."
+          ]
+        },
+        "maint_manage": {
+          "title": "Managing connections",
+          "purpose": "See who is connected, and deal with a computer that should not be.",
+          "where": "The list of computers in JENESIS Network & Maintenance.",
+          "steps": [
+            "The list shows each computer found, whether it is answering, and whether it is connected now.",
+            "Press Refresh to look again.",
+            "Use the connection controls to allow or refuse a computer."
+          ],
+          "expected": "You know which computers can reach JENESIS, and you can cut one off.",
+          "notes": [
+            "A computer that has never been checked shows as unknown until you look for it.",
+            "A device on the network that is not running JENESIS is listed as such rather than being mistaken for a till."
+          ]
+        },
+        "maint_troubleshooting": {
+          "title": "Network troubleshooting",
+          "purpose": "Work out why a computer cannot reach JENESIS, and fix it.",
+          "where": "JENESIS Network & Maintenance.",
+          "steps": [
+            "'The other computer cannot connect' — check both are on the same network, that this computer is switched on, and that the port is not blocked by a firewall.",
+            "'A computer vanished from the list' — it may be switched off or asleep. Press Refresh to look again.",
+            "'It worked yesterday' — the address of this computer may have changed. Check the address shown here matches the one the other computer is using.",
+            "'JENESIS will not start' — restart the service from this screen and watch for the message saying it is running.",
+            "'A screen is blank' — report it with the start-up log, which this application writes so a failed start can always be explained afterwards."
+          ],
+          "expected": "You know which of the few usual causes it is, and what to do about it.",
+          "notes": [
+            "Anything you cannot solve here is an accounting question for JENESIS Accounting & Business, not a network one.",
+            "The service writes a log. It is the first place to look when something will not start."
+          ]
+        },
+        "maint_settings": {
+          "title": "Settings",
+          "purpose": "The handful of settings that belong to the service rather than to the accounts.",
+          "where": "The settings section of JENESIS Network & Maintenance.",
+          "steps": [
+            "Open the settings section to see what can be changed here.",
+            "Change only what you need to, and restart the service afterwards if you are asked to."
+          ],
+          "expected": "The service runs the way you have set it.",
+          "notes": [
+            "Company details, users, taxes, currencies and printing are set in JENESIS Settings & Access Point, not here.",
+            "This application never changes the accounts."
+          ]
+        },
+        "maint_shortcuts": {
+          "title": "Keyboard shortcuts",
+          "purpose": "Move around the screen without reaching for the mouse.",
+          "where": "Anywhere in JENESIS Network & Maintenance. Press F1 for the full list.",
+          "steps": [
+            "F1 — open this guide.",
+            "Alt+T — change the light or dark appearance.",
+            "Alt+L — change the language."
+          ],
+          "expected": "The screen you asked for opens straight away.",
+          "notes": [
+            "Shortcuts stay out of the way while you are typing.",
+            "There are deliberately few shortcuts here: this application has few screens."
+          ]
+        },
+        "credits": {
+          "title": "Who made JENESIS",
+          "purpose": "Know who to contact about the program.",
+          "where": "This section appears at the end of every JENESIS guide.",
+          "steps": [
+            "JENESIS is created and developed by KAYIGANWA JACQUES."
+          ],
+          "expected": "You know who the program belongs to and who develops it.",
+          "notes": [
+            "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "maint_backups": {
+          "title": "Backup folder, SQLite snapshots and integrity verification",
+          "purpose": "Configure the dedicated backup storage directory, create verified full-database SQLite snapshots on demand, verify any existing .db snapshot with PRAGMA integrity_check, and run live database consistency checks.",
+          "where": "The Backups and Checks cards in JENESIS Network & Maintenance.",
+          "steps": [
+            "Inspect the configured Safety Backup Folder displayed in the Backups card. Administrators with backup:export or company:manage permission can enter a custom writable folder path (kept separate from the active database directory) and click Save.",
+            "Click Create a backup copy now to generate a transaction-safe SQLite VACUUM INTO snapshot (.db) inside the configured backup folder; JENESIS automatically checks its integrity before reporting success.",
+            "In the listed backup files, click Verify next to any .db snapshot to run a read-only PRAGMA integrity_check and foreign-key check. JENESIS displays Integrity OK (or Integrity issue), schema version, company count and record count inline.",
+            "In the Checks card, click Run the database check to run live SQLite PRAGMA integrity_check and foreign-key verification against the active database without interrupting work."
+          ],
+          "expected": "Full-database .db snapshots are stored in your chosen backup folder, every snapshot can be verified read-only in one click, and corrupt or unreadable files are flagged immediately.",
+          "notes": [
+            "Pre-restore safety copies created during company restoration in Settings are also stored in this same configured backup folder and can be verified here.",
+            "For real disaster protection, periodically copy verified .db snapshots from the backup folder onto an external USB drive or secure off-machine storage.",
+            "Snapshot verification is strictly read-only and restricted to .db files inside the configured backup folder; logical company JSON restore is performed in JENESIS Settings & Access Point, not here."
+          ]
+        }
+      }
+    },
+    "settings": {
+      "guideTitle": "How to use JENESIS Settings & Access Point",
+      "guideIntro": "A short guide to setting JENESIS up: the printers, the shape of a receipt, the language, the light and dark appearance, and the options that shape how the business is recorded.",
+      "closingNote": "Everything you change here is about how JENESIS behaves. None of it erases what has already been recorded.",
+      "sections": {
+        "set_overview": {
+          "title": "What Settings & Access Point is for (and its boundaries)",
+          "purpose": "Centralize administration of companies, currencies, taxes, users, 4-app access permissions, independent printing profiles, document templates, language, theme and Format v3 company backups.",
+          "where": "JENESIS Settings & Access Point (yellow theme) — tabs across the top of the screen.",
+          "steps": [
+            "Open JENESIS Settings & Access Point and sign in as an Administrator (or a user granted Settings & Access Point access).",
+            "Switch between tabs for Company, Currencies, Taxes, Users & Access Point, Printing, Appearance, Language and Backup & Restoration.",
+            "Every saved configuration change increments the service configuration version so other open JENESIS windows refresh automatically."
+          ],
+          "expected": "All company, security, currency, printing and backup configuration lives in one dedicated administrative workspace.",
+          "notes": [
+            "JENESIS Settings & Access Point does not record sales, purchases or accounting transactions, cannot browse customer/supplier lists or financial reports, and intentionally excludes Calculator and Messenger.",
+            "Permission changes and company switches take effect across all four JENESIS applications immediately."
+          ]
+        },
+        "set_printers": {
+          "title": "Printers, independent profiles and company logos",
+          "purpose": "Configure independent printing profiles and separate company logos for JENESIS Seller, JENESIS Accounting & Business and JENESIS Settings & Access Point.",
+          "where": "JENESIS Settings & Access Point → Printing tab.",
+          "steps": [
+            "Select the target printing profile (JENESIS Seller, JENESIS Accounting & Business or JENESIS Settings & Access Point). Each profile is stored independently per company.",
+            "Choose the system printer (or default browser/OS printer) and select paper size: 58 mm thermal, 80 mm thermal, A4 or custom width.",
+            "Upload an independent company logo (PNG, JPEG, WebP or SVG) for the selected profile, or remove it without affecting other profiles.",
+            "Adjust copies, font family, font size, line spacing and page margins (top, right, bottom, left), inspect the live preview, print a test receipt and click Save."
+          ],
+          "expected": "Each application prints cleanly on its own printer, paper width and logo configuration without overwriting another workstation or application profile.",
+          "notes": [
+            "Printing profiles and company logos are included automatically in Format v3 company backups.",
+            "Printing always uses a crisp light palette regardless of whether Light Mode or Dark Mode is active on screen."
+          ]
+        },
+        "set_receipts": {
+          "title": "Receipt layouts and Document Customization Studio",
+          "purpose": "Choose which fields print on receipts and customize reusable templates for invoices, receipts, quotes, orders and statements.",
+          "where": "JENESIS Settings & Access Point → Printing tab and Document Customization Studio.",
+          "steps": [
+            "Toggle receipt switches to show or hide the logo, company address, telephone, email, cashier, customer, totals and footer message, and set custom header title and footer text.",
+            "Open the Document Customization Studio to create, edit, duplicate or set default templates for Invoices, Receipts, Purchase Orders and Customer Statements.",
+            "Customize accent colors, header layout, visible columns, signature/notes blocks and footer notices while reviewing the live document preview.",
+            "Save the template so printing across the active company uses your tailored layout immediately."
+          ],
+          "expected": "Printed receipts and A4 business documents match your company branding and layout standards consistently.",
+          "notes": [
+            "All custom document templates are scoped per company and included in Format v3 backups.",
+            "Every toggle and field shown in Printing maps directly to the live receipt and document renderers."
+          ]
+        },
+        "set_languages": {
+          "title": "Language",
+          "purpose": "Use JENESIS in English, French or Kinyarwanda.",
+          "where": "The language choice at the top of the screen, or press Alt+L.",
+          "steps": [
+            "Click the language at the top of the screen, or press Alt+L to move through the three.",
+            "Pick English, Français or Kinyarwanda."
+          ],
+          "expected": "The whole interface changes language at once, and your choice is remembered.",
+          "notes": [
+            "The language is yours alone: it does not change what other users see on their own computers.",
+            "Documents you have already printed stay in the language they were printed in."
+          ]
+        },
+        "set_theme": {
+          "title": "Light and dark appearance",
+          "purpose": "Work in bright light or in a dark room without straining your eyes.",
+          "where": "The appearance control at the top of the screen, or press Alt+T.",
+          "steps": [
+            "Press Alt+T, or click the appearance control, to move between light, dark and following the computer.",
+            "Following the computer means JENESIS matches the setting Windows is using."
+          ],
+          "expected": "The interface changes at once and your choice is remembered.",
+          "notes": [
+            "Each JENESIS application remembers its own appearance, so the till can be light while the back office is dark.",
+            "The colours of the four applications never change: Seller is red, Maintenance green, Accounting blue and Settings yellow, in both light and dark."
+          ]
+        },
+        "set_preferences": {
+          "title": "Preferences",
+          "purpose": "The choices that are yours and nobody else's.",
+          "where": "Across the top of the screen and in the Appearance tab.",
+          "steps": [
+            "Language, appearance, your password and your own details are yours alone.",
+            "Change your password from your name at the top right when the program asks you to, or when you want to."
+          ],
+          "expected": "JENESIS looks and reads the way you prefer, and the other users are unaffected.",
+          "notes": [
+            "Your language and appearance follow you, not the computer, so a shared till still feels like yours.",
+            "Some settings, like the company details and the taxes, belong to everybody and need an administrator."
+          ]
+        },
+        "set_options": {
+          "title": "Configuration options overview",
+          "purpose": "Quick map of every administrative tab in JENESIS Settings & Access Point and how each setting impacts daily work.",
+          "where": "Top navigation tabs inside JENESIS Settings & Access Point.",
+          "steps": [
+            "Company — create, switch, archive or delete companies and maintain legal profile and fiscal settings.",
+            "Currencies — configure base currency, active ISO 4217 currencies and dated exchange rates.",
+            "Taxes — maintain sales and purchase tax/VAT rates (deactivating unused rates preserves historical accuracy).",
+            "Users & Access — manage the six roles, 4-app access switches and granular permissions.",
+            "Printing — configure independent printing profiles, company logos and Document Customization Studio templates.",
+            "Appearance & Language — choose Light Mode, Dark Mode or System Default and English, Français or Ikinyarwanda.",
+            "Backup & Restoration — export Format v3 backups, run dry-run inspection and execute verified company restores."
+          ],
+          "expected": "Every configuration area is easy to locate, and saved updates propagate immediately to all open JENESIS applications.",
+          "notes": [
+            "Network sharing, backup storage directory path changes and full-database .db snapshot verification are managed in JENESIS Network & Maintenance.",
+            "Inactive tax rates and exchange rates are deactivated rather than deleted so historical invoices remain accurate."
+          ]
+        },
+        "set_troubleshooting": {
+          "title": "When a setting will not work",
+          "purpose": "Work out why a change did not take effect.",
+          "where": "Anywhere in JENESIS Settings & Access Point.",
+          "steps": [
+            "'I cannot open a tab' — it needs an administrator. Ask one, or sign in as one.",
+            "'My printer is not in the list' — check it is switched on and installed in Windows. Press Refresh to look again.",
+            "'The receipt is cut off' — the paper size does not match the roll. Try 58 mm or 80 mm, and check the preview.",
+            "'I saved the layout but the till prints the old way' — the setting belongs to the application you were in. Set it again in the application you print from.",
+            "'The language did not change everywhere' — a document already printed keeps the language it was printed in."
+          ],
+          "expected": "You know why it happened and what to do.",
+          "notes": [
+            "Nothing in Settings deletes the accounts. Even a restore is a deliberate act with a backup behind it."
+          ]
+        },
+        "credits": {
+          "title": "Who made JENESIS",
+          "purpose": "Know who to contact about the program.",
+          "where": "This section appears at the end of every JENESIS guide.",
+          "steps": [
+            "JENESIS is created and developed by KAYIGANWA JACQUES."
+          ],
+          "expected": "You know who the program belongs to and who develops it.",
+          "notes": [
+            "This guide documents the program as it is. It describes only features that exist in JENESIS."
+          ]
+        },
+        "set_companies": {
+          "title": "Multi-company setup and lifecycle",
+          "purpose": "Create new isolated companies, switch the active company, edit legal profile details, archive inactive companies and safely delete obsolete companies.",
+          "where": "JENESIS Settings & Access Point → Company tab.",
+          "steps": [
+            "Edit the active company's name, address, telephone, email, tax registration number, fiscal year and inventory valuation method, then click Save.",
+            "Click Create Company to provision a new company with its own Chart of Accounts, base currency, default warehouse, tax rates and isolated sequences.",
+            "Use Archive to retire an unused company while keeping its records intact, or Restore to reactivate an archived company.",
+            "Use Permanent Delete (Administrator only) with password re-entry, company code and typed DELETE confirmation; JENESIS creates a verified pre-delete backup automatically before removing the company."
+          ],
+          "expected": "Multiple legal entities coexist cleanly in one JENESIS database with zero data leakage between companies.",
+          "notes": [
+            "Each company maintains its own independent currencies, exchange rates, printing profiles, company logos and document templates.",
+            "Company management requires company:manage permission."
+          ]
+        },
+        "set_currencies": {
+          "title": "Currencies and exchange rates",
+          "purpose": "Manage the active company's base currency, enable foreign currencies from the ISO 4217 catalog and maintain dated exchange rates.",
+          "where": "JENESIS Settings & Access Point → Currencies tab.",
+          "steps": [
+            "Inspect the active company's Base Currency. Before any accounting entries are posted, you can switch the base currency to any ISO 4217 currency (including zero-decimal currencies such as XAF/FCFA, RWF or JPY).",
+            "Add foreign currencies you buy or sell in from the built-in ISO 4217 list, or deactivate currencies no longer in use.",
+            "Enter dated exchange rates between foreign currencies and the base currency, noting optional rate source and remarks.",
+            "Deactivate outdated rates rather than deleting them so historical invoices and reports keep exact audit traceability."
+          ],
+          "expected": "Every JENESIS application formats amounts with the currency's exact decimal precision and uses the latest effective exchange rate for multi-currency documents.",
+          "notes": [
+            "Once posted accounting entries exist for a company, changing the base currency is permanently locked to preserve ledger integrity.",
+            "Period-end unrealized FX revaluation is executed inside JENESIS Accounting & Business."
+          ]
+        },
+        "set_access_point": {
+          "title": "Users, roles and 4-application Access Point",
+          "purpose": "Create user accounts, assign one of the six built-in roles, control which of the four JENESIS applications each person can open, and customize granular permissions.",
+          "where": "JENESIS Settings & Access Point → Users & Access tab.",
+          "steps": [
+            "Add a new user with username, full name, email, role (Administrator, Accountant, Sales, Purchases, Inventory or Manager) and temporary password.",
+            "Toggle which of the four JENESIS applications the user may open: JENESIS Seller, JENESIS Accounting & Business, JENESIS Network & Maintenance and JENESIS Settings & Access Point.",
+            "Optionally fine-tune individual permissions for the user if their daily duties differ from the role defaults.",
+            "Deactivate accounts for staff who leave, or trigger a password reset that requires the user to choose a new strong password at next sign-in."
+          ],
+          "expected": "Every staff member signs into only the JENESIS applications and actions they are authorized to use, enforced on both the screen and the server.",
+          "notes": [
+            "Server-side application boundaries are always enforced: even an Administrator inside JENESIS Seller cannot reach accounting or backup endpoints.",
+            "Updating a user's role, status or app access immediately revokes their active sessions."
+          ]
+        },
+        "set_backup": {
+          "title": "Backup export, dry-run inspection and company restore",
+          "purpose": "Export SHA-256 verified Format v3 company backups (all 44 tables), inspect any backup file before restoring, and restore Format v3 or legacy JENESIS 1.0.3 Format v2 backups safely.",
+          "where": "JENESIS Settings & Access Point → Backup & Restoration tab.",
+          "steps": [
+            "Review the active Safety Backup Folder displayed on the Export card (configured in JENESIS Network & Maintenance or Startup setup) and click Download Full Backup (.json) to save a Format v3 backup covering all 44 company tables.",
+            "To restore, click Choose backup file (.json) and select either a Format v3 backup or a legacy JENESIS 1.0.3 Format v2 (28-table) backup.",
+            "Review the automatic Dry-Run Inspection panel: confirm green verification status, SHA-256 checksum validity, target company match, format version, table/row counts and any Format v2 compatibility notice. Invalid, tampered, wrong-company or unbalanced files are rejected immediately and cannot be restored.",
+            "Enter your current Administrator password, type RESTORE in capital letters and click Restore backup. JENESIS writes a verified VACUUM INTO safety copy to the configured backup folder first, restores the company in one atomic transaction, and signs out active sessions on the restored company."
+          ],
+          "expected": "The selected company is restored cleanly with verified ledger balance and foreign-key integrity while unrelated companies and all user credentials remain untouched.",
+          "notes": [
+            "Logical backups never contain or overwrite user accounts, passwords, sessions, user permissions, app access or audit logs.",
+            "Only active sessions on the restored company are signed out (including your own Administrator session); colleagues working in unrelated companies stay connected without interruption.",
+            "Restore attempts are rate-limited and audited for security."
+          ]
+        }
+      }
+    }
+  }
+}

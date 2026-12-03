@@ -1,0 +1,193 @@
+2026-11-11T00:50:28.423Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:28.520Z Interface candidates: resources=C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:28.520Z Interface directory: C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:29.050Z JENESIS server running at http://127.0.0.1:55316
+2026-11-11T00:50:29.194Z Backend ready at http://127.0.0.1:55316/ (attempt 1)
+2026-11-11T00:50:29.220Z Interface check: 5 file(s) reachable from C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:29.244Z Opening the JENESIS launcher.
+2026-11-11T00:50:31.262Z Window finished loading.
+2026-11-11T00:50:31.263Z Window ready to show.
+2026-11-11T00:50:31.284Z Appearance set to light.
+2026-11-11T00:50:31.343Z renderer: ready — the interface is mounted
+2026-11-11T00:50:33.412Z Window closed.
+2026-11-11T00:50:33.412Z All windows are closed.
+2026-11-11T00:50:33.412Z Quit requested.
+2026-11-11T00:50:33.412Z Stopping backend...
+2026-11-11T00:50:33.526Z Backend stopped.
+2026-11-11T00:50:35.911Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:35.911Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005035.db
+2026-11-11T00:50:35.922Z Interface candidates: resources=C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:35.922Z Interface directory: C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:36.222Z JENESIS server running at http://127.0.0.1:55356
+2026-11-11T00:50:36.264Z Backend ready at http://127.0.0.1:55356/ (attempt 1)
+2026-11-11T00:50:36.286Z Interface check: 5 file(s) reachable from C:\Users\RUNNER~1\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:36.306Z Opening the JENESIS launcher.
+2026-11-11T00:50:36.464Z Window finished loading.
+2026-11-11T00:50:36.465Z Window ready to show.
+2026-11-11T00:50:36.489Z Appearance set to light.
+2026-11-11T00:50:36.519Z renderer: ready — the interface is mounted
+2026-11-11T00:50:39.088Z Window closed.
+2026-11-11T00:50:39.088Z All windows are closed.
+2026-11-11T00:50:39.088Z Quit requested.
+2026-11-11T00:50:39.088Z Stopping backend...
+2026-11-11T00:50:39.123Z Backend stopped.
+2026-11-11T00:50:39.714Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:39.714Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005039.db
+2026-11-11T00:50:39.726Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:39.726Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:40.042Z JENESIS server running at http://127.0.0.1:55379
+2026-11-11T00:50:40.088Z Backend ready at http://127.0.0.1:55379/ (attempt 1)
+2026-11-11T00:50:40.115Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:40.136Z Opening JENESIS Seller.
+2026-11-11T00:50:40.308Z Window finished loading.
+2026-11-11T00:50:40.308Z Window ready to show.
+2026-11-11T00:50:40.332Z Appearance set to light.
+2026-11-11T00:50:40.336Z renderer: ready — the interface is mounted
+2026-11-11T00:50:40.770Z Window closed.
+2026-11-11T00:50:40.770Z All windows are closed.
+2026-11-11T00:50:40.770Z Quit requested.
+2026-11-11T00:50:40.770Z Stopping backend...
+2026-11-11T00:50:40.785Z Backend stopped.
+2026-11-11T00:50:41.251Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:41.251Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005041.db
+2026-11-11T00:50:41.262Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:41.262Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:41.540Z JENESIS server running at http://127.0.0.1:55394
+2026-11-11T00:50:41.603Z Backend ready at http://127.0.0.1:55394/ (attempt 1)
+2026-11-11T00:50:41.626Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:41.646Z Opening JENESIS Network & Maintenance.
+2026-11-11T00:50:41.802Z Window finished loading.
+2026-11-11T00:50:41.803Z Window ready to show.
+2026-11-11T00:50:41.825Z Appearance set to light.
+2026-11-11T00:50:41.833Z renderer: ready — the interface is mounted
+2026-11-11T00:50:42.264Z Window closed.
+2026-11-11T00:50:42.264Z All windows are closed.
+2026-11-11T00:50:42.264Z Quit requested.
+2026-11-11T00:50:42.264Z Stopping backend...
+2026-11-11T00:50:42.283Z Backend stopped.
+2026-11-11T00:50:42.746Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:42.747Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005042.db
+2026-11-11T00:50:42.758Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:42.758Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:43.033Z JENESIS server running at http://127.0.0.1:55409
+2026-11-11T00:50:43.096Z Backend ready at http://127.0.0.1:55409/ (attempt 1)
+2026-11-11T00:50:43.118Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:43.138Z Opening JENESIS Accounting & Business.
+2026-11-11T00:50:43.298Z Window finished loading.
+2026-11-11T00:50:43.298Z Window ready to show.
+2026-11-11T00:50:43.320Z Appearance set to light.
+2026-11-11T00:50:43.322Z renderer: ready — the interface is mounted
+2026-11-11T00:50:43.757Z Window closed.
+2026-11-11T00:50:43.757Z All windows are closed.
+2026-11-11T00:50:43.757Z Quit requested.
+2026-11-11T00:50:43.757Z Stopping backend...
+2026-11-11T00:50:43.772Z Backend stopped.
+2026-11-11T00:50:44.228Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:44.229Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005044.db
+2026-11-11T00:50:44.240Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:44.240Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:44.517Z JENESIS server running at http://127.0.0.1:55424
+2026-11-11T00:50:44.585Z Backend ready at http://127.0.0.1:55424/ (attempt 1)
+2026-11-11T00:50:44.608Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:44.627Z Opening JENESIS Settings & Access Point.
+2026-11-11T00:50:44.787Z Window finished loading.
+2026-11-11T00:50:44.787Z Window ready to show.
+2026-11-11T00:50:44.809Z Appearance set to light.
+2026-11-11T00:50:44.822Z renderer: ready — the interface is mounted
+2026-11-11T00:50:45.218Z Window closed.
+2026-11-11T00:50:45.218Z All windows are closed.
+2026-11-11T00:50:45.218Z Quit requested.
+2026-11-11T00:50:45.218Z Stopping backend...
+2026-11-11T00:50:45.232Z Backend stopped.
+2026-11-11T00:50:45.697Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:45.698Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005045.db
+2026-11-11T00:50:45.709Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:50:45.709Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:50:45.991Z JENESIS server running at http://127.0.0.1:55440
+2026-11-11T00:50:46.066Z Backend ready at http://127.0.0.1:55440/ (attempt 1)
+2026-11-11T00:50:46.088Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:50:46.108Z Opening JENESIS Seller.
+2026-11-11T00:50:46.268Z Window finished loading.
+2026-11-11T00:50:46.268Z Window ready to show.
+2026-11-11T00:50:46.291Z Appearance set to light.
+2026-11-11T00:50:46.293Z renderer: ready — the interface is mounted
+2026-11-11T00:50:51.673Z Another launch requested JENESIS Network & Maintenance.
+2026-11-11T00:50:51.682Z Opening JENESIS Network & Maintenance.
+2026-11-11T00:50:51.849Z Window finished loading.
+2026-11-11T00:50:51.850Z Window ready to show.
+2026-11-11T00:50:51.865Z Appearance set to light.
+2026-11-11T00:50:51.879Z renderer: ready — the interface is mounted
+2026-11-11T00:50:57.686Z Another launch requested JENESIS Accounting & Business.
+2026-11-11T00:50:57.695Z Opening JENESIS Accounting & Business.
+2026-11-11T00:50:57.866Z Window finished loading.
+2026-11-11T00:50:57.866Z Window ready to show.
+2026-11-11T00:50:57.886Z Appearance set to light.
+2026-11-11T00:50:57.894Z renderer: ready — the interface is mounted
+2026-11-11T00:51:03.686Z Another launch requested JENESIS Settings & Access Point.
+2026-11-11T00:51:03.696Z Opening JENESIS Settings & Access Point.
+2026-11-11T00:51:03.865Z Window finished loading.
+2026-11-11T00:51:03.865Z Window ready to show.
+2026-11-11T00:51:03.885Z Appearance set to light.
+2026-11-11T00:51:03.901Z renderer: ready — the interface is mounted
+2026-11-11T00:51:09.861Z Window closed.
+2026-11-11T00:51:09.877Z Window closed.
+2026-11-11T00:51:09.889Z Window closed.
+2026-11-11T00:51:09.902Z Window closed.
+2026-11-11T00:51:09.902Z All windows are closed.
+2026-11-11T00:51:09.902Z Quit requested.
+2026-11-11T00:51:09.903Z Stopping backend...
+2026-11-11T00:51:09.917Z Backend stopped.
+2026-11-11T00:51:10.343Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:10.344Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005110.db
+2026-11-11T00:51:10.353Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:51:10.353Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:51:10.637Z JENESIS server running at http://127.0.0.1:55471
+2026-11-11T00:51:10.698Z Backend ready at http://127.0.0.1:55471/ (attempt 1)
+2026-11-11T00:51:10.721Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:51:10.741Z Opening JENESIS Accounting & Business.
+2026-11-11T00:51:10.904Z Window finished loading.
+2026-11-11T00:51:10.905Z Window ready to show.
+2026-11-11T00:51:10.928Z Appearance set to light.
+2026-11-11T00:51:10.931Z renderer: ready — the interface is mounted
+2026-11-11T00:51:12.210Z renderer: signed-in — the signed-in interface is displayed
+2026-11-11T00:51:13.314Z Window closed.
+2026-11-11T00:51:13.314Z All windows are closed.
+2026-11-11T00:51:13.314Z Quit requested.
+2026-11-11T00:51:13.314Z Stopping backend...
+2026-11-11T00:51:13.346Z Backend stopped.
+2026-11-11T00:51:16.810Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:16.811Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005116.db
+2026-11-11T00:51:16.824Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:51:16.824Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:51:17.094Z JENESIS server running at http://127.0.0.1:55490
+2026-11-11T00:51:17.170Z Backend ready at http://127.0.0.1:55490/ (attempt 1)
+2026-11-11T00:51:17.192Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:51:17.212Z Opening JENESIS Seller.
+2026-11-11T00:51:17.378Z Window finished loading.
+2026-11-11T00:51:17.378Z Window ready to show.
+2026-11-11T00:51:17.402Z Appearance set to light.
+2026-11-11T00:51:17.404Z renderer: ready — the interface is mounted
+2026-11-11T00:51:18.649Z renderer: signed-in — the signed-in interface is displayed
+2026-11-11T00:51:24.631Z Window closed.
+2026-11-11T00:51:24.631Z All windows are closed.
+2026-11-11T00:51:24.631Z Quit requested.
+2026-11-11T00:51:24.631Z Stopping backend...
+2026-11-11T00:51:24.671Z Backend stopped.
+2026-11-11T00:51:28.117Z Data directory: C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:28.118Z Backed up the existing database to C:\Users\runneradmin\AppData\Roaming\JENESIS\backups\genesis-20261111-005128.db
+2026-11-11T00:51:28.130Z Interface candidates: resources=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend(present), asar=C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app.asar\dist(present)
+2026-11-11T00:51:28.130Z Interface directory: C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend [resources]
+2026-11-11T00:51:28.407Z JENESIS server running at http://127.0.0.1:55512
+2026-11-11T00:51:28.477Z Backend ready at http://127.0.0.1:55512/ (attempt 1)
+2026-11-11T00:51:28.499Z Interface check: 5 file(s) reachable from C:\Users\runneradmin\AppData\Local\Temp\JenesisSmokeTest\JENESIS\resources\app-frontend.
+2026-11-11T00:51:28.519Z Opening JENESIS Settings & Access Point.
+2026-11-11T00:51:28.678Z Window finished loading.
+2026-11-11T00:51:28.679Z Window ready to show.
+2026-11-11T00:51:28.701Z Appearance set to light.
+2026-11-11T00:51:28.713Z renderer: ready — the interface is mounted
+2026-11-11T00:51:29.958Z renderer: signed-in — the signed-in interface is displayed
+2026-11-11T00:51:35.932Z Window closed.
+2026-11-11T00:51:35.932Z All windows are closed.
+2026-11-11T00:51:35.932Z Quit requested.
+2026-11-11T00:51:35.932Z Stopping backend...
+2026-11-11T00:51:35.957Z Backend stopped.

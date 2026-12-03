@@ -1,0 +1,190 @@
+2026-11-11T00:50:28.687Z [trace] loading express
+2026-11-11T00:50:28.794Z [trace] loading cors
+2026-11-11T00:50:28.797Z [trace] loading routes
+2026-11-11T00:50:28.820Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:28.820Z [trace] modules loaded
+2026-11-11T00:50:28.821Z backend process started (node v20.18.3, pid 1656, port 55316)
+2026-11-11T00:50:28.821Z [trace] opening database
+2026-11-11T00:50:28.821Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:28.822Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:28.841Z [db] opened; setting journal_mode
+2026-11-11T00:50:28.866Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:28.866Z [db] initSchema
+2026-11-11T00:50:28.878Z [db] backupBeforeMigrations
+2026-11-11T00:50:28.913Z [db] runMigrations
+2026-11-11T00:50:28.944Z [db] seedDefaultData
+2026-11-11T00:50:29.031Z [db] database ready
+2026-11-11T00:50:29.031Z [trace] database ready
+2026-11-11T00:50:29.042Z listening on http://127.0.0.1:55316
+2026-11-11T00:50:33.512Z backend process exiting with code 0
+2026-11-11T00:50:36.075Z [trace] loading express
+2026-11-11T00:50:36.178Z [trace] loading cors
+2026-11-11T00:50:36.180Z [trace] loading routes
+2026-11-11T00:50:36.203Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:36.203Z [trace] modules loaded
+2026-11-11T00:50:36.204Z backend process started (node v20.18.3, pid 7348, port 55356)
+2026-11-11T00:50:36.205Z [trace] opening database
+2026-11-11T00:50:36.205Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:36.205Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:36.210Z [db] opened; setting journal_mode
+2026-11-11T00:50:36.212Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:36.212Z [db] initSchema
+2026-11-11T00:50:36.213Z [db] backupBeforeMigrations
+2026-11-11T00:50:36.213Z [db] runMigrations
+2026-11-11T00:50:36.213Z [db] seedDefaultData
+2026-11-11T00:50:36.214Z [db] database ready
+2026-11-11T00:50:36.215Z [trace] database ready
+2026-11-11T00:50:36.225Z listening on http://127.0.0.1:55356
+2026-11-11T00:50:39.120Z backend process exiting with code 0
+2026-11-11T00:50:39.863Z [trace] loading express
+2026-11-11T00:50:39.987Z [trace] loading cors
+2026-11-11T00:50:39.990Z [trace] loading routes
+2026-11-11T00:50:40.015Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:40.015Z [trace] modules loaded
+2026-11-11T00:50:40.016Z backend process started (node v20.18.3, pid 4684, port 55379)
+2026-11-11T00:50:40.017Z [trace] opening database
+2026-11-11T00:50:40.017Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:40.018Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:40.024Z [db] opened; setting journal_mode
+2026-11-11T00:50:40.026Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:40.026Z [db] initSchema
+2026-11-11T00:50:40.027Z [db] backupBeforeMigrations
+2026-11-11T00:50:40.027Z [db] runMigrations
+2026-11-11T00:50:40.027Z [db] seedDefaultData
+2026-11-11T00:50:40.029Z [db] database ready
+2026-11-11T00:50:40.029Z [trace] database ready
+2026-11-11T00:50:40.039Z listening on http://127.0.0.1:55379
+2026-11-11T00:50:40.775Z backend process exiting with code 0
+2026-11-11T00:50:41.383Z [trace] loading express
+2026-11-11T00:50:41.485Z [trace] loading cors
+2026-11-11T00:50:41.488Z [trace] loading routes
+2026-11-11T00:50:41.510Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:41.510Z [trace] modules loaded
+2026-11-11T00:50:41.511Z backend process started (node v20.18.3, pid 4604, port 55394)
+2026-11-11T00:50:41.512Z [trace] opening database
+2026-11-11T00:50:41.512Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:41.512Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:41.517Z [db] opened; setting journal_mode
+2026-11-11T00:50:41.518Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:41.519Z [db] initSchema
+2026-11-11T00:50:41.519Z [db] backupBeforeMigrations
+2026-11-11T00:50:41.520Z [db] runMigrations
+2026-11-11T00:50:41.520Z [db] seedDefaultData
+2026-11-11T00:50:41.521Z [db] database ready
+2026-11-11T00:50:41.521Z [trace] database ready
+2026-11-11T00:50:41.532Z listening on http://127.0.0.1:55394
+2026-11-11T00:50:42.264Z backend process exiting with code 0
+2026-11-11T00:50:42.895Z [trace] loading express
+2026-11-11T00:50:42.996Z [trace] loading cors
+2026-11-11T00:50:42.999Z [trace] loading routes
+2026-11-11T00:50:43.021Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:43.022Z [trace] modules loaded
+2026-11-11T00:50:43.022Z backend process started (node v20.18.3, pid 5304, port 55409)
+2026-11-11T00:50:43.023Z [trace] opening database
+2026-11-11T00:50:43.023Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:43.023Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:43.028Z [db] opened; setting journal_mode
+2026-11-11T00:50:43.030Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:43.030Z [db] initSchema
+2026-11-11T00:50:43.031Z [db] backupBeforeMigrations
+2026-11-11T00:50:43.031Z [db] runMigrations
+2026-11-11T00:50:43.031Z [db] seedDefaultData
+2026-11-11T00:50:43.032Z [db] database ready
+2026-11-11T00:50:43.033Z [trace] database ready
+2026-11-11T00:50:43.043Z listening on http://127.0.0.1:55409
+2026-11-11T00:50:43.775Z backend process exiting with code 0
+2026-11-11T00:50:44.362Z [trace] loading express
+2026-11-11T00:50:44.464Z [trace] loading cors
+2026-11-11T00:50:44.466Z [trace] loading routes
+2026-11-11T00:50:44.489Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:44.489Z [trace] modules loaded
+2026-11-11T00:50:44.490Z backend process started (node v20.18.3, pid 764, port 55424)
+2026-11-11T00:50:44.490Z [trace] opening database
+2026-11-11T00:50:44.491Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:44.491Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:44.495Z [db] opened; setting journal_mode
+2026-11-11T00:50:44.497Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:44.497Z [db] initSchema
+2026-11-11T00:50:44.498Z [db] backupBeforeMigrations
+2026-11-11T00:50:44.498Z [db] runMigrations
+2026-11-11T00:50:44.499Z [db] seedDefaultData
+2026-11-11T00:50:44.500Z [db] database ready
+2026-11-11T00:50:44.500Z [trace] database ready
+2026-11-11T00:50:44.510Z listening on http://127.0.0.1:55424
+2026-11-11T00:50:45.219Z backend process exiting with code 0
+2026-11-11T00:50:45.846Z [trace] loading express
+2026-11-11T00:50:45.948Z [trace] loading cors
+2026-11-11T00:50:45.951Z [trace] loading routes
+2026-11-11T00:50:45.974Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:50:45.974Z [trace] modules loaded
+2026-11-11T00:50:45.975Z backend process started (node v20.18.3, pid 6356, port 55440)
+2026-11-11T00:50:45.975Z [trace] opening database
+2026-11-11T00:50:45.975Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:50:45.976Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:50:45.980Z [db] opened; setting journal_mode
+2026-11-11T00:50:45.982Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:50:45.982Z [db] initSchema
+2026-11-11T00:50:45.983Z [db] backupBeforeMigrations
+2026-11-11T00:50:45.983Z [db] runMigrations
+2026-11-11T00:50:45.983Z [db] seedDefaultData
+2026-11-11T00:50:45.985Z [db] database ready
+2026-11-11T00:50:45.985Z [trace] database ready
+2026-11-11T00:50:45.995Z listening on http://127.0.0.1:55440
+2026-11-11T00:51:09.914Z backend process exiting with code 0
+2026-11-11T00:51:10.490Z [trace] loading express
+2026-11-11T00:51:10.591Z [trace] loading cors
+2026-11-11T00:51:10.593Z [trace] loading routes
+2026-11-11T00:51:10.616Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:51:10.617Z [trace] modules loaded
+2026-11-11T00:51:10.617Z backend process started (node v20.18.3, pid 2800, port 55471)
+2026-11-11T00:51:10.618Z [trace] opening database
+2026-11-11T00:51:10.618Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:10.619Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:51:10.623Z [db] opened; setting journal_mode
+2026-11-11T00:51:10.625Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:51:10.625Z [db] initSchema
+2026-11-11T00:51:10.626Z [db] backupBeforeMigrations
+2026-11-11T00:51:10.627Z [db] runMigrations
+2026-11-11T00:51:10.627Z [db] seedDefaultData
+2026-11-11T00:51:10.628Z [db] database ready
+2026-11-11T00:51:10.628Z [trace] database ready
+2026-11-11T00:51:10.639Z listening on http://127.0.0.1:55471
+2026-11-11T00:51:13.341Z backend process exiting with code 0
+2026-11-11T00:51:16.944Z [trace] loading express
+2026-11-11T00:51:17.045Z [trace] loading cors
+2026-11-11T00:51:17.048Z [trace] loading routes
+2026-11-11T00:51:17.071Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:51:17.071Z [trace] modules loaded
+2026-11-11T00:51:17.072Z backend process started (node v20.18.3, pid 7612, port 55490)
+2026-11-11T00:51:17.072Z [trace] opening database
+2026-11-11T00:51:17.073Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:17.073Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:51:17.077Z [db] opened; setting journal_mode
+2026-11-11T00:51:17.079Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:51:17.079Z [db] initSchema
+2026-11-11T00:51:17.080Z [db] backupBeforeMigrations
+2026-11-11T00:51:17.081Z [db] runMigrations
+2026-11-11T00:51:17.081Z [db] seedDefaultData
+2026-11-11T00:51:17.082Z [db] database ready
+2026-11-11T00:51:17.082Z [trace] database ready
+2026-11-11T00:51:17.093Z listening on http://127.0.0.1:55490
+2026-11-11T00:51:24.665Z backend process exiting with code 0
+2026-11-11T00:51:28.249Z [trace] loading express
+2026-11-11T00:51:28.358Z [trace] loading cors
+2026-11-11T00:51:28.361Z [trace] loading routes
+2026-11-11T00:51:28.383Z [trace] loading db module (better-sqlite3)
+2026-11-11T00:51:28.383Z [trace] modules loaded
+2026-11-11T00:51:28.384Z backend process started (node v20.18.3, pid 3124, port 55512)
+2026-11-11T00:51:28.385Z [trace] opening database
+2026-11-11T00:51:28.385Z [db] mkdir C:\Users\runneradmin\AppData\Roaming\JENESIS
+2026-11-11T00:51:28.385Z [db] open C:\Users\runneradmin\AppData\Roaming\JENESIS\genesis.db
+2026-11-11T00:51:28.390Z [db] opened; setting journal_mode
+2026-11-11T00:51:28.392Z [db] journal_mode set; setting foreign_keys
+2026-11-11T00:51:28.392Z [db] initSchema
+2026-11-11T00:51:28.393Z [db] backupBeforeMigrations
+2026-11-11T00:51:28.393Z [db] runMigrations
+2026-11-11T00:51:28.393Z [db] seedDefaultData
+2026-11-11T00:51:28.395Z [db] database ready
+2026-11-11T00:51:28.395Z [trace] database ready
+2026-11-11T00:51:28.405Z listening on http://127.0.0.1:55512
+2026-11-11T00:51:35.950Z backend process exiting with code 0
